@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pannello Admin - Richieste Volo</title>
+  <!-- Tailwind CSS via CDN per demo front-end -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-screen flex items-start justify-center py-10">
+  <div class="w-full max-w-4xl bg-white rounded-lg shadow-xl overflow-hidden">
+    <!-- Header -->
+    <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-500 flex items-center justify-between">
+      <h1 class="text-white text-2xl font-semibold">Pannello Admin</h1>
+      <span id="count-badge" class="text-blue-100 bg-blue-800 bg-opacity-20 px-3 py-1 rounded-full text-sm font-medium"></span>
+    </div>
+
+    <div class="p-6">
+
+      <!-- Table -->
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-blue-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Nome Compagnia</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Codice IATA</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Email Contatto</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Telefono</th>
+              <th class="px-6 py-3 text-center text-xs font-medium text-blue-700 uppercase tracking-wider">Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="requests-tbody" class="bg-white divide-y divide-gray-200">
+            <!-- Esempio di riga -->
+            <tr class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">FlyHigh Airlines</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800 uppercase">FHX</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">contatto&#64;lyhigh.com</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">+39 02 1234567</td>
+              <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium space-x-2">
+                <button class="accept-btn px-4 py-1 bg-green-600 text-white rounded-md hover:bg-green-700 transition">Accetta</button>
+                <button class="reject-btn px-4 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 transition">Rifiuta</button>
+              </td>
+            </tr>
+            <tr class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">SkyReach</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800 uppercase">SKR</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">info&#64;skyreach.com</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">+39 06 7654321</td>
+              <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium space-x-2">
+                <button class="accept-btn px-4 py-1 bg-green-600 text-white rounded-md hover:bg-green-700 transition">Accetta</button>
+                <button class="reject-btn px-4 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 transition">Rifiuta</button>
+              </td>
+            </tr>
+            <!-- /Esempio -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Messaggio quando vuoto -->
+      <p id="no-requests" class="hidden text-center text-gray-500 py-4">Nessuna richiesta in attesa.</p>
+    </div>
+  </div>
+
+  <!-- Script di interazione -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const tbody = document.getElementById('requests-tbody');
+      const noReq = document.getElementById('no-requests');
+      const countBadge = document.getElementById('count-badge');
+
+      function updateView() {
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        countBadge.textContent = `${rows.length} Richiesta${rows.length !== 1 ? 'e' : ''} in attesa`;
+        noReq.classList.toggle('hidden', rows.length > 0);
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target.matches('.accept-btn') || e.target.matches('.reject-btn')) {
+          e.target.closest('tr').remove();
+          updateView();
+        }
+      });
+
+      // Facoltativo: filtro di ricerca
+      document.getElementById('search').addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        tbody.querySelectorAll('tr').forEach(row => {
+          const text = row.textContent.toLowerCase();
+          row.classList.toggle('hidden', !text.includes(term));
+        });
+        updateView();
+      });
+
+      updateView();
+    });
+  </script>
+</body>
+</html>
