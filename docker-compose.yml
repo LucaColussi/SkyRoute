@@ -22,6 +22,7 @@ services:
     environment:
       - FLASK_ENV=development
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/skyroute_db
+    command: python app.py  
     depends_on:
       db:
         condition: service_healthy
@@ -34,7 +35,6 @@ services:
       - POSTGRES_DB=skyroute_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5433:5432"
     healthcheck:
