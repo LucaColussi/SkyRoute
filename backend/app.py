@@ -1,11 +1,106 @@
-from flask import Flask
-from database import db, init_db, populate_db
+from flask import Flask, request, jsonify
+from database import db, init_db, populate_db, Passenger
+from flask_cors import CORS
+import bcrypt
+from datetime import datetime
+from email_validator import validate_email, EmailNotValidError
+import re
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:postgres@db:5432/skyroute_db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
+# Abilita CORS per tutte le rotte
+CORS(app)
+
 db.init_app(app)
+
+def validate_password(password):
+    """
+    Valida la password secondo i seguenti criteri:
+    - Minimo 8 caratteri
+    - Almeno una lettera maiuscola
+    - Almeno una lettera minuscola
+    - Almeno un numero
+    - Almeno un carattere speciale
+    """
+    if len(password) < 8:
+        return False, "La password deve essere di almeno 8 caratteri"
+    if not re.search(r"[A-Z]", password):
+        return False, "La password deve contenere almeno una lettera maiuscola"
+    if not re.search(r"[a-z]", password):
+        return False, "La password deve contenere almeno una lettera minuscola"
+    if not re.search(r"\d", password):
+        return False, "La password deve contenere almeno un numero"
+    if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+        return False, "La password deve contenere almeno un carattere speciale"
+    return True, "Password valida"
+
+@app.route('/api/register', methods=['POST'])
+def register():
+    try:
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        required_fields = ['firstName', 'lastName', 'email', 'password', 'birthDate']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
+        
+        # Validazione email
+        try:
+            email_info = validate_email(data['email'], check_deliverability=False)
+            email = email_info.normalized
+        except EmailNotValidError as e:
+            return jsonify({'error': str(e)}), 400
+            
+        # Controllo se l'email esiste già
+        if Passenger.query.filter_by(email=email).first():
+            return jsonify({'error': 'Email già registrata'}), 400
+            
+        # Validazione password
+        is_valid, msg = validate_password(data['password'])
+        if not is_valid:
+            return jsonify({'error': msg}), 400
+            
+        # Validazione data di nascita
+        try:
+            birth_date = datetime.strptime(data['birthDate'], '%Y-%m-%d').date()
+            if birth_date > datetime.now().date():
+                return jsonify({'error': 'La data di nascita non può essere nel futuro'}), 400
+        except ValueError:
+            return jsonify({'error': 'Formato data non valido. Usa YYYY-MM-DD'}), 400
+            
+        # Hash della password
+        salt = bcrypt.gensalt()
+        password_hash = bcrypt.hashpw(data['password'].encode('utf-8'), salt)
+        
+        # Creazione nuovo passeggero
+        new_passenger = Passenger(
+            firstName=data['firstName'],
+            lastName=data['lastName'],
+            email=email,
+            passwordHash=password_hash.decode('utf-8'),
+            birthDate=birth_date
+        )
+        
+        # Salvataggio nel database
+        db.session.add(new_passenger)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Registrazione completata con successo',
+            'user': {
+                'id': new_passenger.id,
+                'firstName': new_passenger.firstName,
+                'lastName': new_passenger.lastName,
+                'email': new_passenger.email
+            }
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore durante la registrazione: ' + str(e)}), 500
 
 @app.route('/')
 def hello():
