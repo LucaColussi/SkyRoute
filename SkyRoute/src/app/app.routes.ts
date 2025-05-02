@@ -4,6 +4,8 @@ import { LoginComponent } from './login/login.component';
 import { HomeComponent } from './home/home.component';
 import { PanelComponent} from './panel/panel.component'
 import { UserPageComponent } from './user-page/user-page.component';
+import { FlightsComponent } from './flights/flights.component';
+
 
 export const routes: Routes = [
   { path: '', redirectTo: '/home', pathMatch: 'full' },
@@ -11,5 +13,6 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'home', component: HomeComponent },
   { path: 'panel', component: PanelComponent},
-  { path: 'user-page', component: UserPageComponent}
+  { path: 'user-page', component: UserPageComponent},
+  { path: 'flights', component: FlightsComponent}
 ];
