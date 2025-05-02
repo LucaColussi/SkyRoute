@@ -3,40 +3,44 @@ from database import db, init_db, populate_db, Passenger
 from flask_cors import CORS
 import bcrypt
 from datetime import datetime
-from email_validator import validate_email, EmailNotValidError
+# from email_validator import validate_email, EmailNotValidError
 import re
-
+import os
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:postgres@db:5432/skyroute_db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Abilita CORS per tutte le rotte
+# Configurazione CORS semplificata per lo sviluppo
 CORS(app)
 
 db.init_app(app)
 
-def validate_password(password):
-    """
-    Valida la password secondo i seguenti criteri:
-    - Minimo 8 caratteri
-    - Almeno una lettera maiuscola
-    - Almeno una lettera minuscola
-    - Almeno un numero
-    - Almeno un carattere speciale
-    """
-    if len(password) < 8:
-        return False, "La password deve essere di almeno 8 caratteri"
-    if not re.search(r"[A-Z]", password):
-        return False, "La password deve contenere almeno una lettera maiuscola"
-    if not re.search(r"[a-z]", password):
-        return False, "La password deve contenere almeno una lettera minuscola"
-    if not re.search(r"\d", password):
-        return False, "La password deve contenere almeno un numero"
-    if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
-        return False, "La password deve contenere almeno un carattere speciale"
-    return True, "Password valida"
+# def validate_password(password):
+#     """
+#     Valida la password secondo i seguenti criteri:
+#     - Minimo 8 caratteri
+#     - Almeno una lettera maiuscola
+#     - Almeno una lettera minuscola
+#     - Almeno un numero
+#     - Almeno un carattere speciale
+#     """
+#     if len(password) < 8:
+#         return False, "La password deve essere di almeno 8 caratteri"
+#     if not re.search(r"[A-Z]", password):
+#         return False, "La password deve contenere almeno una lettera maiuscola"
+#     if not re.search(r"[a-z]", password):
+#         return False, "La password deve contenere almeno una lettera minuscola"
+#     if not re.search(r"\d", password):
+#         return False, "La password deve contenere almeno un numero"
+#     if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+#         return False, "La password deve contenere almeno un carattere speciale"
+#     return True, "Password valida"
 
-@app.route('/api/register', methods=['POST'])
+@app.route('/test', methods=['POST'])
+def test():
+    return jsonify({'message': 'Test completato con successo'}), 200
+
+@app.route('/register', methods=['POST'])
 def register():
     try:
         data = request.get_json()
@@ -48,21 +52,20 @@ def register():
                 return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
         
         # Validazione email
-        try:
-            email_info = validate_email(data['email'], check_deliverability=False)
-            email = email_info.normalized
-        except EmailNotValidError as e:
-            return jsonify({'error': str(e)}), 400
-            
+        # try:
+        #     email_info = validate_email(data['email'], check_deliverability=False)
+        #     email = email_info.normalized
+        # except EmailNotValidError as e:
+        #     return jsonify({'error': str(e)}), 400
+        email = data['email']
         # Controllo se l'email esiste già
         if Passenger.query.filter_by(email=email).first():
             return jsonify({'error': 'Email già registrata'}), 400
             
         # Validazione password
-        is_valid, msg = validate_password(data['password'])
-        if not is_valid:
-            return jsonify({'error': msg}), 400
-            
+        # is_valid, msg = validate_password(data['password'])
+        # if not is_valid:
+        #     return jsonify({'error': msg}), 400
         # Validazione data di nascita
         try:
             birth_date = datetime.strptime(data['birthDate'], '%Y-%m-%d').date()
@@ -102,6 +105,31 @@ def register():
         db.session.rollback()
         return jsonify({'error': 'Errore durante la registrazione: ' + str(e)}), 500
 
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.get_json()
+    email = data['email']
+    password = data['password']
+    
+    # Controllo se l'email esiste già
+    passenger = Passenger.query.filter_by(email=email).first()
+    if not passenger:
+        return jsonify({'error': 'Email non trovata'}), 404 
+    
+    # Verifica password
+    if not bcrypt.checkpw(password.encode('utf-8'), passenger.passwordHash.encode('utf-8')):
+        return jsonify({'error': 'Password errata'}), 401
+    
+    return jsonify({
+        'message': 'Login completato con successo',
+        'user': {
+            'id': passenger.id,
+            'firstName': passenger.firstName,
+            'lastName': passenger.lastName,
+            'email': passenger.email
+        }
+    }), 200
+
 @app.route('/')
 def hello():
     return "Backend Flask funziona! Connessione al DB: " + str(db.engine.pool.status())
@@ -109,7 +137,12 @@ def hello():
 if __name__ == '__main__':
     with app.app_context():
         init_db(app)
-        print("Database inizializzata")
-        populate_db(app)
-        print("Database popolata")
-    app.run(host='0.0.0.0')
+        if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+            try:
+                populate_db(app)
+            except Exception as e:
+                print(f"Errore durante la popolazione del database: {e}")
+                
+    # Avvio del server Flask
+    app.run(host='0.0.0.0', port=5000, debug=True)
+
