@@ -63,7 +63,6 @@ class Route(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     departureCity = db.Column(db.Integer, db.ForeignKey('City.id'), nullable=False)
     arrivalCity = db.Column(db.Integer, db.ForeignKey('City.id'), nullable=False)
-    distance = db.Column(db.Numeric(10, 2), nullable=False)
     
 class Flight(db.Model):
     __tablename__ = 'Flight'
@@ -124,8 +123,20 @@ def init_db(app):
         db.create_all()
         db.session.commit()
 
+def is_db_populated():
+    # Verifica se ci sono già dati nelle tabelle principali
+    return bool(City.query.first() and 
+                Airline.query.first() and 
+                Extra.query.first() and 
+                Passenger.query.first())
+
 def populate_db(app):
     with app.app_context():
+        # Verifica se il database è già popolato
+        if is_db_populated():
+            print("Il database è già popolato, salto l'inserimento dei dati.")
+            return
+
         city1 = City(name="Roma")
         city2 = City(name="Milano")
         city3 = City(name="Parigi")
@@ -141,9 +152,9 @@ def populate_db(app):
         db.session.add(city6)
         db.session.commit()
         
-        airline1 = Airline(name="Air Italia", iataCode="AI", icaoCode="AIT", country="Italia", email="info@airitalia.com", passwordHash="password123")
-        airline2 = Airline(name="Euro Wings", iataCode="EW", icaoCode="EWG", country="Germania", email="contact@euro-wings.com", passwordHash="password123")
-        airline3 = Airline(name="Global Air", iataCode="GA", icaoCode="GAL", country="USA", email="support@globalair.com", passwordHash="password123")
+        airline1 = Airline(name="Air Italia", iataCode="AI", icaoCode="AIT", country="Italia", email="info@airitalia.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O")
+        airline2 = Airline(name="Euro Wings", iataCode="EW", icaoCode="EWG", country="Germania", email="contact@euro-wings.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O")
+        airline3 = Airline(name="Global Air", iataCode="GA", icaoCode="GAL", country="USA", email="support@globalair.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O")
         
         db.session.add(airline1)
         db.session.add(airline2)
@@ -161,9 +172,9 @@ def populate_db(app):
         db.session.add(extra4)
         db.session.commit()
         
-        passenger1 = Passenger(firstName="Mario", lastName="Rossi", email="mario.rossi@email.com", passwordHash="password123", birthDate="1985-06-15")
-        passenger2 = Passenger(firstName="Luigi", lastName="Bianchi", email="luigi.bianchi@email.com", passwordHash="password123", birthDate="1990-03-22")
-        passenger3 = Passenger(firstName="Sophie", lastName="Martin", email="sophie.martin@email.com", passwordHash="password123", birthDate="1988-11-05")
+        passenger1 = Passenger(firstName="Mario", lastName="Rossi", email="mario.rossi@email.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O", birthDate="1985-06-15")
+        passenger2 = Passenger(firstName="Luigi", lastName="Bianchi", email="luigi.bianchi@email.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O", birthDate="1990-03-22")
+        passenger3 = Passenger(firstName="Sophie", lastName="Martin", email="sophie.martin@email.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O", birthDate="1988-11-05")
         
         db.session.add(passenger1)
         db.session.add(passenger2)
@@ -291,8 +302,9 @@ def populate_db(app):
         db.session.commit()
         
         bookedSeat1 = BookedSeat(idSeat=1, idTicket=1)
-        bookedSeat2 = BookedSeat(idSeat=7, idTicket=2)
-        bookedSeat3 = BookedSeat(idSeat=13, idTicket=3) 
+        bookedSeat2 = BookedSeat(idSeat=2, idTicket=2)
+        bookedSeat3 = BookedSeat(idSeat=3, idTicket=3)
+ 
         
         db.session.add(bookedSeat1)
         db.session.add(bookedSeat2)
@@ -300,7 +312,7 @@ def populate_db(app):
         db.session.commit()
         
         ticketExtra1 = TicketExtra(idTicket=1, idExtra=1)
-        ticketExtra2 = TicketExtra(idTicket=2, idExtra=1)
+        ticketExtra2 = TicketExtra(idTicket=3, idExtra=1)
         ticketExtra3 = TicketExtra(idTicket=3, idExtra=1)
         
         db.session.add(ticketExtra1)
