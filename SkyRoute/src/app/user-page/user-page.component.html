@@ -1,22 +1,24 @@
 <div class="container mx-auto px-4 py-8">
     <!-- Sezione Profilo Utente -->
-    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
-        <h1 class="text-3xl font-bold mb-6">Profilo Utente</h1>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="space-y-2">
-                <p class="text-gray-600">Nome</p>
-                <p class="text-xl font-semibold">{{user.firstName}} {{user.lastName}}</p>
-            </div>
-            <div class="space-y-2">
-                <p class="text-gray-600">Email</p>
-                <p class="text-xl">{{user.email}}</p>
-            </div>
-            <div class="space-y-2">
-                <p class="text-gray-600">Data di Nascita</p>
-                <p class="text-xl">{{user.birthDate | date:'dd/MM/yyyy'}}</p>
+    @if (user) {
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h1 class="text-3xl font-bold mb-6">Profilo Utente</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <p class="text-gray-600">Nome</p>
+                    <p class="text-xl font-semibold">{{user.firstName}} {{user.lastName}}</p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-gray-600">Email</p>
+                    <p class="text-xl">{{user.email}}</p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-gray-600">Data di Nascita</p>
+                    <p class="text-xl">{{user.birthDate | date:'dd/MM/yyyy'}}</p>
+                </div>
             </div>
         </div>
-    </div>
+    }
 
     <!-- Sezione Biglietti -->
     <div class="bg-white rounded-lg shadow-lg p-6">

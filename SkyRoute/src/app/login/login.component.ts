@@ -3,11 +3,12 @@ import { RouterLink, Router } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
 import { HttpClient } from '@angular/common/http';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [RouterLink, FormsModule, ReactiveFormsModule],
+  imports: [RouterLink, FormsModule, ReactiveFormsModule, CommonModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
@@ -20,8 +21,7 @@ export class LoginComponent {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router,
-    private http: HttpClient
+    private router: Router
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -30,24 +30,21 @@ export class LoginComponent {
   }
 
   login() {
-    this.http.post('http://localhost:5001/login', this.loginForm.value).subscribe({
-      next: (response: any) => {
-        console.log('Login completato:', response);
-      },
-      error: (error) => {
-        console.error('Errore durante il login:', error);
-        this.errorMessage = 'Errore durante il login. Riprova.';
-      }
-    });
+    if (this.loginForm.valid) {
+      this.authService.login(this.loginForm.value).subscribe({
+        next: (response) => {
+          console.log('Login completato:', response);
+          this.router.navigate(['/user-page']);
+        },
+        error: (error) => {
+          console.error('Errore durante il login:', error);
+          this.errorMessage = 'Credenziali non valide. Riprova.';
+        }
+      });
+    }
   }
 
   onSubmit() {
-    if (this.loginForm.valid) {
-      console.log('Tentativo di login', this.loginForm.value);
-      this.login();
-      this.router.navigate(['/home']);
-    } else {
-      console.log('Form non valido');
-    }
+    this.login();
   }
 }

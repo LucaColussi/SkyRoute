@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { HttpClient } from '@angular/common/http';
 
 @Component({
   selector: 'app-register',
@@ -12,8 +11,6 @@ import { HttpClient } from '@angular/common/http';
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.css']
 })
-
-
 
 export class RegisterComponent {
   // false = form passeggero, true = form compagnia aerea
@@ -24,8 +21,7 @@ export class RegisterComponent {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router,
-    private http: HttpClient
+    private router: Router
   ) {
     this.registerForm = this.fb.group({
       firstName: ['', [Validators.required]],
@@ -35,21 +31,20 @@ export class RegisterComponent {
       birthDate: ['', [Validators.required]]
     });
   }
-  
-  test() {
-    this.http.post('http://localhost:5001/test', {}).subscribe({
-      next: (response: any) => {
-        console.log('Test completato:', response);
-      }
-    });
-  }
 
   register() {
-    this.http.post('http://localhost:5001/register', this.registerForm.value).subscribe({
-      next: (response: any) => {
-        console.log('Registrazione completata:', response);
-      }
-    });
+    if (this.registerForm.valid) {
+      this.authService.register(this.registerForm.value).subscribe({
+        next: (response) => {
+          console.log('Registrazione completata:', response);
+          this.router.navigate(['/login']);
+        },
+        error: (error) => {
+          console.error('Errore durante la registrazione:', error);
+          this.errorMessage = 'Errore durante la registrazione. Riprova.';
+        }
+      });
+    }
   }
 
   toggleForm(event: Event) {
@@ -58,10 +53,6 @@ export class RegisterComponent {
   }
 
   onSubmit() {
-    //registrazione
     this.register();
-    console.log(this.registerForm.value);
-    console.log('Registrazione completata');
-    this.router.navigate(['/login']);
   }
 }

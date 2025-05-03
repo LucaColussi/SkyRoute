@@ -10,8 +10,8 @@ app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:postgres@db:5432/skyroute_db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Configurazione CORS semplificata per lo sviluppo
-CORS(app)
+# Configurazione CORS con supporto per le credenziali
+CORS(app, supports_credentials=True, resources={r"/*": {"origins": "http://localhost:4200"}})
 
 db.init_app(app)
 
@@ -107,32 +107,93 @@ def register():
 
 @app.route('/login', methods=['POST'])
 def login():
-    data = request.get_json()
-    email = data['email']
-    password = data['password']
-    
-    # Controllo se l'email esiste già
-    passenger = Passenger.query.filter_by(email=email).first()
-    if not passenger:
-        return jsonify({'error': 'Email non trovata'}), 404 
-    
-    # Verifica password
-    if not bcrypt.checkpw(password.encode('utf-8'), passenger.passwordHash.encode('utf-8')):
-        return jsonify({'error': 'Password errata'}), 401
-    
-    return jsonify({
-        'message': 'Login completato con successo',
-        'user': {
+    try:
+        data = request.get_json()
+        email = data['email']
+        password = data['password']
+        
+        # Controllo se l'email esiste già
+        passenger = Passenger.query.filter_by(email=email).first()
+        if not passenger:
+            return jsonify({'error': 'Email non trovata'}), 404 
+        
+        # Verifica password
+        if not bcrypt.checkpw(password.encode('utf-8'), passenger.passwordHash.encode('utf-8')):
+            return jsonify({'error': 'Password errata'}), 401
+        
+        response = jsonify({
+            'message': 'Login completato con successo',
+            'user': {
+                'id': passenger.id,
+                'firstName': passenger.firstName,
+                'lastName': passenger.lastName,
+                'email': passenger.email
+            }
+        })
+        
+        return response, 200
+    except Exception as e:
+        return jsonify({'error': 'Errore durante il login: ' + str(e)}), 500
+
+@app.route('/login', methods=['OPTIONS'])
+def handle_login_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/get/user', methods=['GET'])
+def get_user():
+    try:
+        # Ottieni l'email dall'utente corrente
+        # In un'app reale, useresti un token JWT o una sessione
+        email = request.args.get('email')
+        if not email:
+            return jsonify({'error': 'Email non fornita'}), 400
+            
+        passenger = Passenger.query.filter_by(email=email).first()
+        if not passenger:
+            return jsonify({'error': 'Utente non trovato'}), 404
+            
+        return jsonify({
             'id': passenger.id,
             'firstName': passenger.firstName,
             'lastName': passenger.lastName,
             'email': passenger.email
-        }
-    }), 200
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore durante il recupero dei dati: ' + str(e)}), 500
+
+@app.route('/get/tickets', methods=['GET'])
+def get_user_tickets():
+    try:
+        email = request.args.get('email')
+        if not email:
+            return jsonify({'error': 'Email non fornita'}), 400
+            
+        passenger = Passenger.query.filter_by(email=email).first()
+        if not passenger:
+            return jsonify({'error': 'Utente non trovato'}), 404
+            
+        # Assumendo che ci sia una relazione tra Passenger e Ticket
+        # Qui devi adattare il codice alla tua struttura del database
+        tickets = []  # Placeholder, sostituisci con passenger.tickets o simile
+        
+        return jsonify(tickets), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore durante il recupero dei biglietti: ' + str(e)}), 500
 
 @app.route('/')
 def hello():
     return "Backend Flask funziona! Connessione al DB: " + str(db.engine.pool.status())
+
+@app.route('/get/user', methods=['OPTIONS'])
+def handle_user_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/get/tickets', methods=['OPTIONS'])
+def handle_tickets_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
 
 if __name__ == '__main__':
     with app.app_context():

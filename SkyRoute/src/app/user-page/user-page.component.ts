@@ -1,6 +1,9 @@
 import { Component, OnInit } from '@angular/core';
+import { RouterLink, Router } from '@angular/router';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AuthService } from '../services/auth.service';
+import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 
 interface User {
   id: number;
@@ -39,69 +42,70 @@ interface Ticket {
 @Component({
   selector: 'app-user-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [RouterLink, FormsModule, ReactiveFormsModule, CommonModule],
   templateUrl: './user-page.component.html',
   styleUrl: './user-page.component.css'
 })
 export class UserPageComponent implements OnInit {
-  user: User = {
-    id: 1,
-    firstName: 'Mario',
-    lastName: 'Rossi',
-    email: 'mario.rossi@email.com',
-    birthDate: '1985-06-15'
-  };
 
-  tickets: Ticket[] = [
-    {
-      id: 1,
-      flightCode: 'AI123',
-      purchaseDate: '2023-12-10',
-      ticketClass: 'Economy',
-      departure: 'Roma FCO',
-      arrival: 'Milano MXP',
-      departureTime: '2023-12-15 08:00:00',
-      arrivalTime: '2023-12-15 09:15:00',
-      price: 99.99,
-      status: 'upcoming',
-      extras: [
-        {
-          id: 1,
-          name: 'Bagaglio aggiuntivo',
-          description: 'Bagaglio da stiva aggiuntivo (23kg)',
-          price: 50.00
-        }
-      ],
-      seat: {
-        rowNumber: 1,
-        seatLetter: 'A',
-        hasMoreSpace: true
-      }
-    },
-    {
-      id: 2,
-      flightCode: 'EW456',
-      purchaseDate: '2023-11-20',
-      ticketClass: 'Business',
-      departure: 'Milano MXP',
-      arrival: 'Parigi CDG',
-      departureTime: '2023-12-16 10:30:00',
-      arrivalTime: '2023-12-16 12:00:00',
-      price: 229.99,
-      status: 'completed',
-      extras: [],
-      seat: {
-        rowNumber: 2,
-        seatLetter: 'B',
-        hasMoreSpace: false
-      }
-    }
-  ];
-
+  userForm: FormGroup;
+  user: User | null = null;
+  tickets: Ticket[] = [];
   selectedTicket: Ticket | null = null;
 
+  constructor(
+    private fb: FormBuilder,
+    private authService: AuthService,
+    private router: Router
+  ) {
+    this.userForm = this.fb.group({
+      id: [''],
+      firstName: [''],
+      lastName: [''],
+      email: [''],
+      birthDate: ['']
+    });
+  }
+
   ngOnInit() {
-    // Qui in futuro implementeremo la chiamata al servizio per ottenere i dati reali
+    // Verifica se l'utente è autenticato
+    if (!this.authService.isLoggedIn()) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    // Recupera i dati dell'utente
+    this.authService.getCurrentUser().subscribe({
+      next: (user) => {
+        this.user = user;
+        this.userForm.patchValue(user);
+      },
+      error: (error) => {
+        console.error('Errore nel recuperare i dati utente', error);
+        this.router.navigate(['/login']);
+      }
+    });
+
+    // Recupera i biglietti dell'utente
+    this.authService.getUserTickets().subscribe({
+      next: (tickets) => {
+        this.tickets = tickets;
+      },
+      error: (error) => {
+        console.error('Errore nel recuperare i biglietti', error);
+      }
+    });
+  }
+
+  logout() {
+    this.authService.logout().subscribe({
+      next: () => {
+        this.router.navigate(['/login']);
+      },
+      error: (error) => {
+        console.error('Errore durante il logout', error);
+      }
+    });
   }
 
   getStatusColor(status: string): string {
