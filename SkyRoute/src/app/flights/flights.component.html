@@ -1,37 +1,140 @@
-<nav class="w-full bg-gray-900 text-white p-4 flex flex-col space-y-6 shadow-lg">
-    <!-- riga 1 unchanged -->
-    <div class="w-full flex justify-between items-center">
-      <div class="text-3xl font-bold">SkyRoute</div>
-      <div class="space-x-4">
-        <a routerLink="/home" class="hover:text-gray-300 font-bold text-xl">Home</a>
-        <a routerLink="/user-page" class="hover:text-gray-300 font-bold text-xl">Profilo</a>
-      </div>
-    </div>
-  
-    <!-- riga 2: abilitato wrap -->
-    <div class="w-full flex flex-wrap items-center justify-between gap-y-4">
-      <!-- mete -->
-      <div class="flex-shrink flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-60 py-3 text-lg">
-        <span>Praga (PRG) - Olbia (OLB) • 1 adulto, Economy</span>
-      </div>
-      <!-- date -->
-      <div class="flex-shrink-0 flex flex-wrap items-center gap-x-6 gap-y-2 text-lg">
-        <div class="flex-shrink-0 flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-15 py-3">
-          <span>mer 7 mag</span>
+<body class="bg-gray-200 min-h-screen text-gray-800">
+  <!-- NAVBAR -->
+  <nav class="w-full bg-gray-900 text-white p-4 flex flex-col space-y-6 shadow-lg">
+     <div class="w-full flex justify-between items-center">
+      <a href="/" class="text-3xl font-bold  hover:text-blue-300 transition">
+        SkyRoute
+      </a>
+          <div class="space-x-4">
+           <a routerLink="/home" class="hover:text-gray-300 text-lg">Home</a>
+           <a routerLink="/user-page" class="hover:text-gray-300 text-lg">Profilo</a>
         </div>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <div class="flex-shrink-0 flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-15 py-3">
-          <span>mer 14 mag</span>
+     </div>
+     
+     <!-- riga 2: abilitato wrap -->
+     <div class="w-full flex flex-wrap items-center justify-between gap-y-4">
+        <!-- mete -->
+        <div class="flex-shrink flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-60 py-3 text-lg">
+           <span>Praga (PRG) - Olbia (OLB) • 1 adulto, Economy</span>
         </div>
-      </div>
-    </div>
+        <!-- date -->
+        <div class="flex-shrink-0 flex flex-wrap items-center gap-x-6 gap-y-2 text-lg">
+           <div class="flex-shrink-0 flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-15 py-3">
+              <span>mer 7 mag</span>
+           </div>
+           <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+           </svg>
+           <div class="flex-shrink-0 flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-15 py-3">
+              <span>mer 14 mag</span>
+           </div>
+        </div>
+     </div>
   </nav>
-  
-  <!-- Filtri -->
-   <div class="text-xl pl-4 py-6">Scali</div>
-   <div class="text-xl pl-4 py-6">Scali</div>
-   <div class="text-xl pl-4 py-6">Scali</div>
-   <div class="text-xl pl-4 py-6">Scali</div>
-   
+  <div class="flex gap-6 mx-4 my-6">
+     <!-- Card filtri -->
+     <div class="bg-white rounded-2xl shadow-md p-6 mx-4 inline-block max-w-md space-y-8 self-start">
+        <!-- Filtri Scali -->
+        <div>
+           <div class="text-xl font-semibold mb-4">Scali</div>
+           <div class="space-y-4">
+              <label class="flex items-center space-x-3">
+              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
+              <span class="text-lg">1 scalo <span class="text-sm text-gray-400">da €224</span></span>
+              </label>
+              <label class="flex items-center space-x-3">
+              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
+              <span class="text-lg">2+ scali <span class="text-sm text-gray-400">da €327</span></span>
+              </label>
+           </div>
+        </div>
+        <!-- Filtri Bagagli -->
+        <div>
+           <div class="text-xl font-semibold mb-4">Bagagli</div>
+           <div class="space-y-4">
+              <label class="flex items-center space-x-3">
+              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
+              <span class="text-lg">Solo zaino <span class="text-sm text-gray-400">da €0</span></span>
+              </label>
+              <label class="flex items-center space-x-3">
+              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
+              <span class="text-lg">Bagaglio a mano incluso <span class="text-sm text-gray-400">da €15</span></span>
+              </label>
+              <label class="flex items-center space-x-3">
+              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
+              <span class="text-lg">Bagaglio in stiva <span class="text-sm text-gray-400">da €35</span></span>
+              </label>
+           </div>
+        </div>
+     </div>
+     <!-- Lista di card volo -->
+     <div class="flex flex-col gap-4 flex-1">
+        <!-- Card volo 1 -->
+        <div class="bg-white rounded-2xl shadow-md p-6">
+           <div class="text-xl font-semibold mb-4">Lufthansa</div>
+           <div class="space-y-2 text-lg">
+              <p><strong>Partenza:</strong> 7 mag, 08:45 — PRG</p>
+              <p><strong>Arrivo:</strong> 7 mag, 13:20 — OLB</p>
+              <p><strong>Durata:</strong> 4h 35m • 1 scalo</p>
+              <p><strong>Prezzo:</strong> €224</p>
+           </div>
+           <button class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700">Seleziona</button>
+        </div>
+        <!-- Card volo 2 -->
+        <div class="bg-white rounded-2xl shadow-md p-6">
+           <div class="text-xl font-semibold mb-4">Ryanair</div>
+           <div class="space-y-2 text-lg">
+              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
+              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
+              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
+              <p><strong>Prezzo:</strong> €189</p>
+           </div>
+           <button class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700">Seleziona</button>
+        </div>
+        <!-- Card volo 2 -->
+        <div class="bg-white rounded-2xl shadow-md p-6">
+           <div class="text-xl font-semibold mb-4">Ryanair</div>
+           <div class="space-y-2 text-lg">
+              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
+              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
+              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
+              <p><strong>Prezzo:</strong> €189</p>
+           </div>
+           <button class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700">Seleziona</button>
+        </div>
+        <!-- Card volo 2 -->
+        <div class="bg-white rounded-2xl shadow-md p-6">
+           <div class="text-xl font-semibold mb-4">Ryanair</div>
+           <div class="space-y-2 text-lg">
+              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
+              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
+              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
+              <p><strong>Prezzo:</strong> €189</p>
+           </div>
+           <button class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700">Seleziona</button>
+        </div>
+        <!-- Card volo 2 -->
+        <div class="bg-white rounded-2xl shadow-md p-6">
+           <div class="text-xl font-semibold mb-4">Ryanair</div>
+           <div class="space-y-2 text-lg">
+              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
+              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
+              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
+              <p><strong>Prezzo:</strong> €189</p>
+           </div>
+           <button class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700">Seleziona</button>
+        </div>
+     </div>
+  </div>
+  <!-- FOOTER -->
+  <footer class="bg-gray-900 text-gray-400 py-6">
+     <div class="container mx-auto text-center">
+        <p>© 2025 SkyRoute. Tutti i diritti riservati.</p>
+        <div class="mt-2 flex justify-center gap-4">
+           <a href="#" class="hover:text-white">Privacy</a>
+           <a href="#" class="hover:text-white">Termini</a>
+           <a href="#" class="hover:text-white">Contatti</a>
+        </div>
+     </div>
+  </footer>
+</body>
