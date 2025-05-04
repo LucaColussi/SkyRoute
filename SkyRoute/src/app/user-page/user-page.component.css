@@ -6,6 +6,7 @@
 
 .container {
     max-width: 1200px;
+    font-family: 'Roboto', sans-serif;
 }
 
 .shadow-lg {
@@ -15,4 +16,109 @@
 .hover\:shadow-md:hover {
     transition: all 0.3s ease;
     transform: translateY(-2px);
+}
+
+/* Loader */
+.animate-spin {
+    border-top-color: #3b82f6;
+    border-right-color: transparent;
+    border-bottom-color: transparent;
+    border-left-color: transparent;
+}
+
+/* Card e container */
+.card {
+    transition: all 0.3s ease;
+    border: 1px solid #e5e7eb;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    border-color: #3b82f6;
+}
+
+/* Colori tema */
+.bg-gray-900 {
+    background-color: #111827;
+}
+
+.bg-blue-600 {
+    background-color: #2563eb;
+}
+
+.bg-blue-700 {
+    background-color: #1d4ed8;
+}
+
+.text-blue-600 {
+    color: #2563eb;
+}
+
+/* Status badge */
+.status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+}
+
+.text-blue-600 {
+    color: #2563eb;
+}
+
+.text-green-600 {
+    color: #059669;
+}
+
+.text-red-600 {
+    color: #dc2626;
+}
+
+.text-amber-600 {
+    color: #d97706;
+}
+
+.text-purple-600 {
+    color: #7c3aed;
+}
+
+/* Modal */
+.modal-enter {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .grid-cols-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Stampa */
+@media print {
+    .no-print {
+        display: none;
+    }
+    
+    .bg-blue-600, .bg-gray-900 {
+        background-color: white !important;
+        color: black !important;
+        border: 1px solid #ccc;
+    }
+    
+    .text-white {
+        color: #111 !important;
+    }
 }

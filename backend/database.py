@@ -1,6 +1,8 @@
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
 import os
+import bcrypt
+from datetime import datetime
 
 # Creo l'istanza di SQLAlchemy
 
@@ -152,9 +154,32 @@ def populate_db(app):
         db.session.add(city6)
         db.session.commit()
         
-        airline1 = Airline(name="Air Italia", iataCode="AI", icaoCode="AIT", country="Italia", email="info@airitalia.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O")
-        airline2 = Airline(name="Euro Wings", iataCode="EW", icaoCode="EWG", country="Germania", email="contact@euro-wings.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O")
-        airline3 = Airline(name="Global Air", iataCode="GA", icaoCode="GAL", country="USA", email="support@globalair.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O")
+        # Utilizzo bcrypt per generare hash delle password
+        salt = bcrypt.gensalt()
+        airline1 = Airline(
+            name="Air Italia", 
+            iataCode="AI", 
+            icaoCode="AIT", 
+            country="Italia", 
+            email="info@airitalia.com", 
+            passwordHash=bcrypt.hashpw("password1".encode('utf-8'), salt).decode('utf-8')
+        )
+        airline2 = Airline(
+            name="Euro Wings", 
+            iataCode="EW", 
+            icaoCode="EWG", 
+            country="Germania", 
+            email="contact@euro-wings.com", 
+            passwordHash=bcrypt.hashpw("password2".encode('utf-8'), salt).decode('utf-8')
+        )
+        airline3 = Airline(
+            name="Global Air", 
+            iataCode="GA", 
+            icaoCode="GAL", 
+            country="USA", 
+            email="support@globalair.com", 
+            passwordHash=bcrypt.hashpw("password3".encode('utf-8'), salt).decode('utf-8')
+        )
         
         db.session.add(airline1)
         db.session.add(airline2)
@@ -172,13 +197,41 @@ def populate_db(app):
         db.session.add(extra4)
         db.session.commit()
         
-        passenger1 = Passenger(firstName="Mario", lastName="Rossi", email="mario.rossi@email.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O", birthDate="1985-06-15")
-        passenger2 = Passenger(firstName="Luigi", lastName="Bianchi", email="luigi.bianchi@email.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O", birthDate="1990-03-22")
-        passenger3 = Passenger(firstName="Sophie", lastName="Martin", email="sophie.martin@email.com", passwordHash="$2a$12$5zgMV3z1uZ5OINUpj0v8Ue9tWuY1Xe3nJZ9tT8X6vJGdKjLWY6X6O", birthDate="1988-11-05")
+        passenger1 = Passenger(
+            firstName="Mario", 
+            lastName="Rossi", 
+            email="mario.rossi@email.com", 
+            passwordHash=bcrypt.hashpw("password1".encode('utf-8'), salt).decode('utf-8'), 
+            birthDate="1985-06-15"
+        )
+        passenger2 = Passenger(
+            firstName="Luigi", 
+            lastName="Bianchi", 
+            email="luigi.bianchi@email.com", 
+            passwordHash=bcrypt.hashpw("password2".encode('utf-8'), salt).decode('utf-8'), 
+            birthDate="1990-03-22"
+        )
+        passenger3 = Passenger(
+            firstName="Sophie", 
+            lastName="Martin", 
+            email="sophie.martin@email.com", 
+            passwordHash=bcrypt.hashpw("password3".encode('utf-8'), salt).decode('utf-8'), 
+            birthDate="1988-11-05"
+        )
+        
+        #test
+        prof = Passenger(
+            firstName="Professor",
+            lastName="Test",
+            email="test@gmail.com",
+            passwordHash=bcrypt.hashpw("test".encode('utf-8'), salt).decode('utf-8'),     
+            birthDate="1975-01-01"
+        )
         
         db.session.add(passenger1)
         db.session.add(passenger2)
         db.session.add(passenger3)
+        db.session.add(prof)
         db.session.commit()
         
         airplane1 = Airplane(registration="EI-DUA", model="Boeing 737-800", hasWifi=True, idAirline=1)
@@ -296,6 +349,30 @@ def populate_db(app):
         ticket2 = Ticket(purchaseDate="2023-12-16 12:00:00+01", ticketClass="Business", idPassenger=2, idFlight="EW456")
         ticket3 = Ticket(purchaseDate="2023-12-17 16:00:00+00", ticketClass="First Class", idPassenger=3, idFlight="GA789")
         
+        
+        # Creo alcuni biglietti per il professor
+        ticket_prof1 = Ticket(
+            purchaseDate=datetime.utcnow(),
+            ticketClass="Economy",
+            idPassenger=prof.id,
+            idFlight="AI123"
+        )
+        ticket_prof2 = Ticket(
+            purchaseDate=datetime.utcnow(),
+            ticketClass="Business",
+            idPassenger=prof.id,
+            idFlight="EW456"
+        )
+        ticket_prof3 = Ticket(
+            purchaseDate=datetime.utcnow(),
+            ticketClass="First Class",
+            idPassenger=prof.id,
+            idFlight="GA789"
+        )
+        db.session.add_all([ticket_prof1, ticket_prof2, ticket_prof3])
+        db.session.commit()
+        
+        
         db.session.add(ticket1)
         db.session.add(ticket2)
         db.session.add(ticket3)
@@ -304,7 +381,12 @@ def populate_db(app):
         bookedSeat1 = BookedSeat(idSeat=1, idTicket=1)
         bookedSeat2 = BookedSeat(idSeat=2, idTicket=2)
         bookedSeat3 = BookedSeat(idSeat=3, idTicket=3)
- 
+        
+                # Prenoto posti a sedere per ogni biglietto del professor
+        bs1 = BookedSeat(idSeat=1, idTicket=ticket_prof1.id)
+        bs2 = BookedSeat(idSeat=2, idTicket=ticket_prof2.id)
+        bs3 = BookedSeat(idSeat=3, idTicket=ticket_prof3.id)
+        db.session.add_all([bs1, bs2, bs3])
         
         db.session.add(bookedSeat1)
         db.session.add(bookedSeat2)
@@ -318,7 +400,18 @@ def populate_db(app):
         db.session.add(ticketExtra1)
         db.session.add(ticketExtra2)
         db.session.add(ticketExtra3)
-        db.session.commit() 
+
+        # Aggiungo extra (bagaglio, WiFi) ai ticket del professor
+        te1 = TicketExtra(idTicket=ticket_prof1.id, idExtra=1)
+        te2 = TicketExtra(idTicket=ticket_prof2.id, idExtra=3)
+        te3 = TicketExtra(idTicket=ticket_prof3.id, idExtra=4)
+        db.session.add_all([te1, te2, te3])
+        
+        db.session.add(ticketExtra1)
+        db.session.add(ticketExtra2)
+        db.session.add(ticketExtra3)
+        db.session.commit()
+
         
         
         

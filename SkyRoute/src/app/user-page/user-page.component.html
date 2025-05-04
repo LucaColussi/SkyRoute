@@ -1,82 +1,143 @@
 <div class="container mx-auto px-4 py-8">
+    <!-- Loader -->
+    @if (loading) {
+        <div class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-blue-500"></div>
+        </div>
+    }
+
+    @if (error) {
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {{error}}
+            <button (click)="error = ''" class="ml-2 font-bold">
+                &times;
+            </button>
+        </div>
+    }
+
+    <!-- Header con pulsante Logout sempre visualizzati -->
+    <div class="bg-gray-900 text-white rounded-lg shadow-lg px-6 py-4 mb-6 flex justify-between items-center">
+        <h1 class="text-3xl font-bold">Il Mio Account</h1>
+        <button (click)="logout()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">
+            Logout
+        </button>
+    </div>
+
     <!-- Sezione Profilo Utente -->
     @if (user) {
         <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
-            <h1 class="text-3xl font-bold mb-6">Profilo Utente</h1>
+            <h1 class="text-2xl font-bold mb-6 text-gray-800">Profilo Utente</h1>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-2">
                     <p class="text-gray-600">Nome</p>
-                    <p class="text-xl font-semibold">{{user.firstName}} {{user.lastName}}</p>
+                    <p class="text-xl font-semibold text-gray-800">{{user.firstName}} {{user.lastName}}</p>
                 </div>
                 <div class="space-y-2">
                     <p class="text-gray-600">Email</p>
-                    <p class="text-xl">{{user.email}}</p>
+                    <p class="text-xl text-gray-800">{{user.email}}</p>
                 </div>
                 <div class="space-y-2">
                     <p class="text-gray-600">Data di Nascita</p>
-                    <p class="text-xl">{{user.birthDate | date:'dd/MM/yyyy'}}</p>
+                    <p class="text-xl text-gray-800">{{user.birthDate | date:'dd/MM/yyyy'}}</p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-gray-600">ID Utente</p>
+                    <p class="text-xl text-gray-800">{{user.id}}</p>
                 </div>
             </div>
+        </div>
+    } @else if (!loading) {
+        <div class="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded mb-4">
+            Non è stato possibile caricare le informazioni dell'utente.
         </div>
     }
 
     <!-- Sezione Biglietti -->
     <div class="bg-white rounded-lg shadow-lg p-6">
-        <h2 class="text-2xl font-bold mb-6">I Miei Biglietti</h2>
+        <h2 class="text-2xl font-bold mb-6 text-gray-800">I Miei Biglietti</h2>
         <div class="space-y-4">
-            @for (ticket of tickets; track ticket.id) {
-                <div class="border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
-                     (click)="showTicketDetails(ticket)">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <p class="text-lg font-semibold">Volo {{ticket.flightCode}}</p>
-                            <p class="text-gray-600">{{ticket.departure}} → {{ticket.arrival}}</p>
-                            <p class="text-sm text-gray-500">Classe {{ticket.ticketClass}}</p>
+            @if (tickets.length === 0 && !loading) {
+                <p class="text-gray-500 text-center py-4">Non ci sono biglietti da visualizzare o non è stato possibile caricarli.</p>
+            } @else if (!loading) {
+                @for (ticket of tickets; track ticket.id) {
+                    <div class="border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer card bg-gray-50"
+                        (click)="showTicketDetails(ticket)">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-lg font-semibold text-gray-800">Volo {{ticket.flightCode}}</p>
+                                <p class="text-gray-600">{{ticket.departure}} → {{ticket.arrival}}</p>
+                                <p [class]="getClassColor(ticket.ticketClass)" class="text-sm font-semibold">
+                                    Classe {{ticket.ticketClass}}
+                                </p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-gray-800">€{{getTotalPrice(ticket)}}</p>
+                                <p [class]="getStatusColor(ticket.status)" class="font-semibold status-badge">
+                                    {{getStatusText(ticket.status)}}
+                                </p>
+                            </div>
                         </div>
-                        <div class="text-right">
-                            <p class="font-bold">€{{getTotalPrice(ticket)}}</p>
-                            <p [class]="getStatusColor(ticket.status)" class="font-semibold">
-                                {{getStatusText(ticket.status)}}
+                        <div class="mt-2 flex justify-between">
+                            <p class="text-gray-600">
+                                Partenza: {{ticket.departureRealTime | date:'dd/MM/yyyy HH:mm'}}
+                            </p>
+                            <p class="text-gray-600">
+                                Posto: {{ticket.seat.rowNumber}}{{ticket.seat.seatLetter}}
                             </p>
                         </div>
                     </div>
-                    <div class="mt-2">
-                        <p class="text-gray-600">
-                            Partenza: {{ticket.departureTime | date:'dd/MM/yyyy HH:mm'}}
-                        </p>
-                    </div>
-                </div>
+                }
             }
         </div>
     </div>
 
     <!-- Modale Dettagli Biglietto -->
     @if (selectedTicket) {
-        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 modal-enter">
             <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
                 <div class="p-6">
                     <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-2xl font-bold">Dettagli Biglietto</h3>
+                        <h3 class="text-2xl font-bold text-gray-800">Dettagli Biglietto</h3>
                         <button class="text-gray-500 hover:text-gray-700" (click)="closeTicketDetails()">
                             <span class="text-2xl">&times;</span>
                         </button>
                     </div>
 
-                    <!-- Informazioni Volo -->
+                    <!-- Informazioni Volo - Header colorato -->
+                    <div class="bg-blue-600 text-white p-4 rounded-lg mb-6">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-lg font-bold">{{selectedTicket.flightCode}}</p>
+                                <p>{{selectedTicket.departure}} → {{selectedTicket.arrival}}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xl font-bold">€{{getTotalPrice(selectedTicket)}}</p>
+                                <p class="text-sm">{{getStatusText(selectedTicket.status)}}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Informazioni Biglietto -->
                     <div class="mb-6">
-                        <h4 class="text-lg font-semibold mb-2">Informazioni Volo</h4>
+                        <h4 class="text-lg font-semibold mb-2 text-gray-800">Informazioni Biglietto</h4>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
+                                <p class="text-gray-600">ID Biglietto</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.id}}</p>
+                            </div>
+                            <div>
                                 <p class="text-gray-600">Codice Volo</p>
-                                <p class="font-medium">{{selectedTicket.flightCode}}</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.flightCode}}</p>
                             </div>
                             <div>
                                 <p class="text-gray-600">Classe</p>
-                                <p class="font-medium">{{selectedTicket.ticketClass}}</p>
+                                <p [class]="getClassColor(selectedTicket.ticketClass)" class="font-medium">
+                                    {{selectedTicket.ticketClass}}
+                                </p>
                             </div>
                             <div>
                                 <p class="text-gray-600">Data Acquisto</p>
-                                <p class="font-medium">{{selectedTicket.purchaseDate | date:'dd/MM/yyyy'}}</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.purchaseDate | date:'dd/MM/yyyy HH:mm'}}</p>
                             </div>
                             <div>
                                 <p class="text-gray-600">Stato</p>
@@ -84,25 +145,29 @@
                                     {{getStatusText(selectedTicket.status)}}
                                 </p>
                             </div>
+                            <div>
+                                <p class="text-gray-600">Prezzo Base</p>
+                                <p class="font-medium text-gray-800">€{{selectedTicket.price}}</p>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Dettagli Itinerario -->
-                    <div class="mb-6">
-                        <h4 class="text-lg font-semibold mb-2">Itinerario</h4>
+                    <div class="mb-6 bg-gray-50 rounded-lg p-4">
+                        <h4 class="text-lg font-semibold mb-2 text-gray-800">Itinerario</h4>
                         <div class="space-y-4">
                             <div>
                                 <p class="text-gray-600">Partenza</p>
-                                <p class="font-medium">{{selectedTicket.departure}}</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.departure}}</p>
                                 <p class="text-sm text-gray-500">
-                                    {{selectedTicket.departureTime | date:'dd/MM/yyyy HH:mm'}}
+                                    {{selectedTicket.departureRealTime | date:'dd/MM/yyyy HH:mm'}}
                                 </p>
                             </div>
                             <div>
                                 <p class="text-gray-600">Arrivo</p>
-                                <p class="font-medium">{{selectedTicket.arrival}}</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.arrival}}</p>
                                 <p class="text-sm text-gray-500">
-                                    {{selectedTicket.arrivalTime | date:'dd/MM/yyyy HH:mm'}}
+                                    {{selectedTicket.arrivalRealTime | date:'dd/MM/yyyy HH:mm'}}
                                 </p>
                             </div>
                         </div>
@@ -110,27 +175,88 @@
 
                     <!-- Posto -->
                     <div class="mb-6">
-                        <h4 class="text-lg font-semibold mb-2">Posto Assegnato</h4>
-                        <p class="font-medium">
-                            {{selectedTicket.seat.rowNumber}}{{selectedTicket.seat.seatLetter}}
-                            @if (selectedTicket.seat.hasMoreSpace) {
-                                <span class="text-green-600 ml-2">(Spazio Extra)</span>
+                        <h4 class="text-lg font-semibold mb-2 text-gray-800">Posto Assegnato</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-gray-600">Numero Posto</p>
+                                <p class="font-medium text-gray-800">
+                                    {{selectedTicket.seat.rowNumber}}{{selectedTicket.seat.seatLetter}}
+                                </p>
+                            </div>
+                            @if (selectedTicket.seat.id !== 0) {
+                                <div>
+                                    <p class="text-gray-600">ID Posto</p>
+                                    <p class="font-medium text-gray-800">{{selectedTicket.seat.id}}</p>
+                                </div>
                             }
-                        </p>
+                            <div>
+                                <p class="text-gray-600">Spazio Extra</p>
+                                <p class="font-medium">
+                                    @if (selectedTicket.seat.hasMoreSpace) {
+                                        <span class="text-green-600">Sì</span>
+                                    } @else {
+                                        <span class="text-gray-800">No</span>
+                                    }
+                                </p>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Aereo e Compagnia -->
+                    @if (selectedTicket.flight && selectedTicket.flight.airplane) {
+                        <div class="mb-6 bg-gray-50 rounded-lg p-4">
+                            <h4 class="text-lg font-semibold mb-2 text-gray-800">Informazioni Aereo</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-gray-600">Modello</p>
+                                    <p class="font-medium text-gray-800">{{selectedTicket.flight.airplane.model}}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-600">Registrazione</p>
+                                    <p class="font-medium text-gray-800">{{selectedTicket.flight.airplane.registration}}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-600">WiFi a Bordo</p>
+                                    <p class="font-medium">
+                                        @if (selectedTicket.flight.airplane.hasWifi) {
+                                            <span class="text-green-600">Disponibile</span>
+                                        } @else {
+                                            <span class="text-gray-800">Non disponibile</span>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (selectedTicket.flight && selectedTicket.flight.airline) {
+                        <div class="mb-6">
+                            <h4 class="text-lg font-semibold mb-2 text-gray-800">Compagnia Aerea</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-gray-600">Nome</p>
+                                    <p class="font-medium text-gray-800">{{selectedTicket.flight.airline.name}}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-600">Codice IATA</p>
+                                    <p class="font-medium text-gray-800">{{selectedTicket.flight.airline.iataCode}}</p>
+                                </div>
+                            </div>
+                        </div>
+                    }
 
                     <!-- Extra -->
                     <div class="mb-6">
-                        <h4 class="text-lg font-semibold mb-2">Extra</h4>
+                        <h4 class="text-lg font-semibold mb-2 text-gray-800">Extra Acquistati</h4>
                         @if (selectedTicket.extras.length > 0) {
                             <div class="space-y-2">
                                 @for (extra of selectedTicket.extras; track extra.id) {
-                                    <div class="flex justify-between items-center">
+                                    <div class="flex justify-between items-center p-2 border-b">
                                         <div>
-                                            <p class="font-medium">{{extra.name}}</p>
+                                            <p class="font-medium text-gray-800">{{extra.name}}</p>
                                             <p class="text-sm text-gray-500">{{extra.description}}</p>
                                         </div>
-                                        <p class="font-medium">€{{extra.price}}</p>
+                                        <p class="font-medium text-gray-800">€{{extra.price}}</p>
                                     </div>
                                 }
                             </div>
@@ -140,7 +266,7 @@
                     </div>
 
                     <!-- Prezzo Totale -->
-                    <div class="border-t pt-4">
+                    <div class="bg-blue-600 text-white p-4 rounded-lg">
                         <div class="flex justify-between items-center">
                             <p class="text-lg font-semibold">Prezzo Totale</p>
                             <p class="text-xl font-bold">€{{getTotalPrice(selectedTicket)}}</p>

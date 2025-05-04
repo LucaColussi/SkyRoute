@@ -14,21 +14,36 @@
         <a href="/" class="text-3xl font-bold  hover:text-blue-300 transition">
           SkyRoute
         </a>
-            <div class="hidden md:flex items-center space-x-6">
-          <a
-            routerLink="/login"
-            class="text-sm font-medium uppercase tracking-wide text-gray-200 
-                   hover:text-blue-400 transition-colors"
-          >
-            Login
-          </a>
-          <a
-            routerLink="/register"
-            class="text-sm font-medium uppercase tracking-wide 
-                   bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition"
-          >
-            Register
-          </a>
+        <div class="hidden md:flex items-center space-x-6">
+          <!-- Se l'utente è loggato, mostra l'icona profilo -->
+          @if (isLoggedIn) {
+            <div class="relative">
+              <button 
+                class="flex items-center space-x-1 text-sm font-medium tracking-wide text-gray-200 hover:text-blue-400 transition-colors"
+                (click)="navigateToProfile()">
+                <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white">
+                  {{userName.charAt(0).toUpperCase()}}
+                </span>
+                <span>{{userName}}</span>
+              </button>
+            </div>
+          } @else {
+            <!-- Se l'utente non è loggato, mostra login e register -->
+            <a
+              routerLink="/login"
+              class="text-sm font-medium uppercase tracking-wide text-gray-200 
+                     hover:text-blue-400 transition-colors"
+            >
+              Login
+            </a>
+            <a
+              routerLink="/register"
+              class="text-sm font-medium uppercase tracking-wide 
+                     bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition"
+            >
+              Register
+            </a>
+          }
         </div>
       </div>
     </nav>
@@ -36,7 +51,7 @@
       <!-- MAIN: cresce per spingere il footer in fondo -->
       <main class="flex-grow">
          <!-- HERO + SEARCH FORM -->
-         <header class="relative h-[70vh] bg-cover bg-center" style="background-image:url('/path/to/your/hero.jpg')">
+         <header class="relative h-[70vh] bg-cover bg-center bg-blue-500">
             <div class="container mx-auto h-full flex flex-col justify-center items-center text-center px-4">
                <h1 class="text-4xl md:text-5xl font-extrabold mb-3">Trova il tuo volo ideale</h1>
                <p class="text-lg text-gray-200 mb-8">Dalle principali compagnie, al miglior prezzo.</p>
