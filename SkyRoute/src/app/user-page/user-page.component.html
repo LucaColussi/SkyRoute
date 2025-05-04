@@ -1,3 +1,22 @@
+    <!-- NAVBAR -->
+    <nav class="bg-gray-900 text-white">
+        <div class="container mx-auto px-4 flex items-center justify-between py-4">
+          <!-- Logo -->
+          <a href="/" class="text-3xl font-bold  hover:text-blue-300 transition">
+            SkyRoute
+          </a>
+              <div class="hidden md:flex items-center space-x-6">
+            <a
+              routerLink="/home"
+              class="text-sm font-medium uppercase tracking-wide text-gray-200 
+                     hover:text-blue-400 transition-colors"
+            >
+              Home
+            </a>
+          </div>
+        </div>
+      </nav>
+
 <div class="container mx-auto px-4 py-8">
     <!-- Sezione Profilo Utente -->
     @if (user) {
