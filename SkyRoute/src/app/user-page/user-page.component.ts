@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { RouterLink, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
 import { HttpClient } from '@angular/common/http';
@@ -20,29 +20,48 @@ interface Extra {
   price: number;
 }
 
+interface Flight {
+  flightCode: string;
+  departureRealTime: string;
+  arrivalRealTime: string;
+  departureTime?: string;
+  arrivalTime?: string;
+  airline: {
+    name: string;
+    iataCode: string;
+  };
+  airplane: {
+    registration: string;
+    model: string;
+    hasWifi: boolean;
+  };
+}
+
 interface Ticket {
   id: number;
   flightCode: string;
   purchaseDate: string;
-  ticketClass: 'Economy' | 'Business' | 'First Class';
+  ticketClass: string;
   departure: string;
   arrival: string;
-  departureTime: string;
-  arrivalTime: string;
+  departureRealTime: string;
+  arrivalRealTime: string;
   price: number;
-  status: 'upcoming' | 'completed' | 'cancelled';
+  status: string;
   extras: Extra[];
   seat: {
+    id: number;
     rowNumber: number;
     seatLetter: string;
     hasMoreSpace: boolean;
   };
+  flight: Flight;
 }
 
 @Component({
   selector: 'app-user-page',
   standalone: true,
-  imports: [RouterLink, FormsModule, ReactiveFormsModule, CommonModule],
+  imports: [FormsModule, ReactiveFormsModule, CommonModule],
   templateUrl: './user-page.component.html',
   styleUrl: './user-page.component.css'
 })
@@ -52,11 +71,14 @@ export class UserPageComponent implements OnInit {
   user: User | null = null;
   tickets: Ticket[] = [];
   selectedTicket: Ticket | null = null;
+  loading = true;
+  error = '';
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private http: HttpClient
   ) {
     this.userForm = this.fb.group({
       id: [''],
@@ -74,38 +96,92 @@ export class UserPageComponent implements OnInit {
       return;
     }
 
+    this.loading = true;
+
     // Recupera i dati dell'utente
     this.authService.getCurrentUser().subscribe({
       next: (user) => {
         this.user = user;
         this.userForm.patchValue(user);
+        this.loading = false;
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Errore nel recuperare i dati utente', error);
-        this.router.navigate(['/login']);
+        this.error = 'Impossibile caricare i dati dell\'utente. Verificare la connessione al server.';
+        this.loading = false;
       }
     });
 
-    // Recupera i biglietti dell'utente
+    // Recupera i biglietti dell'utente con tutte le informazioni correlate
     this.authService.getUserTickets().subscribe({
       next: (tickets) => {
-        this.tickets = tickets;
+        // Aggiungo i dati mancanti per flight e airline se non sono presenti
+        this.tickets = tickets.map(ticket => {
+          // Assicuriamoci che flight esista
+          if (!ticket.flight) {
+            ticket.flight = {
+              flightCode: ticket.flightCode,
+              departureRealTime: ticket.departureRealTime,
+              arrivalRealTime: ticket.arrivalRealTime,
+              airline: {
+                name: 'Informazione non disponibile',
+                iataCode: '--'
+              },
+              airplane: {
+                registration: 'Informazione non disponibile',
+                model: 'Informazione non disponibile',
+                hasWifi: false
+              }
+            };
+          } else {
+            // Assicuriamoci che airline e airplane esistano
+            if (!ticket.flight.airline) {
+              ticket.flight.airline = {
+                name: 'Informazione non disponibile',
+                iataCode: '--'
+              };
+            }
+            if (!ticket.flight.airplane) {
+              ticket.flight.airplane = {
+                registration: 'Informazione non disponibile',
+                model: 'Informazione non disponibile',
+                hasWifi: false
+              };
+            }
+          }
+          
+          // Assicuriamoci che seat esista
+          if (!ticket.seat) {
+            ticket.seat = {
+              id: 0,
+              rowNumber: 0,
+              seatLetter: '-',
+              hasMoreSpace: false
+            };
+          }
+          
+          // Assicuriamoci che extras esista
+          if (!ticket.extras || !Array.isArray(ticket.extras)) {
+            ticket.extras = [];
+          }
+          
+          return ticket;
+        });
+        this.loading = false;
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Errore nel recuperare i biglietti', error);
+        this.error = 'Impossibile caricare i biglietti. Verificare la connessione al server.';
+        this.loading = false;
+        // Mostro comunque la pagina dell'utente anche se non possiamo caricare i biglietti
+        this.tickets = [];
       }
     });
   }
 
   logout() {
-    this.authService.logout().subscribe({
-      next: () => {
-        this.router.navigate(['/login']);
-      },
-      error: (error) => {
-        console.error('Errore durante il logout', error);
-      }
-    });
+    this.authService.logout();
+    this.router.navigate(['/login']);
   }
 
   getStatusColor(status: string): string {
@@ -137,5 +213,14 @@ export class UserPageComponent implements OnInit {
   getTotalPrice(ticket: Ticket): number {
     const extrasTotal = ticket.extras.reduce((sum, extra) => sum + extra.price, 0);
     return ticket.price + extrasTotal;
+  }
+
+  getClassColor(ticketClass: string): string {
+    switch(ticketClass) {
+      case 'Economy': return 'text-blue-600';
+      case 'Business': return 'text-purple-600';
+      case 'First Class': return 'text-amber-600';
+      default: return '';
+    }
   }
 }

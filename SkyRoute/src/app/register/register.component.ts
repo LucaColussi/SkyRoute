@@ -37,7 +37,11 @@ export class RegisterComponent {
       this.authService.register(this.registerForm.value).subscribe({
         next: (response) => {
           console.log('Registrazione completata:', response);
-          this.router.navigate(['/login']);
+          if (response && response.access_token) {
+            this.router.navigate(['/']);
+          } else {
+            this.router.navigate(['/login']);
+          }
         },
         error: (error) => {
           console.error('Errore durante la registrazione:', error);

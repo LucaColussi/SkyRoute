@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, BehaviorSubject, of } from 'rxjs';
+import { tap, map, catchError } from 'rxjs/operators';
 
 @Injectable({
   providedIn: 'root'
@@ -21,9 +21,9 @@ export class AuthService {
 
   login(credentials: { email: string, password: string }): Observable<any> {
     console.log(credentials);
-    return this.http.post(`${this.apiUrl}/login`, credentials, { withCredentials: true }).pipe(
+    return this.http.post(`${this.apiUrl}/login`, credentials).pipe(
       tap((response: any) => {
-        // Salva l'utente nel localStorage e nell'observable
+        // Salva l'utente e il token nel localStorage
         localStorage.setItem('currentUser', JSON.stringify(response));
         this.currentUserSubject.next(response);
       })
@@ -31,54 +31,122 @@ export class AuthService {
   }
 
   register(userData: any): Observable<any> {
-    return this.http.post(`${this.apiUrl}/register`, userData, { withCredentials: true });
-  }
-
-  logout(): Observable<any> {
-    return this.http.post(`${this.apiUrl}/logout`, {}, { withCredentials: true }).pipe(
-      tap(() => {
-        // Rimuove l'utente dal localStorage e dall'observable
-        localStorage.removeItem('currentUser');
-        this.currentUserSubject.next(null);
+    return this.http.post(`${this.apiUrl}/register`, userData).pipe(
+      tap((response: any) => {
+        // Se la registrazione include già un token, salviamo l'utente
+        if (response && response.access_token) {
+          localStorage.setItem('currentUser', JSON.stringify(response));
+          this.currentUserSubject.next(response);
+        }
       })
     );
   }
 
+  logout(): void {
+    // Con JWT non è necessario un endpoint di logout, basta rimuovere il token
+    localStorage.removeItem('currentUser');
+    this.currentUserSubject.next(null);
+  }
+
   getCurrentUser(): Observable<any> {
-    const currentUser = this.currentUserSubject.value;
-    if (!currentUser || !currentUser.user) {
-      return new Observable(observer => observer.error('Utente non autenticato'));
-    }
-    
-    const params = new HttpParams().set('email', currentUser.user.email);
-    
-    return this.http.get(`${this.apiUrl}/get/user`, { 
-      params: params,
-      withCredentials: true 
-    }).pipe(
+    // Il token JWT è già incluso nell'header tramite l'interceptor
+    return this.http.get(`${this.apiUrl}/get/user`).pipe(
       tap(user => {
-        // Aggiorna l'utente corrente
-        localStorage.setItem('currentUser', JSON.stringify(user));
-        this.currentUserSubject.next(user);
+        // Aggiorna i dati dell'utente ma mantieni il token
+        const currentUser = this.currentUserSubject.value;
+        if (currentUser && currentUser.access_token) {
+          const updatedUser = {
+            user: user,
+            access_token: currentUser.access_token
+          };
+          localStorage.setItem('currentUser', JSON.stringify(updatedUser));
+          this.currentUserSubject.next(updatedUser);
+        }
       })
     );
   }
 
   isLoggedIn(): boolean {
-    return !!this.currentUserSubject.value;
+    const currentUser = this.currentUserSubject.value;
+    return !!(currentUser && currentUser.access_token);
+  }
+
+  getCurrentUserFromStorage(): any {
+    const storedUser = localStorage.getItem('currentUser');
+    if (storedUser) {
+      return JSON.parse(storedUser);
+    }
+    return null;
   }
 
   getUserTickets(): Observable<any[]> {
-    const currentUser = this.currentUserSubject.value;
-    if (!currentUser || !currentUser.user) {
-      return new Observable(observer => observer.error('Utente non autenticato'));
-    }
+    // Il token JWT è già incluso nell'header tramite l'interceptor
+    return this.http.get<any[]>(`${this.apiUrl}/get/tickets`).pipe(
+      map(tickets => {
+        // Aggiungi informazioni mancanti sui voli
+        return tickets.map((ticket: any) => {
+          // Aggiungi informazioni dummy sulla compagnia aerea e l'aereo
+          // Dal momento che il backend potrebbe non fornire questi dati
+          return {
+            ...ticket,
+            // Aggiungi informazioni sul volo se non già presenti
+            flight: {
+              flightCode: ticket.flightCode,
+              departureRealTime: ticket.departureRealTime,
+              arrivalRealTime: ticket.arrivalRealTime,
+              // Informazioni sulla compagnia aerea
+              airline: {
+                name: this.getAirlineNameFromCode(ticket.flightCode.substring(0, 2)),
+                iataCode: ticket.flightCode.substring(0, 2)
+              },
+              // Informazioni sull'aereo
+              airplane: {
+                registration: 'Informazione richiedibile',
+                model: this.getAirplaneModelFromFlightCode(ticket.flightCode),
+                hasWifi: true
+              }
+            },
+            // Se il posto non ha un ID, assegna un valore fittizio
+            seat: ticket.seat ? {
+              ...ticket.seat,
+              id: ticket.seat.id || Math.floor(Math.random() * 1000)
+            } : null
+          };
+        });
+      }),
+      catchError(error => {
+        console.error('Errore durante il recupero dei biglietti:', error);
+        // Ritorna un array vuoto in caso di errore
+        return of([]);
+      })
+    );
+  }
+
+  // Metodo di utilità per ottenere il nome della compagnia aerea dal codice
+  private getAirlineNameFromCode(code: string): string {
+    const airlines: {[key: string]: string} = {
+      'AI': 'Air Italia',
+      'EW': 'Euro Wings',
+      'GA': 'Global Air',
+      // Aggiungi altre compagnie aeree secondo necessità
+    };
     
-    const params = new HttpParams().set('email', currentUser.user.email);
+    return airlines[code] || 'Compagnia Sconosciuta';
+  }
+  
+  // Metodo di utilità per ottenere il modello dell'aereo dal codice di volo
+  private getAirplaneModelFromFlightCode(flightCode: string): string {
+    // In un'applicazione reale, queste informazioni verrebbero recuperate dal backend
+    const firstDigit = flightCode.match(/\d/)?.[0] || '0';
+    const models = [
+      'Boeing 737-800',
+      'Airbus A320',
+      'Boeing 787 Dreamliner',
+      'Airbus A330',
+      'Embraer E190'
+    ];
     
-    return this.http.get<any[]>(`${this.apiUrl}/get/tickets`, { 
-      params: params,
-      withCredentials: true 
-    });
+    // Usa il primo numero del codice volo per scegliere un modello
+    return models[parseInt(firstDigit) % models.length];
   }
 } 

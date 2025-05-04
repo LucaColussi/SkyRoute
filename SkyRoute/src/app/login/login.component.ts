@@ -34,7 +34,7 @@ export class LoginComponent {
       this.authService.login(this.loginForm.value).subscribe({
         next: (response) => {
           console.log('Login completato:', response);
-          this.router.navigate(['/user-page']);
+          this.router.navigate(['/']);
         },
         error: (error) => {
           console.error('Errore durante il login:', error);
