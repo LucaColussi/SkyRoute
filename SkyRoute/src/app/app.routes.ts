@@ -6,6 +6,8 @@ import { PanelComponent} from './panel/panel.component'
 import { UserPageComponent } from './user-page/user-page.component';
 import { FlightsComponent } from './flights/flights.component';
 import { AirlineDashboardComponent } from './airline-dashboard/airline-dashboard.component';
+import { TicketComponent } from './ticket/ticket.component';
+
 
 
 export const routes: Routes = [
@@ -17,4 +19,5 @@ export const routes: Routes = [
   { path: 'user-page', component: UserPageComponent},
   { path: 'flights', component: FlightsComponent},
   { path: 'airline-dashboard', component: AirlineDashboardComponent}
+  { path: 'ticket', component: TicketComponent}
 ];
