@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify
-from database import db, init_db, populate_db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra
+from database import db, init_db, populate_db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra
 from flask_cors import CORS
 import bcrypt
 from datetime import datetime, timedelta
@@ -122,30 +122,62 @@ def login():
         email = data['email']
         password = data['password']
         
-        # Controllo se l'email esiste già
+        # Prima verifica se è un passeggero
         passenger = Passenger.query.filter_by(email=email).first()
-        if not passenger:
-            return jsonify({'error': 'Email non trovata'}), 404 
+        if passenger:
+            # Verifica password
+            if bcrypt.checkpw(password.encode('utf-8'), passenger.passwordHash.encode('utf-8')):
+                # Crea token JWT
+                access_token = create_access_token(identity=email)
+                
+                response = jsonify({
+                    'message': 'Login completato con successo',
+                    'user': {
+                        'id': passenger.id,
+                        'firstName': passenger.firstName,
+                        'lastName': passenger.lastName,
+                        'email': passenger.email,
+                        'type': 'passenger'
+                    },
+                    'access_token': access_token
+                })
+                
+                return response, 200
+            else:
+                return jsonify({'error': 'Password errata'}), 401
         
-        # Verifica password
-        if not bcrypt.checkpw(password.encode('utf-8'), passenger.passwordHash.encode('utf-8')):
-            return jsonify({'error': 'Password errata'}), 401
+        # Se non è un passeggero, verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=email).first()
+        if airline:
+            # Verifica status
+            if airline.requestStatus != 'accepted':
+                return jsonify({'error': 'La tua richiesta di registrazione è ancora ' + ('in attesa di approvazione' if airline.requestStatus == 'pending' else 'stata rifiutata')}), 403
+            
+            # Verifica password
+            if bcrypt.checkpw(password.encode('utf-8'), airline.passwordHash.encode('utf-8')):
+                # Crea token JWT
+                access_token = create_access_token(identity=email)
+                
+                response = jsonify({
+                    'message': 'Login completato con successo',
+                    'user': {
+                        'id': airline.id,
+                        'name': airline.name,
+                        'iataCode': airline.iataCode,
+                        'icaoCode': airline.icaoCode,
+                        'email': airline.email,
+                        'type': 'airline'
+                    },
+                    'access_token': access_token
+                })
+                
+                return response, 200
+            else:
+                return jsonify({'error': 'Password errata'}), 401
         
-        # Crea token JWT
-        access_token = create_access_token(identity=email)
+        # Se non è né un passeggero né una compagnia aerea
+        return jsonify({'error': 'Email non trovata'}), 404
         
-        response = jsonify({
-            'message': 'Login completato con successo',
-            'user': {
-                'id': passenger.id,
-                'firstName': passenger.firstName,
-                'lastName': passenger.lastName,
-                'email': passenger.email
-            },
-            'access_token': access_token
-        })
-        
-        return response, 200
     except Exception as e:
         return jsonify({'error': 'Errore durante il login: ' + str(e)}), 500
 
@@ -161,17 +193,38 @@ def get_user():
         # Ottieni l'email dall'identità del token JWT
         current_user_email = get_jwt_identity()
             
+        # Verifica se è un passeggero
         passenger = Passenger.query.filter_by(email=current_user_email).first()
-        if not passenger:
-            return jsonify({'error': 'Utente non trovato'}), 404
+        if passenger:
+            return jsonify({
+                'id': passenger.id,
+                'firstName': passenger.firstName,
+                'lastName': passenger.lastName,
+                'email': passenger.email,
+                'birthDate': passenger.birthDate.isoformat() if passenger.birthDate else None,
+                'type': 'passenger'
+            }), 200
+        
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if airline:
+            # Controlla se la compagnia aerea è stata approvata
+            if airline.requestStatus != 'accepted':
+                return jsonify({'error': 'La tua richiesta di registrazione è ancora ' + ('in attesa di approvazione' if airline.requestStatus == 'pending' else 'stata rifiutata')}), 403
+                
+            return jsonify({
+                'id': airline.id,
+                'name': airline.name,
+                'iataCode': airline.iataCode,
+                'icaoCode': airline.icaoCode,
+                'country': airline.country,
+                'email': airline.email,
+                'type': 'airline'
+            }), 200
             
-        return jsonify({
-            'id': passenger.id,
-            'firstName': passenger.firstName,
-            'lastName': passenger.lastName,
-            'email': passenger.email,
-            'birthDate': passenger.birthDate.isoformat() if passenger.birthDate else None
-        }), 200
+        # Se non è né un passeggero né una compagnia aerea
+        return jsonify({'error': 'Utente non trovato'}), 404
+            
     except Exception as e:
         return jsonify({'error': 'Errore durante il recupero dei dati: ' + str(e)}), 500
 
@@ -299,6 +352,1228 @@ def verify_token():
 
 @app.route('/verify-token', methods=['OPTIONS'])
 def handle_verify_token_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/register-airline', methods=['POST'])
+def register_airline():
+    try:
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        required_fields = ['name', 'iataCode', 'icaoCode', 'country', 'email', 'password']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
+        
+        # Validazione email
+        email = data['email']
+        # Controllo se l'email esiste già
+        if Airline.query.filter_by(email=email).first():
+            return jsonify({'error': 'Email già registrata'}), 400
+            
+        # Controllo se i codici IATA e ICAO esistono già
+        if Airline.query.filter_by(iataCode=data['iataCode']).first():
+            return jsonify({'error': 'Codice IATA già registrato'}), 400
+            
+        if Airline.query.filter_by(icaoCode=data['icaoCode']).first():
+            return jsonify({'error': 'Codice ICAO già registrato'}), 400
+            
+        # Hash della password
+        salt = bcrypt.gensalt()
+        password_hash = bcrypt.hashpw(data['password'].encode('utf-8'), salt)
+        
+        # Creazione nuova compagnia aerea con stato richiesta 'pending'
+        new_airline = Airline(
+            name=data['name'],
+            iataCode=data['iataCode'],
+            icaoCode=data['icaoCode'],
+            country=data['country'],
+            email=email,
+            passwordHash=password_hash.decode('utf-8'),
+            requestStatus='pending'
+        )
+        
+        # Salvataggio nel database
+        db.session.add(new_airline)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Richiesta di registrazione inviata con successo',
+            'status': 'pending'
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore durante la registrazione: ' + str(e)}), 500
+
+@app.route('/register-airline', methods=['OPTIONS'])
+def handle_register_airline_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airlines/pending', methods=['GET'])
+def get_pending_airlines():
+    try:
+        # Recupera le compagnie aeree con stato 'pending'
+        pending_airlines = Airline.query.filter_by(requestStatus='pending').all()
+        
+        airlines_data = []
+        for airline in pending_airlines:
+            airlines_data.append({
+                'id': airline.id,
+                'name': airline.name,
+                'iataCode': airline.iataCode,
+                'icaoCode': airline.icaoCode,
+                'country': airline.country,
+                'email': airline.email,
+                'requestStatus': airline.requestStatus
+            })
+        
+        return jsonify(airlines_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero delle richieste: ' + str(e)}), 500
+
+@app.route('/airlines/pending', methods=['OPTIONS'])
+def handle_pending_airlines_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airlines/<int:airline_id>/approve', methods=['PUT'])
+def approve_airline(airline_id):
+    try:
+        airline = Airline.query.get(airline_id)
+        if not airline:
+            return jsonify({'error': 'Compagnia aerea non trovata'}), 404
+            
+        airline.requestStatus = 'accepted'
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Compagnia aerea approvata con successo',
+            'airline': {
+                'id': airline.id,
+                'name': airline.name,
+                'requestStatus': airline.requestStatus
+            }
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'approvazione della compagnia aerea: ' + str(e)}), 500
+
+@app.route('/airlines/<int:airline_id>/approve', methods=['OPTIONS'])
+def handle_approve_airline_preflight(airline_id):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airlines/<int:airline_id>/deny', methods=['PUT'])
+def deny_airline(airline_id):
+    try:
+        airline = Airline.query.get(airline_id)
+        if not airline:
+            return jsonify({'error': 'Compagnia aerea non trovata'}), 404
+            
+        airline.requestStatus = 'denied'
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Compagnia aerea rifiutata con successo',
+            'airline': {
+                'id': airline.id,
+                'name': airline.name,
+                'requestStatus': airline.requestStatus
+            }
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nel rifiuto della compagnia aerea: ' + str(e)}), 500
+
+@app.route('/airlines/<int:airline_id>/deny', methods=['OPTIONS'])
+def handle_deny_airline_preflight(airline_id):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per compagnie aeree - Gestione aeroplani
+
+@app.route('/airline/airplanes', methods=['GET'])
+@jwt_required()
+def get_airline_airplanes():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera gli aeroplani della compagnia
+        airplanes = Airplane.query.filter_by(idAirline=airline.id).all()
+        
+        airplanes_data = []
+        for airplane in airplanes:
+            airplanes_data.append({
+                'registration': airplane.registration,
+                'model': airplane.model,
+                'hasWifi': airplane.hasWifi
+            })
+        
+        return jsonify(airplanes_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero degli aeroplani: ' + str(e)}), 500
+
+@app.route('/airline/airplanes', methods=['POST'])
+@jwt_required()
+def add_airline_airplane():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        required_fields = ['registration', 'model', 'hasWifi']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
+        
+        # Verifica se la registrazione esiste già
+        if Airplane.query.filter_by(registration=data['registration']).first():
+            return jsonify({'error': 'Registrazione aereo già esistente'}), 400
+            
+        # Creazione nuovo aereo
+        new_airplane = Airplane(
+            registration=data['registration'],
+            model=data['model'],
+            hasWifi=data['hasWifi'],
+            idAirline=airline.id
+        )
+        
+        # Salvataggio nel database
+        db.session.add(new_airplane)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Aereo aggiunto con successo',
+            'airplane': {
+                'registration': new_airplane.registration,
+                'model': new_airplane.model,
+                'hasWifi': new_airplane.hasWifi
+            }
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'aggiunta dell\'aereo: ' + str(e)}), 500
+
+@app.route('/airline/airplanes/<string:registration>', methods=['PUT'])
+@jwt_required()
+def update_airline_airplane(registration):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera l'aereo
+        airplane = Airplane.query.filter_by(registration=registration).first()
+        if not airplane:
+            return jsonify({'error': 'Aereo non trovato'}), 404
+            
+        # Verifica che l'aereo appartenga alla compagnia aerea
+        if airplane.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a modificare questo aereo'}), 403
+            
+        data = request.get_json()
+        
+        # Aggiornamento dati
+        if 'model' in data:
+            airplane.model = data['model']
+        if 'hasWifi' in data:
+            airplane.hasWifi = data['hasWifi']
+        
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Aereo aggiornato con successo',
+            'airplane': {
+                'registration': airplane.registration,
+                'model': airplane.model,
+                'hasWifi': airplane.hasWifi
+            }
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'aggiornamento dell\'aereo: ' + str(e)}), 500
+
+@app.route('/airline/airplanes/<string:registration>', methods=['DELETE'])
+@jwt_required()
+def delete_airline_airplane(registration):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera l'aereo
+        airplane = Airplane.query.filter_by(registration=registration).first()
+        if not airplane:
+            return jsonify({'error': 'Aereo non trovato'}), 404
+            
+        # Verifica che l'aereo appartenga alla compagnia aerea
+        if airplane.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a eliminare questo aereo'}), 403
+            
+        # Verifica se ci sono voli associati a questo aereo
+        flights = Flight.query.filter_by(idAirplane=registration).all()
+        if flights:
+            return jsonify({'error': 'Non è possibile eliminare l\'aereo perché ci sono voli associati ad esso'}), 400
+            
+        # Elimina l'aereo
+        db.session.delete(airplane)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Aereo eliminato con successo'
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'eliminazione dell\'aereo: ' + str(e)}), 500
+
+@app.route('/airline/airplanes', methods=['OPTIONS'])
+def handle_airline_airplanes_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airline/airplanes/<string:registration>', methods=['OPTIONS'])
+def handle_airline_airplane_preflight(registration):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per compagnie aeree - Gestione voli
+
+@app.route('/airline/flights', methods=['GET'])
+@jwt_required()
+def get_airline_flights():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera gli aeroplani della compagnia aerea
+        airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
+        
+        # Recupera i voli che utilizzano gli aeroplani della compagnia
+        flights = Flight.query.filter(Flight.idAirplane.in_(airplanes)).all()
+        
+        flights_data = []
+        for flight in flights:
+            # Recupera informazioni sulla rotta
+            route = Route.query.get(flight.idRoute)
+            departure_city = City.query.get(route.departureCity)
+            arrival_city = City.query.get(route.arrivalCity)
+            
+            flights_data.append({
+                'flightCode': flight.flightCode,
+                'departureRealTime': flight.departureRealTime.isoformat(),
+                'arrivalRealTime': flight.arrivalRealTime.isoformat(),
+                'departureTime': flight.departureTime.isoformat() if flight.departureTime else None,
+                'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
+                'idRoute': flight.idRoute,
+                'idAirplane': flight.idAirplane,
+                'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
+                'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
+                'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,
+                'departureCity': departure_city.name,
+                'arrivalCity': arrival_city.name
+            })
+        
+        return jsonify(flights_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero dei voli: ' + str(e)}), 500
+
+@app.route('/airline/flights', methods=['POST'])
+@jwt_required()
+def add_airline_flight():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        required_fields = ['flightCode', 'departureRealTime', 'arrivalRealTime', 'idRoute', 'idAirplane', 'economyPrice']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
+        
+        # Verifica se il codice di volo esiste già
+        if Flight.query.filter_by(flightCode=data['flightCode']).first():
+            return jsonify({'error': 'Codice di volo già esistente'}), 400
+            
+        # Verifica che l'aereo appartenga alla compagnia
+        airplane = Airplane.query.filter_by(registration=data['idAirplane']).first()
+        if not airplane or airplane.idAirline != airline.id:
+            return jsonify({'error': 'Aereo non trovato o non appartenente alla compagnia'}), 400
+        
+        # Verifica che la rotta sia associata alla compagnia
+        airline_route = AirlineRoute.query.filter_by(idAirline=airline.id, idRoute=data['idRoute']).first()
+        if not airline_route:
+            return jsonify({'error': 'Rotta non associata alla compagnia'}), 400
+            
+        # Creazione nuovo volo
+        new_flight = Flight(
+            flightCode=data['flightCode'],
+            departureRealTime=data['departureRealTime'],
+            arrivalRealTime=data['arrivalRealTime'],
+            departureTime=data.get('departureTime'),
+            arrivalTime=data.get('arrivalTime'),
+            idRoute=data['idRoute'],
+            idAirplane=data['idAirplane'],
+            economyPrice=data['economyPrice'],
+            firstClassPrice=data.get('firstClassPrice'),
+            businessPrice=data.get('businessPrice')
+        )
+        
+        # Salvataggio nel database
+        db.session.add(new_flight)
+        db.session.commit()
+        
+        # Recupera informazioni sulla rotta per la risposta
+        route = Route.query.get(new_flight.idRoute)
+        departure_city = City.query.get(route.departureCity)
+        arrival_city = City.query.get(route.arrivalCity)
+        
+        return jsonify({
+            'message': 'Volo aggiunto con successo',
+            'flight': {
+                'flightCode': new_flight.flightCode,
+                'departureRealTime': new_flight.departureRealTime.isoformat(),
+                'arrivalRealTime': new_flight.arrivalRealTime.isoformat(),
+                'departureTime': new_flight.departureTime.isoformat() if new_flight.departureTime else None,
+                'arrivalTime': new_flight.arrivalTime.isoformat() if new_flight.arrivalTime else None,
+                'idRoute': new_flight.idRoute,
+                'idAirplane': new_flight.idAirplane,
+                'economyPrice': float(new_flight.economyPrice) if new_flight.economyPrice else None,
+                'firstClassPrice': float(new_flight.firstClassPrice) if new_flight.firstClassPrice else None,
+                'businessPrice': float(new_flight.businessPrice) if new_flight.businessPrice else None,
+                'departureCity': departure_city.name,
+                'arrivalCity': arrival_city.name
+            }
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'aggiunta del volo: ' + str(e)}), 500
+
+@app.route('/airline/flights/<string:flight_code>', methods=['PUT'])
+@jwt_required()
+def update_airline_flight(flight_code):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera il volo
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Verifica che il volo appartenga alla compagnia
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        if not airplane or airplane.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a modificare questo volo'}), 403
+            
+        data = request.get_json()
+        
+        # Aggiornamento dati
+        if 'departureRealTime' in data:
+            flight.departureRealTime = data['departureRealTime']
+        if 'arrivalRealTime' in data:
+            flight.arrivalRealTime = data['arrivalRealTime']
+        if 'departureTime' in data:
+            flight.departureTime = data['departureTime']
+        if 'arrivalTime' in data:
+            flight.arrivalTime = data['arrivalTime']
+        if 'idRoute' in data:
+            # Verifica che la nuova rotta sia associata alla compagnia
+            airline_route = AirlineRoute.query.filter_by(idAirline=airline.id, idRoute=data['idRoute']).first()
+            if not airline_route:
+                return jsonify({'error': 'Rotta non associata alla compagnia'}), 400
+            flight.idRoute = data['idRoute']
+        if 'idAirplane' in data:
+            # Verifica che il nuovo aereo appartenga alla compagnia
+            new_airplane = Airplane.query.filter_by(registration=data['idAirplane']).first()
+            if not new_airplane or new_airplane.idAirline != airline.id:
+                return jsonify({'error': 'Aereo non trovato o non appartenente alla compagnia'}), 400
+            flight.idAirplane = data['idAirplane']
+        if 'economyPrice' in data:
+            flight.economyPrice = data['economyPrice']
+        if 'firstClassPrice' in data:
+            flight.firstClassPrice = data['firstClassPrice']
+        if 'businessPrice' in data:
+            flight.businessPrice = data['businessPrice']
+        
+        db.session.commit()
+        
+        # Recupera informazioni sulla rotta per la risposta
+        route = Route.query.get(flight.idRoute)
+        departure_city = City.query.get(route.departureCity)
+        arrival_city = City.query.get(route.arrivalCity)
+        
+        return jsonify({
+            'message': 'Volo aggiornato con successo',
+            'flight': {
+                'flightCode': flight.flightCode,
+                'departureRealTime': flight.departureRealTime.isoformat(),
+                'arrivalRealTime': flight.arrivalRealTime.isoformat(),
+                'departureTime': flight.departureTime.isoformat() if flight.departureTime else None,
+                'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
+                'idRoute': flight.idRoute,
+                'idAirplane': flight.idAirplane,
+                'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
+                'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
+                'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,
+                'departureCity': departure_city.name,
+                'arrivalCity': arrival_city.name
+            }
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'aggiornamento del volo: ' + str(e)}), 500
+
+@app.route('/airline/flights/<string:flight_code>', methods=['DELETE'])
+@jwt_required()
+def delete_airline_flight(flight_code):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera il volo
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Verifica che il volo appartenga alla compagnia
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        if not airplane or airplane.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a eliminare questo volo'}), 403
+            
+        # Verifica se ci sono biglietti associati a questo volo
+        tickets = Ticket.query.filter_by(idFlight=flight_code).all()
+        if tickets:
+            return jsonify({'error': 'Non è possibile eliminare il volo perché ci sono biglietti associati ad esso'}), 400
+            
+        # Elimina gli extra associati al volo
+        FlightExtra.query.filter_by(idFlight=flight_code).delete()
+            
+        # Elimina il volo
+        db.session.delete(flight)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Volo eliminato con successo'
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'eliminazione del volo: ' + str(e)}), 500
+
+@app.route('/airline/flights', methods=['OPTIONS'])
+def handle_airline_flights_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airline/flights/<string:flight_code>', methods=['OPTIONS'])
+def handle_airline_flight_preflight(flight_code):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per compagnie aeree - Gestione rotte
+
+@app.route('/airline/routes', methods=['GET'])
+@jwt_required()
+def get_airline_routes():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera le rotte associate alla compagnia
+        airline_routes = AirlineRoute.query.filter_by(idAirline=airline.id).all()
+        
+        routes_data = []
+        for airline_route in airline_routes:
+            route = Route.query.get(airline_route.idRoute)
+            departure_city = City.query.get(route.departureCity)
+            arrival_city = City.query.get(route.arrivalCity)
+            
+            routes_data.append({
+                'id': airline_route.id,
+                'idRoute': route.id,
+                'departureCity': departure_city.name,
+                'arrivalCity': arrival_city.name
+            })
+        
+        return jsonify(routes_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero delle rotte: ' + str(e)}), 500
+
+@app.route('/airline/routes', methods=['POST'])
+@jwt_required()
+def add_airline_route():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        if 'idRoute' not in data and ('departureCityId' not in data or 'arrivalCityId' not in data):
+            return jsonify({'error': 'Devi specificare o idRoute o entrambi departureCityId e arrivalCityId'}), 400
+            
+        # Verifica se la rotta esiste già
+        route_id = data.get('idRoute')
+        if route_id:
+            # Se l'utente ha specificato idRoute, verifichiamo che esista nella tabella Route
+            route = Route.query.get(route_id)
+            if not route:
+                # Se la rotta con questo ID non esiste nella tabella Route ma l'utente l'ha specificata,
+                # verifichiamo se abbiamo i parametri necessari per crearla
+                if 'departureCityId' in data and 'arrivalCityId' in data:
+                    # Crea una nuova rotta con l'ID specificato
+                    new_route = Route(
+                        id=route_id,
+                        departureCity=data['departureCityId'],
+                        arrivalCity=data['arrivalCityId']
+                    )
+                    db.session.add(new_route)
+                    db.session.flush()  # Per assicurarsi che la rotta sia creata
+                else:
+                    return jsonify({'error': 'Rotta non trovata e mancano i dati per crearla'}), 404
+        elif 'departureCityId' in data and 'arrivalCityId' in data:
+            # Se l'utente non ha specificato idRoute, cerchiamo o creiamo la rotta
+            # Verifica se la rotta esiste già
+            existing_route = Route.query.filter_by(
+                departureCity=data['departureCityId'],
+                arrivalCity=data['arrivalCityId']
+            ).first()
+            
+            if existing_route:
+                route_id = existing_route.id
+            else:
+                # Crea una nuova rotta
+                new_route = Route(
+                    departureCity=data['departureCityId'],
+                    arrivalCity=data['arrivalCityId']
+                )
+                db.session.add(new_route)
+                db.session.flush()  # Per ottenere l'ID della nuova rotta
+                route_id = new_route.id
+        else:
+            return jsonify({'error': 'Dati insufficienti per creare o trovare una rotta'}), 400
+            
+        # Verifica se la rotta è già associata alla compagnia
+        if AirlineRoute.query.filter_by(idAirline=airline.id, idRoute=route_id).first():
+            return jsonify({'error': 'Rotta già associata alla compagnia'}), 400
+            
+        # Crea l'associazione tra compagnia e rotta
+        new_airline_route = AirlineRoute(
+            idAirline=airline.id,
+            idRoute=route_id
+        )
+        
+        db.session.add(new_airline_route)
+        db.session.commit()
+        
+        # Recupera i dettagli per la risposta
+        route = Route.query.get(route_id)
+        departure_city = City.query.get(route.departureCity)
+        arrival_city = City.query.get(route.arrivalCity)
+        
+        return jsonify({
+            'message': 'Rotta associata con successo',
+            'airlineRoute': {
+                'id': new_airline_route.id,
+                'idRoute': route_id,
+                'departureCity': departure_city.name,
+                'arrivalCity': arrival_city.name
+            }
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'associazione della rotta: ' + str(e)}), 500
+
+@app.route('/airline/routes/<int:airline_route_id>', methods=['DELETE'])
+@jwt_required()
+def delete_airline_route(airline_route_id):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera l'associazione tra compagnia e rotta
+        airline_route = AirlineRoute.query.get(airline_route_id)
+        if not airline_route:
+            return jsonify({'error': 'Associazione non trovata'}), 404
+            
+        # Verifica che l'associazione appartenga alla compagnia
+        if airline_route.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a eliminare questa associazione'}), 403
+            
+        # Verifica se ci sono voli associati a questa rotta
+        route_id = airline_route.idRoute
+        airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
+        flights = Flight.query.filter(Flight.idRoute == route_id, Flight.idAirplane.in_(airplanes)).all()
+        
+        if flights:
+            return jsonify({'error': 'Non è possibile eliminare l\'associazione perché ci sono voli che utilizzano questa rotta'}), 400
+            
+        # Elimina l'associazione
+        db.session.delete(airline_route)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Associazione eliminata con successo'
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'eliminazione dell\'associazione: ' + str(e)}), 500
+
+@app.route('/airline/routes', methods=['OPTIONS'])
+def handle_airline_routes_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airline/routes/<int:airline_route_id>', methods=['OPTIONS'])
+def handle_airline_route_preflight(airline_route_id):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per compagnie aeree - Gestione extra sui voli
+
+@app.route('/airline/flights/<string:flight_code>/extras', methods=['GET'])
+@jwt_required()
+def get_flight_extras(flight_code):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera il volo
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Verifica che il volo appartenga alla compagnia
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        if not airplane or airplane.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a visualizzare gli extra di questo volo'}), 403
+            
+        # Recupera gli extra associati al volo
+        flight_extras = FlightExtra.query.filter_by(idFlight=flight_code).all()
+        
+        extras_data = []
+        for flight_extra in flight_extras:
+            extra = Extra.query.get(flight_extra.idExtra)
+            extras_data.append({
+                'id': extra.id,
+                'name': extra.name,
+                'description': extra.description,
+                'price': float(extra.price) if extra.price else None
+            })
+            
+        # Recupera tutti gli extra disponibili
+        all_extras = Extra.query.all()
+        available_extras = []
+        for extra in all_extras:
+            if extra.id not in [e['id'] for e in extras_data]:
+                available_extras.append({
+                    'id': extra.id,
+                    'name': extra.name,
+                    'description': extra.description,
+                    'price': float(extra.price) if extra.price else None
+                })
+        
+        return jsonify({
+            'flightExtras': extras_data,
+            'availableExtras': available_extras
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero degli extra: ' + str(e)}), 500
+
+@app.route('/airline/flights/<string:flight_code>/extras', methods=['POST'])
+@jwt_required()
+def add_flight_extra(flight_code):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera il volo
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Verifica che il volo appartenga alla compagnia
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        if not airplane or airplane.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a aggiungere extra a questo volo'}), 403
+            
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        if 'idExtra' not in data:
+            return jsonify({'error': 'Il campo idExtra è obbligatorio'}), 400
+            
+        # Verifica che l'extra esista
+        extra = Extra.query.get(data['idExtra'])
+        if not extra:
+            return jsonify({'error': 'Extra non trovato'}), 404
+            
+        # Verifica se l'extra è già associato al volo
+        if FlightExtra.query.filter_by(idFlight=flight_code, idExtra=data['idExtra']).first():
+            return jsonify({'error': 'Extra già associato al volo'}), 400
+            
+        # Crea l'associazione tra volo ed extra
+        new_flight_extra = FlightExtra(
+            idFlight=flight_code,
+            idExtra=data['idExtra']
+        )
+        
+        db.session.add(new_flight_extra)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Extra aggiunto al volo con successo',
+            'extra': {
+                'id': extra.id,
+                'name': extra.name,
+                'description': extra.description,
+                'price': float(extra.price) if extra.price else None
+            }
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nell\'aggiunta dell\'extra: ' + str(e)}), 500
+
+@app.route('/airline/flights/<string:flight_code>/extras/<int:extra_id>', methods=['DELETE'])
+@jwt_required()
+def delete_flight_extra(flight_code, extra_id):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera il volo
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Verifica che il volo appartenga alla compagnia
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        if not airplane or airplane.idAirline != airline.id:
+            return jsonify({'error': 'Non sei autorizzato a rimuovere extra da questo volo'}), 403
+            
+        # Recupera l'associazione tra volo ed extra
+        flight_extra = FlightExtra.query.filter_by(idFlight=flight_code, idExtra=extra_id).first()
+        if not flight_extra:
+            return jsonify({'error': 'Extra non associato al volo'}), 404
+            
+        # Verifica se ci sono biglietti che hanno acquistato questo extra
+        ticket_extras = TicketExtra.query.join(Ticket).filter(
+            Ticket.idFlight == flight_code,
+            TicketExtra.idExtra == extra_id
+        ).all()
+        
+        if ticket_extras:
+            return jsonify({'error': 'Non è possibile rimuovere l\'extra perché è stato acquistato da alcuni passeggeri'}), 400
+            
+        # Elimina l'associazione
+        db.session.delete(flight_extra)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Extra rimosso dal volo con successo'
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore nella rimozione dell\'extra: ' + str(e)}), 500
+
+@app.route('/airline/flights/<string:flight_code>/extras', methods=['OPTIONS'])
+def handle_flight_extras_preflight(flight_code):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airline/flights/<string:flight_code>/extras/<int:extra_id>', methods=['OPTIONS'])
+def handle_flight_extra_preflight(flight_code, extra_id):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per compagnie aeree - Statistiche e report
+
+@app.route('/airline/statistics/flights', methods=['GET'])
+@jwt_required()
+def get_flight_statistics():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera gli aeroplani della compagnia aerea
+        airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
+        
+        # Recupera i voli che utilizzano gli aeroplani della compagnia
+        flights = Flight.query.filter(Flight.idAirplane.in_(airplanes)).all()
+        
+        # Statistiche generali
+        total_flights = len(flights)
+        
+        # Voli completati e futuri
+        now = datetime.now()
+        completed_flights = sum(1 for f in flights if f.arrivalRealTime < now)
+        upcoming_flights = total_flights - completed_flights
+        
+        # Numero di biglietti venduti per volo
+        tickets_by_flight = {}
+        for flight in flights:
+            tickets_count = Ticket.query.filter_by(idFlight=flight.flightCode).count()
+            tickets_by_flight[flight.flightCode] = tickets_count
+        
+        # Rotte più popolari
+        route_popularity = {}
+        for flight in flights:
+            route_id = flight.idRoute
+            route = Route.query.get(route_id)
+            departure_city = City.query.get(route.departureCity).name
+            arrival_city = City.query.get(route.arrivalCity).name
+            route_key = f"{departure_city} - {arrival_city}"
+            tickets_count = tickets_by_flight[flight.flightCode]
+            
+            if route_key in route_popularity:
+                route_popularity[route_key]['count'] += tickets_count
+                route_popularity[route_key]['flights'] += 1
+            else:
+                route_popularity[route_key] = {
+                    'count': tickets_count,
+                    'flights': 1,
+                    'departure': departure_city,
+                    'arrival': arrival_city
+                }
+        
+        # Converti in lista e ordina per popolarità
+        popular_routes = sorted(
+            [{'route': k, **v} for k, v in route_popularity.items()],
+            key=lambda x: x['count'],
+            reverse=True
+        )
+        
+        # Statistiche per classi di viaggio
+        economy_tickets = Ticket.query.filter_by(ticketClass='Economy').join(
+            Flight, Ticket.idFlight == Flight.flightCode
+        ).filter(Flight.idAirplane.in_(airplanes)).count()
+        
+        business_tickets = Ticket.query.filter_by(ticketClass='Business').join(
+            Flight, Ticket.idFlight == Flight.flightCode
+        ).filter(Flight.idAirplane.in_(airplanes)).count()
+        
+        first_class_tickets = Ticket.query.filter_by(ticketClass='First Class').join(
+            Flight, Ticket.idFlight == Flight.flightCode
+        ).filter(Flight.idAirplane.in_(airplanes)).count()
+        
+        total_tickets = economy_tickets + business_tickets + first_class_tickets
+        
+        return jsonify({
+            'totalFlights': total_flights,
+            'completedFlights': completed_flights,
+            'upcomingFlights': upcoming_flights,
+            'ticketsByFlight': tickets_by_flight,
+            'popularRoutes': popular_routes,
+            'ticketsByClass': {
+                'economy': economy_tickets,
+                'business': business_tickets,
+                'firstClass': first_class_tickets,
+                'total': total_tickets
+            }
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero delle statistiche: ' + str(e)}), 500
+
+@app.route('/airline/statistics/revenue', methods=['GET'])
+@jwt_required()
+def get_revenue_report():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Recupera gli aeroplani della compagnia aerea
+        airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
+        
+        # Recupera i voli che utilizzano gli aeroplani della compagnia
+        flights = Flight.query.filter(Flight.idAirplane.in_(airplanes)).all()
+        flight_codes = [f.flightCode for f in flights]
+        
+        # Calcola le entrate totali
+        total_revenue = 0
+        revenue_by_flight = {}
+        revenue_by_class = {'economy': 0, 'business': 0, 'firstClass': 0}
+        revenue_by_month = {}
+        
+        for flight in flights:
+            flight_revenue = 0
+            economy_tickets = Ticket.query.filter_by(idFlight=flight.flightCode, ticketClass='Economy').all()
+            business_tickets = Ticket.query.filter_by(idFlight=flight.flightCode, ticketClass='Business').all()
+            first_class_tickets = Ticket.query.filter_by(idFlight=flight.flightCode, ticketClass='First Class').all()
+            
+            # Calcola entrate per classe
+            for ticket in economy_tickets:
+                economy_price = float(flight.economyPrice) if flight.economyPrice else 0
+                revenue_by_class['economy'] += economy_price
+                flight_revenue += economy_price
+                
+                # Entrate per mese
+                month_key = ticket.purchaseDate.strftime('%Y-%m')
+                if month_key in revenue_by_month:
+                    revenue_by_month[month_key] += economy_price
+                else:
+                    revenue_by_month[month_key] = economy_price
+            
+            for ticket in business_tickets:
+                business_price = float(flight.businessPrice) if flight.businessPrice else 0
+                revenue_by_class['business'] += business_price
+                flight_revenue += business_price
+                
+                # Entrate per mese
+                month_key = ticket.purchaseDate.strftime('%Y-%m')
+                if month_key in revenue_by_month:
+                    revenue_by_month[month_key] += business_price
+                else:
+                    revenue_by_month[month_key] = business_price
+            
+            for ticket in first_class_tickets:
+                first_class_price = float(flight.firstClassPrice) if flight.firstClassPrice else 0
+                revenue_by_class['firstClass'] += first_class_price
+                flight_revenue += first_class_price
+                
+                # Entrate per mese
+                month_key = ticket.purchaseDate.strftime('%Y-%m')
+                if month_key in revenue_by_month:
+                    revenue_by_month[month_key] += first_class_price
+                else:
+                    revenue_by_month[month_key] = first_class_price
+            
+            revenue_by_flight[flight.flightCode] = flight_revenue
+            total_revenue += flight_revenue
+        
+        # Calcola le entrate dagli extra
+        extra_revenue = 0
+        extra_revenue_by_type = {}
+        
+        # Per ogni biglietto associato ai voli della compagnia
+        tickets = Ticket.query.filter(Ticket.idFlight.in_(flight_codes)).all()
+        for ticket in tickets:
+            # Recupera gli extra acquistati con il biglietto
+            ticket_extras = TicketExtra.query.filter_by(idTicket=ticket.id).all()
+            for ticket_extra in ticket_extras:
+                extra = Extra.query.get(ticket_extra.idExtra)
+                extra_price = float(extra.price) if extra.price else 0
+                extra_revenue += extra_price
+                
+                # Entrate per tipo di extra
+                if extra.name in extra_revenue_by_type:
+                    extra_revenue_by_type[extra.name] += extra_price
+                else:
+                    extra_revenue_by_type[extra.name] = extra_price
+                
+                # Entrate per mese
+                month_key = ticket.purchaseDate.strftime('%Y-%m')
+                if month_key in revenue_by_month:
+                    revenue_by_month[month_key] += extra_price
+                else:
+                    revenue_by_month[month_key] = extra_price
+        
+        # Converti revenue_by_month in una lista ordinata
+        monthly_revenue = [
+            {'month': k, 'revenue': v} for k, v in revenue_by_month.items()
+        ]
+        monthly_revenue.sort(key=lambda x: x['month'])
+        
+        return jsonify({
+            'totalRevenue': total_revenue + extra_revenue,
+            'ticketRevenue': total_revenue,
+            'extraRevenue': extra_revenue,
+            'revenueByFlight': revenue_by_flight,
+            'revenueByClass': revenue_by_class,
+            'revenueByExtraType': extra_revenue_by_type,
+            'monthlyRevenue': monthly_revenue
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero del report delle entrate: ' + str(e)}), 500
+
+@app.route('/airline/statistics/flights', methods=['OPTIONS'])
+def handle_flight_statistics_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airline/statistics/revenue', methods=['OPTIONS'])
+def handle_revenue_report_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/cities', methods=['GET'])
+def get_cities():
+    try:
+        # Recupera tutte le città
+        cities = City.query.all()
+        
+        cities_data = []
+        for city in cities:
+            cities_data.append({
+                'id': city.id,
+                'name': city.name,
+                'code': '' # Nel database non abbiamo un codice per le città, quindi lasciamo vuoto
+            })
+        
+        return jsonify(cities_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero delle città: ' + str(e)}), 500
+
+@app.route('/cities', methods=['OPTIONS'])
+def handle_cities_preflight():
     response = jsonify({'message': 'preflight accepted'})
     return response, 200
 

@@ -34,7 +34,11 @@ export class LoginComponent {
       this.authService.login(this.loginForm.value).subscribe({
         next: (response) => {
           console.log('Login completato:', response);
-          this.router.navigate(['/']);
+          if (response && response.user && response.user.type === 'airline') {
+            this.router.navigate(['/airline-dashboard']);
+          } else {
+            this.router.navigate(['/']);
+          }
         },
         error: (error) => {
           console.error('Errore durante il login:', error);

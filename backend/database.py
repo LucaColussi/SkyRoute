@@ -22,6 +22,7 @@ class Airline(db.Model):
     country = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(255), nullable=False)
     passwordHash = db.Column(db.String(255), nullable=False)
+    requestStatus = db.Column(db.String(50), nullable=False, default='pending')
     
 class Extra(db.Model):
     __tablename__ = 'Extra'
