@@ -1,0 +1,602 @@
+<div class="min-h-screen bg-gray-100">
+  <header class="bg-gradient-to-r from-blue-700 to-blue-500 shadow">
+    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+      <div>
+        <h1 class="text-3xl font-bold text-white">{{ airlineInfo?.name }} Dashboard</h1>
+        <p class="text-blue-100">Codice IATA: {{ airlineInfo?.iataCode }}</p>
+      </div>
+      <div class="flex items-center space-x-4">
+        <span class="text-white">{{ airlineInfo?.email }}</span>
+        <button class="bg-white text-blue-700 px-4 py-2 rounded-md shadow hover:bg-blue-50 transition" routerLink="/">
+          Torna al Sito
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+    <!-- Tabs -->
+    <div class="border-b border-gray-200 mb-6">
+      <nav class="-mb-px flex space-x-8">
+        <button
+          (click)="setActiveTab('airplanes')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'airplanes' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Aeroplani
+        </button>
+        <button
+          (click)="setActiveTab('flights')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'flights' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Voli
+        </button>
+        <button
+          (click)="setActiveTab('routes')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'routes' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Rotte
+        </button>
+        <button
+          (click)="setActiveTab('statistics')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'statistics' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Statistiche
+        </button>
+      </nav>
+    </div>
+
+    <!-- Airplane Tab -->
+    <div *ngIf="activeTab === 'airplanes'" class="bg-white shadow rounded-lg p-6 mb-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-semibold text-gray-800">I tuoi aeroplani</h2>
+        <button (click)="toggleAddAirplaneForm()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition">
+          {{ showAddAirplaneForm ? 'Annulla' : 'Aggiungi Aeroplano' }}
+        </button>
+      </div>
+
+      <!-- Form Aggiunta Aeroplano -->
+      <div *ngIf="showAddAirplaneForm" class="bg-gray-50 p-4 rounded-md mb-6 border border-gray-200">
+        <h3 class="text-lg font-medium text-gray-700 mb-4">Aggiungi un nuovo aeroplano</h3>
+        <form [formGroup]="airplaneForm" (ngSubmit)="addAirplane()">
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div>
+              <label for="registration" class="block text-sm font-medium text-gray-700 mb-1">Registrazione</label>
+              <input 
+                type="text"
+                id="registration"
+                formControlName="registration"
+                class="w-full p-2 border border-gray-300 rounded-md"
+                placeholder="es. I-ABCD"
+              >
+              <div *ngIf="airplaneForm.get('registration')?.errors?.['required'] && airplaneForm.get('registration')?.touched" class="text-red-500 text-sm mt-1">
+                Registrazione obbligatoria
+              </div>
+            </div>
+            <div>
+              <label for="model" class="block text-sm font-medium text-gray-700 mb-1">Modello</label>
+              <input 
+                type="text"
+                id="model"
+                formControlName="model"
+                class="w-full p-2 border border-gray-300 rounded-md"
+                placeholder="es. Boeing 737"
+              >
+              <div *ngIf="airplaneForm.get('model')?.errors?.['required'] && airplaneForm.get('model')?.touched" class="text-red-500 text-sm mt-1">
+                Modello obbligatorio
+              </div>
+            </div>
+            <div class="flex items-center">
+              <label class="flex items-center cursor-pointer">
+                <input 
+                  type="checkbox"
+                  formControlName="hasWifi"
+                  class="mr-2 h-4 w-4 text-blue-600 border-gray-300 rounded"
+                >
+                <span class="text-sm font-medium text-gray-700">WiFi a bordo</span>
+              </label>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end">
+            <button 
+              type="submit"
+              [disabled]="airplaneForm.invalid"
+              class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition"
+              [ngClass]="{'opacity-50 cursor-not-allowed': airplaneForm.invalid}"
+            >
+              Salva Aeroplano
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading.airplanes" class="flex justify-center py-6">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Data Table -->
+      <div *ngIf="!loading.airplanes" class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Registrazione
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Modello
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                WiFi a Bordo
+              </th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Azioni
+              </th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let airplane of airplanes" class="hover:bg-gray-50">
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                {{ airplane.registration }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ airplane.model }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <span *ngIf="airplane.hasWifi" class="text-green-600">Disponibile</span>
+                <span *ngIf="!airplane.hasWifi" class="text-red-600">Non Disponibile</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <button (click)="deleteAirplane(airplane.registration)" class="text-red-600 hover:text-red-900">Elimina</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!loading.airplanes && airplanes.length === 0" class="text-center py-6 text-gray-500">
+        Non hai ancora aggiunto aeroplani alla tua flotta.
+      </div>
+    </div>
+
+    <!-- Flights Tab -->
+    <div *ngIf="activeTab === 'flights'" class="bg-white shadow rounded-lg p-6 mb-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-semibold text-gray-800">I tuoi voli</h2>
+        <button (click)="toggleAddFlightForm()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition">
+          {{ showAddFlightForm ? 'Annulla' : 'Aggiungi Volo' }}
+        </button>
+      </div>
+
+      <!-- Form Aggiunta Volo -->
+      <div *ngIf="showAddFlightForm" class="bg-gray-50 p-4 rounded-md mb-6 border border-gray-200">
+        <h3 class="text-lg font-medium text-gray-700 mb-4">Aggiungi un nuovo volo</h3>
+        <form [formGroup]="flightForm" (ngSubmit)="addFlight()">
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div>
+              <label for="flightCode" class="block text-sm font-medium text-gray-700 mb-1">Codice Volo</label>
+              <input 
+                type="text"
+                id="flightCode"
+                formControlName="flightCode"
+                class="w-full p-2 border border-gray-300 rounded-md"
+                placeholder="es. AZ1234"
+              >
+              <div *ngIf="flightForm.get('flightCode')?.errors?.['required'] && flightForm.get('flightCode')?.touched" class="text-red-500 text-sm mt-1">
+                Codice volo obbligatorio
+              </div>
+            </div>
+            <div>
+              <label for="idRoute" class="block text-sm font-medium text-gray-700 mb-1">Rotta</label>
+              <select 
+                id="idRoute"
+                formControlName="idRoute"
+                class="w-full p-2 border border-gray-300 rounded-md"
+              >
+                <option value="">Seleziona una rotta</option>
+                <option *ngFor="let route of routes" [value]="route.id">
+                  {{ route.departureCity }} - {{ route.arrivalCity }}
+                </option>
+              </select>
+              <div *ngIf="flightForm.get('idRoute')?.errors?.['required'] && flightForm.get('idRoute')?.touched" class="text-red-500 text-sm mt-1">
+                Rotta obbligatoria
+              </div>
+            </div>
+            <div>
+              <label for="idAirplane" class="block text-sm font-medium text-gray-700 mb-1">Aeroplano</label>
+              <select 
+                id="idAirplane"
+                formControlName="idAirplane"
+                class="w-full p-2 border border-gray-300 rounded-md"
+              >
+                <option value="">Seleziona un aeroplano</option>
+                <option *ngFor="let airplane of airplanes" [value]="airplane.registration">
+                  {{ airplane.registration }} ({{ airplane.model }})
+                </option>
+              </select>
+              <div *ngIf="flightForm.get('idAirplane')?.errors?.['required'] && flightForm.get('idAirplane')?.touched" class="text-red-500 text-sm mt-1">
+                Aeroplano obbligatorio
+              </div>
+            </div>
+            <div>
+              <label for="departureRealTime" class="block text-sm font-medium text-gray-700 mb-1">Data e Ora di Partenza</label>
+              <input 
+                type="datetime-local"
+                id="departureRealTime"
+                formControlName="departureRealTime"
+                class="w-full p-2 border border-gray-300 rounded-md"
+              >
+              <div *ngIf="flightForm.get('departureRealTime')?.errors?.['required'] && flightForm.get('departureRealTime')?.touched" class="text-red-500 text-sm mt-1">
+                Data di partenza obbligatoria
+              </div>
+            </div>
+            <div>
+              <label for="arrivalRealTime" class="block text-sm font-medium text-gray-700 mb-1">Data e Ora di Arrivo</label>
+              <input 
+                type="datetime-local"
+                id="arrivalRealTime"
+                formControlName="arrivalRealTime"
+                class="w-full p-2 border border-gray-300 rounded-md"
+              >
+              <div *ngIf="flightForm.get('arrivalRealTime')?.errors?.['required'] && flightForm.get('arrivalRealTime')?.touched" class="text-red-500 text-sm mt-1">
+                Data di arrivo obbligatoria
+              </div>
+            </div>
+            <div>
+              <label for="economyPrice" class="block text-sm font-medium text-gray-700 mb-1">Prezzo Economy (€)</label>
+              <input 
+                type="number"
+                id="economyPrice"
+                formControlName="economyPrice"
+                class="w-full p-2 border border-gray-300 rounded-md"
+                min="0"
+                step="0.01"
+              >
+              <div *ngIf="flightForm.get('economyPrice')?.errors?.['required'] && flightForm.get('economyPrice')?.touched" class="text-red-500 text-sm mt-1">
+                Prezzo economy obbligatorio
+              </div>
+              <div *ngIf="flightForm.get('economyPrice')?.errors?.['min'] && flightForm.get('economyPrice')?.touched" class="text-red-500 text-sm mt-1">
+                Il prezzo deve essere positivo
+              </div>
+            </div>
+            <div>
+              <label for="businessPrice" class="block text-sm font-medium text-gray-700 mb-1">Prezzo Business (€) (opzionale)</label>
+              <input 
+                type="number"
+                id="businessPrice"
+                formControlName="businessPrice"
+                class="w-full p-2 border border-gray-300 rounded-md"
+                min="0"
+                step="0.01"
+              >
+              <div *ngIf="flightForm.get('businessPrice')?.errors?.['min'] && flightForm.get('businessPrice')?.touched" class="text-red-500 text-sm mt-1">
+                Il prezzo deve essere positivo
+              </div>
+            </div>
+            <div>
+              <label for="firstClassPrice" class="block text-sm font-medium text-gray-700 mb-1">Prezzo First Class (€) (opzionale)</label>
+              <input 
+                type="number"
+                id="firstClassPrice"
+                formControlName="firstClassPrice"
+                class="w-full p-2 border border-gray-300 rounded-md"
+                min="0"
+                step="0.01"
+              >
+              <div *ngIf="flightForm.get('firstClassPrice')?.errors?.['min'] && flightForm.get('firstClassPrice')?.touched" class="text-red-500 text-sm mt-1">
+                Il prezzo deve essere positivo
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end">
+            <button 
+              type="submit"
+              [disabled]="flightForm.invalid"
+              class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition"
+              [ngClass]="{'opacity-50 cursor-not-allowed': flightForm.invalid}"
+            >
+              Salva Volo
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading.flights" class="flex justify-center py-6">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Data Table -->
+      <div *ngIf="!loading.flights" class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Codice Volo
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Origine - Destinazione
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Partenza
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Arrivo
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Aeroplano
+              </th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Azioni
+              </th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let flight of flights" class="hover:bg-gray-50">
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                {{ flight.flightCode }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ flight.departureCity }} - {{ flight.arrivalCity }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ flight.departureRealTime | date:'short' }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ flight.arrivalRealTime | date:'short' }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ flight.idAirplane }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <button (click)="deleteFlight(flight.flightCode)" class="text-red-600 hover:text-red-900">Elimina</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!loading.flights && flights.length === 0" class="text-center py-6 text-gray-500">
+        Non hai ancora aggiunto voli al tuo programma.
+      </div>
+    </div>
+
+    <!-- Routes Tab -->
+    <div *ngIf="activeTab === 'routes'" class="bg-white shadow rounded-lg p-6 mb-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-semibold text-gray-800">Le tue rotte</h2>
+        <button (click)="toggleAddRouteForm()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition">
+          {{ showAddRouteForm ? 'Annulla' : 'Aggiungi Rotta' }}
+        </button>
+      </div>
+
+      <!-- Form Aggiunta Rotta -->
+      <div *ngIf="showAddRouteForm" class="bg-gray-50 p-4 rounded-md mb-6 border border-gray-200">
+        <h3 class="text-lg font-medium text-gray-700 mb-4">Aggiungi una nuova rotta</h3>
+        <form [formGroup]="routeForm" (ngSubmit)="addRoute()">
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div>
+              <label for="departureCityId" class="block text-sm font-medium text-gray-700 mb-1">Città di Partenza</label>
+              <select 
+                id="departureCityId"
+                formControlName="departureCityId"
+                class="w-full p-2 border border-gray-300 rounded-md"
+              >
+                <option value="">Seleziona una città</option>
+                <option *ngFor="let city of allCities" [value]="city.id">
+                  {{ city.name }} ({{ city.code }})
+                </option>
+              </select>
+              <div *ngIf="routeForm.get('departureCityId')?.errors?.['required'] && routeForm.get('departureCityId')?.touched" class="text-red-500 text-sm mt-1">
+                Città di partenza obbligatoria
+              </div>
+            </div>
+            <div>
+              <label for="arrivalCityId" class="block text-sm font-medium text-gray-700 mb-1">Città di Arrivo</label>
+              <select 
+                id="arrivalCityId"
+                formControlName="arrivalCityId"
+                class="w-full p-2 border border-gray-300 rounded-md"
+              >
+                <option value="">Seleziona una città</option>
+                <option *ngFor="let city of allCities" [value]="city.id">
+                  {{ city.name }} ({{ city.code }})
+                </option>
+              </select>
+              <div *ngIf="routeForm.get('arrivalCityId')?.errors?.['required'] && routeForm.get('arrivalCityId')?.touched" class="text-red-500 text-sm mt-1">
+                Città di arrivo obbligatoria
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end">
+            <button 
+              type="submit"
+              [disabled]="routeForm.invalid"
+              class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition"
+              [ngClass]="{'opacity-50 cursor-not-allowed': routeForm.invalid}"
+            >
+              Salva Rotta
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading.routes" class="flex justify-center py-6">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Data Table -->
+      <div *ngIf="!loading.routes" class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                ID
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Città di Partenza
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Città di Arrivo
+              </th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Azioni
+              </th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let route of routes" class="hover:bg-gray-50">
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                {{ route.id }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ route.departureCity }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ route.arrivalCity }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <button (click)="deleteRoute(route.id)" class="text-red-600 hover:text-red-900">Elimina</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!loading.routes && routes.length === 0" class="text-center py-6 text-gray-500">
+        Non hai ancora aggiunto rotte.
+      </div>
+    </div>
+
+    <!-- Statistics Tab -->
+    <div *ngIf="activeTab === 'statistics'" class="space-y-6">
+      <!-- Loading State -->
+      <div *ngIf="loading.statistics" class="flex justify-center py-6">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Statistics Content -->
+      <div *ngIf="!loading.statistics && statistics">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+          <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-sm font-medium text-gray-500 uppercase">Voli Totali</h3>
+            <p class="mt-2 text-3xl font-semibold text-gray-900">{{ statistics.totalFlights }}</p>
+          </div>
+          <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-sm font-medium text-gray-500 uppercase">Voli Completati</h3>
+            <p class="mt-2 text-3xl font-semibold text-gray-900">{{ statistics.completedFlights }}</p>
+          </div>
+          <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-sm font-medium text-gray-500 uppercase">Voli In Programma</h3>
+            <p class="mt-2 text-3xl font-semibold text-gray-900">{{ statistics.upcomingFlights }}</p>
+          </div>
+          <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-sm font-medium text-gray-500 uppercase">Entrate Totali</h3>
+            <p class="mt-2 text-3xl font-semibold text-gray-900">{{ revenue?.totalRevenue | currency:'EUR' }}</p>
+          </div>
+        </div>
+
+        <!-- Popular Routes -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <h3 class="text-lg font-medium text-gray-900 mb-4">Rotte Più Popolari</h3>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Rotta
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Numero di Voli
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Biglietti Venduti
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <tr *ngFor="let route of statistics.popularRoutes" class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    {{ route.route }}
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {{ route.flights }}
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {{ route.count }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Revenue and Tickets -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Tickets by Class -->
+          <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Distribuzione Biglietti per Classe</h3>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-sm font-medium text-gray-700">Economy</span>
+                  <span class="text-sm font-medium text-gray-700">{{ statistics.ticketsByClass.economy }} biglietti</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                  <div class="bg-blue-600 h-2.5 rounded-full" [style.width.%]="statistics.ticketsByClass.economy / statistics.ticketsByClass.total * 100"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-sm font-medium text-gray-700">Business</span>
+                  <span class="text-sm font-medium text-gray-700">{{ statistics.ticketsByClass.business }} biglietti</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                  <div class="bg-green-600 h-2.5 rounded-full" [style.width.%]="statistics.ticketsByClass.business / statistics.ticketsByClass.total * 100"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-sm font-medium text-gray-700">First Class</span>
+                  <span class="text-sm font-medium text-gray-700">{{ statistics.ticketsByClass.firstClass }} biglietti</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                  <div class="bg-purple-600 h-2.5 rounded-full" [style.width.%]="statistics.ticketsByClass.firstClass / statistics.ticketsByClass.total * 100"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Revenue by Month -->
+          <div *ngIf="revenue" class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Entrate Mensili</h3>
+            <div class="space-y-4">
+              <div *ngFor="let month of revenue.monthlyRevenue">
+                <div class="flex justify-between mb-1">
+                  <span class="text-sm font-medium text-gray-700">{{ month.month }}</span>
+                  <span class="text-sm font-medium text-gray-700">{{ month.revenue | currency:'EUR' }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                  <div class="bg-yellow-600 h-2.5 rounded-full" [style.width.%]="month.revenue / (revenue.totalRevenue) * 100"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistics Empty State -->
+      <div *ngIf="!loading.statistics && !statistics" class="text-center py-6 text-gray-500 bg-white shadow rounded-lg">
+        Non ci sono dati statistici disponibili al momento.
+      </div>
+    </div>
+  </main>
+</div> 

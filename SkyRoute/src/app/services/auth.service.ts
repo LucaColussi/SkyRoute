@@ -42,6 +42,10 @@ export class AuthService {
     );
   }
 
+  registerAirline(airlineData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/register-airline`, airlineData);
+  }
+
   logout(): void {
     // Con JWT non è necessario un endpoint di logout, basta rimuovere il token
     localStorage.removeItem('currentUser');

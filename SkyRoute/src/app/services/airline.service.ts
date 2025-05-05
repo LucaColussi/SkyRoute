@@ -1,0 +1,94 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AirlineService {
+  private apiUrl = environment.apiUrl;
+
+  constructor(private http: HttpClient) { }
+
+  // Metodi per le richieste pendenti
+  getAirlinePendingRequests(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/airlines/pending`);
+  }
+  
+  // Metodo mantenuto per retrocompatibilità
+  getPendingAirlines(): Observable<any> {
+    return this.getAirlinePendingRequests();
+  }
+
+  approveAirline(airlineId: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/airlines/${airlineId}/approve`, {});
+  }
+
+  denyAirline(airlineId: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/airlines/${airlineId}/deny`, {});
+  }
+
+  // Metodi per la dashboard delle compagnie aeree
+  getAirlineAirplanes(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/airline/airplanes`);
+  }
+
+  getAirlineFlights(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/airline/flights`);
+  }
+
+  getAirlineRoutes(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/airline/routes`);
+  }
+
+  getFlightStatistics(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/airline/statistics/flights`);
+  }
+
+  getRevenueReport(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/airline/statistics/revenue`);
+  }
+
+  // Nuovi metodi per la gestione di aeroplani, voli e rotte
+  getCities(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/cities`);
+  }
+
+  addAirplane(airplaneData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airline/airplanes`, airplaneData);
+  }
+
+  deleteAirplane(registration: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/airline/airplanes/${registration}`);
+  }
+
+  addFlight(flightData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airline/flights`, flightData);
+  }
+
+  deleteFlight(flightCode: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/airline/flights/${flightCode}`);
+  }
+
+  addAirlineRoute(routeData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airline/routes`, routeData);
+  }
+
+  deleteAirlineRoute(routeId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/airline/routes/${routeId}`);
+  }
+
+  // Gestione dei servizi extra sui voli
+  getFlightExtras(flightCode: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/airline/flights/${flightCode}/extras`);
+  }
+
+  addFlightExtra(flightCode: string, extraId: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airline/flights/${flightCode}/extras`, { idExtra: extraId });
+  }
+
+  removeFlightExtra(flightCode: string, extraId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/airline/flights/${flightCode}/extras/${extraId}`);
+  }
+} 
