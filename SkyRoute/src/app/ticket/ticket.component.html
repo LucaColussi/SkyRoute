@@ -31,54 +31,96 @@
       </div>
     </div>
   
-   <!-- CONTROLLI CATEGORIE -->
-<div class="flex justify-center mt-6 px-6 space-x-6">
-    <ng-container *ngFor="let cat of categoryKeys">
-      <div class="bg-white rounded-2xl shadow p-4 flex flex-col items-center w-40">
-        <div class="font-bold uppercase">{{ categories[cat].label }}</div>
-        <div class="text-gray-500 text-sm mb-2">{{ categories[cat].subtitle }}</div>
-        <div class="flex items-center space-x-4">
-          <button
-            (click)="decrement(cat)"
-            class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xl">–</button>
-          <div class="text-lg font-semibold">{{ counts[cat] }}</div>
-          <button
-            (click)="increment(cat)"
-            class="w-8 h-8 rounded-full border-2 border-blue-300 flex items-center justify-center text-xl">＋</button>
-        </div>
-      </div>
-    </ng-container>
-  </div>
-  
-  <!-- SCHEDE PASSEGGERO -->
-  <div class="flex flex-col items-center mt-4 px-6 space-y-4">
-    <div
-      *ngFor="let p of passengers; let i = index"
-      class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-5xl"
-    >
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center space-x-4">
-          <div class="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center text-gray-500">
-            P{{ p.index }}
-          </div>
-          <div class="text-lg font-bold">
-            Passeggero {{ p.index }}
+    <!-- CONTROLLI CATEGORIE -->
+    <div class="flex justify-center mt-6 px-6 space-x-6">
+      <ng-container *ngFor="let cat of categoryKeys">
+        <div class="bg-white rounded-2xl shadow p-4 flex flex-col items-center w-40">
+          <div class="font-bold uppercase">{{ categories[cat].label }}</div>
+          <div class="text-gray-500 text-sm mb-2">{{ categories[cat].subtitle }}</div>
+          <div class="flex items-center space-x-4">
+            <button
+              (click)="decrement(cat)"
+              class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xl">–</button>
+            <div class="text-lg font-semibold">{{ counts[cat] }}</div>
+            <button
+              (click)="increment(cat)"
+              class="w-8 h-8 rounded-full border-2 border-blue-300 flex items-center justify-center text-xl">＋</button>
           </div>
         </div>
-        <div class="text-gray-400 italic">{{ p.type }}</div>
+      </ng-container>
+    </div>
+  
+    <!-- SCHEDE PASSEGGERO -->
+    <div class="flex flex-col items-center mt-4 px-6 space-y-4">
+      <div
+        *ngFor="let p of passengers; let i = index"
+        class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-5xl"
+      >
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center space-x-4">
+            <div class="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center text-gray-500">
+              P{{ p.index }}
+            </div>
+            <div class="text-lg font-bold">
+              Passeggero {{ p.index }}
+            </div>
+          </div>
+          <div class="text-gray-400 italic">{{ p.type }}</div>
+        </div>
+  
+        <!-- form interno (Sig./Sig.ra, Nome, Cognome) -->
+        <div class="flex space-x-4 mb-4">
+          <button
+            (click)="selectSalutation(p, 'Sig.')"
+            [ngClass]="{
+              'bg-blue-900 text-white': p.salutation === 'Sig.',
+              'bg-gray-100 text-gray-800': p.salutation !== 'Sig.'
+            }"
+            class="px-4 py-2 border border-gray-900 rounded-l-lg transition"
+          >
+            Sig.
+          </button>
+          <button
+            (click)="selectSalutation(p, 'Sig.ra')"
+            [ngClass]="{
+              'bg-blue-900 text-white': p.salutation === 'Sig.ra',
+              'bg-gray-100 text-gray-800': p.salutation !== 'Sig.ra'
+            }"
+            class="px-4 py-2 border border-gray-900 rounded-r-lg transition"
+          >
+            Sig.ra
+          </button>
+        </div>
+  
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input
+            [(ngModel)]="p.firstName"
+            name="firstName{{p.index}}"
+            type="text"
+            placeholder="Nome"
+            class="border border-gray-300 rounded-lg px-4 py-2 w-full placeholder-gray-400"
+          />
+          <input
+            [(ngModel)]="p.lastName"
+            name="lastName{{p.index}}"
+            type="text"
+            placeholder="Cognome"
+            class="border border-gray-300 rounded-lg px-4 py-2 w-full placeholder-gray-400"
+          />
+        </div>
       </div>
   
-      <!-- form interno (Sig./Sig.ra, Nome, Cognome) -->
-      <div class="flex space-x-4 mb-4">
-        <button class="px-4 py-2 border border-gray-900 rounded-l-lg">Sig.</button>
-        <button class="px-4 py-2 border border-gray-900 rounded-r-lg">Sig.ra</button>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <input type="text" placeholder="Nome"    class="border border-gray-300 rounded-lg px-4 py-2 w-full placeholder-gray-400" />
-        <input type="text" placeholder="Cognome" class="border border-gray-300 rounded-lg px-4 py-2 w-full placeholder-gray-400" />
+      <!-- BOTTONE CONTINUA -->
+      <div class="w-full max-w-5xl flex justify-end mt-4">
+        <button
+          routerLink="/seats"
+          class="bg-blue-900 text-white font-semibold uppercase px-6 py-3 rounded-lg hover:bg-blue-700 transition"
+        >
+          Continua
+        </button>
       </div>
     </div>
-  </div>
-  <div class="py-5"></div>
-</body>
+  
+    <div class="py-5"></div>
+  </body>
   

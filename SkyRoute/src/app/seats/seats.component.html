@@ -1,0 +1,97 @@
+<body class="bg-gray-200 min-h-screen text-gray-800 flex flex-col">
+
+    <!-- NAVBAR -->
+    <nav class="bg-gray-900 text-white">
+      <div class="container mx-auto px-4 flex items-center justify-between py-4">
+        <a routerLink="/" class="text-3xl font-bold hover:text-blue-300 transition">SkyRoute</a>
+        <div class="hidden md:flex items-center space-x-6">
+          <a routerLink="/home"      class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Home</a>
+          <a routerLink="/user-page" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Profile</a>
+        </div>
+      </div>
+    </nav>
+  
+    <!-- VOLO CARD -->
+    <div class="flex justify-center items-start mt-6 px-6">
+      <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-7xl flex items-center justify-between">
+        <div class="text-2xl font-semibold text-gray-800">Ryanair Airlines</div>
+        <div class="text-center">
+          <p class="text-xl font-bold flex items-center justify-center">Roma ✈ Parigi</p>
+          <p class="text-gray-500 mt-1">5 Maggio 2025 • 10 Maggio 2025</p>
+        </div>
+        <div class="flex items-center justify-end">
+          <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
+            <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
+            <div class="flex items-baseline">
+              <span class="text-4xl font-extrabold text-gray-900 mr-1">135</span>
+              <span class="text-xl font-medium text-gray-900">,68€</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <!-- SEZIONE “POSTI PER IL TUO VOLO” -->
+    <div class="flex justify-center mt-8 px-6">
+      <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-7xl grid grid-cols-1 md:grid-cols-2 gap-8">
+  
+        <!-- LATO SINISTRO: ICONA + TESTI -->
+        <div class="flex items-start space-x-6">
+          <!-- icona sedile grande -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-pink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <!-- svg path qua -->
+          </svg>
+          <div>
+            <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+              POSTI PER IL TUO VOLO
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <!-- info icon path -->
+              </svg>
+            </h2>
+            <p class="mt-4 text-gray-600">
+              Viaggia più comodamente e accanto ai tuoi amici di viaggio a partire da 15,00€
+            </p>
+          </div>
+        </div>
+  
+        <!-- LATO DESTRO: OPZIONI -->
+        <div class="space-y-6">
+          <!-- Opzione 1 -->
+          <div class="border border-gray-200 rounded-2xl p-6 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-yellow-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <!-- icona sedile piccola -->
+              </svg>
+              <div>
+                <div class="font-semibold text-lg text-yellow-800">Scegliere i migliori posti disponibili</div>
+                <div class="text-gray-500">A partire da 15,00€ per tratta.</div>
+              </div>
+            </div>
+            <button class="w-12 h-12 border-2 border-yellow-800 rounded-full flex items-center justify-center hover:bg-yellow-50 transition">
+              <span class="text-2xl font-bold text-yellow-800">+</span>
+            </button>
+          </div>
+          <!-- Opzione 2 -->
+          <div class="border border-gray-200 rounded-2xl p-6 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <!-- icona sedile piccola con info -->
+              </svg>
+              <div>
+                <div class="font-semibold text-lg text-gray-700">Assegnazione casuale del posto</div>
+                <div class="text-gray-500">Gratis.</div>
+              </div>
+            </div>
+            <button class="w-12 h-12 border-2 border-yellow-800 rounded-full flex items-center justify-center hover:bg-yellow-50 transition">
+              <span class="text-2xl font-bold text-yellow-800">+</span>
+            </button>
+          </div>
+        </div>
+  
+      </div>
+    </div>
+  
+    <div class="py-8"></div>
+  
+  </body>
+  

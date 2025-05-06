@@ -1,17 +1,23 @@
+// ticket.component.ts
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 type CategoryKey = 'adult' | 'child' | 'infant';
+
 interface Passenger {
   type: string;
   index: number;
+  salutation: string;
+  firstName: string;
+  lastName: string;
 }
 
 @Component({
   selector: 'app-ticket',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './ticket.component.html',
   styleUrls: ['./ticket.component.css']
 })
@@ -45,7 +51,6 @@ export class TicketComponent implements OnInit {
   }
 
   decrement(cat: CategoryKey) {
-    // solo se non sto abbassando adult sotto 1, o child/infant sotto 0
     const minAllowed = cat === 'adult' ? 1 : 0;
     if (this.counts[cat] > minAllowed) {
       this.counts[cat]--;
@@ -53,12 +58,26 @@ export class TicketComponent implements OnInit {
     }
   }
 
+  selectSalutation(passenger: Passenger, title: string) {
+    passenger.salutation = title;
+  }
+
   private regeneratePassengers() {
+    // Copia dello stato attuale per riutilizzare salutation, firstName e lastName
+    const old = [...this.passengers];
+
     this.passengers = [];
     for (const cat of this.categoryKeys) {
       const typeLabel = this.categories[cat].singular;
       for (let i = 1; i <= this.counts[cat]; i++) {
-        this.passengers.push({ type: typeLabel, index: i });
+        const prev = old.find(p => p.type === typeLabel && p.index === i);
+        this.passengers.push({
+          type: typeLabel,
+          index: i,
+          salutation: prev ? prev.salutation : '',
+          firstName: prev ? prev.firstName : '',
+          lastName: prev ? prev.lastName : ''
+        });
       }
     }
   }
