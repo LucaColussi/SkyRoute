@@ -18,6 +18,6 @@ export const routes: Routes = [
   { path: 'panel', component: PanelComponent},
   { path: 'user-page', component: UserPageComponent},
   { path: 'flights', component: FlightsComponent},
-  { path: 'airline-dashboard', component: AirlineDashboardComponent}
+  { path: 'airline-dashboard', component: AirlineDashboardComponent},
   { path: 'ticket', component: TicketComponent}
 ];
