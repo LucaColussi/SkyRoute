@@ -63,22 +63,40 @@ export class TicketComponent implements OnInit {
   }
 
   private regeneratePassengers() {
-    // Copia dello stato attuale per riutilizzare salutation, firstName e lastName
+    // Copia dell’array precedente per riutilizzare i dati già inseriti
     const old = [...this.passengers];
-
+  
     this.passengers = [];
+    let globalIndex = 1;
+  
+    // Per ogni categoria (adulti, bambini, neonati)
     for (const cat of this.categoryKeys) {
       const typeLabel = this.categories[cat].singular;
-      for (let i = 1; i <= this.counts[cat]; i++) {
-        const prev = old.find(p => p.type === typeLabel && p.index === i);
+      // Ripeti tanti passeggeri quante ne indica counts[cat]
+      for (let i = 0; i < this.counts[cat]; i++) {
+        // Provo a pescare i valori dal precedente array, in base alla posizione globale
+        const prev = old[globalIndex - 1];
+  
         this.passengers.push({
           type: typeLabel,
-          index: i,
+          index: globalIndex,
           salutation: prev ? prev.salutation : '',
-          firstName: prev ? prev.firstName : '',
-          lastName: prev ? prev.lastName : ''
+          firstName:  prev ? prev.firstName  : '',
+          lastName:   prev ? prev.lastName   : ''
         });
+  
+        globalIndex++;
       }
     }
   }
+  
+
+  get allFieldsValid(): boolean {
+    return this.passengers.every(p =>
+      p.salutation.trim() !== '' &&
+      p.firstName.trim()  !== '' &&
+      p.lastName.trim()   !== ''
+    );
+  }
+  
 }
