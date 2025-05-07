@@ -9,7 +9,10 @@ import { environment } from '../../environments/environment';
 export class AirlineService {
   private apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient) {
+    // Log per debug
+    console.log('API URL configurato:', this.apiUrl);
+  }
 
   // Metodi per le richieste pendenti
   getAirlinePendingRequests(): Observable<any> {
@@ -48,6 +51,11 @@ export class AirlineService {
 
   getRevenueReport(): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/airline/statistics/revenue`);
+  }
+
+  // Nuovo metodo per ottenere i codici volo precedenti
+  getPreviousFlightCode(routeId: number): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/airline/routes/${routeId}/previous-flight-code`);
   }
 
   // Nuovi metodi per la gestione di aeroplani, voli e rotte

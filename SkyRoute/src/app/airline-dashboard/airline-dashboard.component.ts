@@ -52,6 +52,11 @@ export class AirlineDashboardComponent implements OnInit {
   // Liste per i form
   availableRoutes: any[] = [];
   allCities: City[] = [];
+  
+  // Per la gestione del codice volo
+  isRouteSelected = false;
+  suggestedFlightCode = '';
+  airlinePrefix = '';
 
   constructor(
     private airlineService: AirlineService,
@@ -66,7 +71,10 @@ export class AirlineDashboardComponent implements OnInit {
     });
     
     this.flightForm = this.fb.group({
-      flightCode: ['', Validators.required],
+      flightCode: ['', [
+        Validators.required, 
+        Validators.pattern('^[0-9]{1,4}$') // Solo numeri e massimo 4 cifre
+      ]],
       idRoute: ['', Validators.required],
       idAirplane: ['', Validators.required],
       departureRealTime: ['', Validators.required],
@@ -91,6 +99,12 @@ export class AirlineDashboardComponent implements OnInit {
     }
     
     this.airlineInfo = currentUser.user;
+    this.airlinePrefix = this.airlineInfo?.iataCode || '';
+    
+    // Debug per verificare i dati dell'utente e il codice IATA
+    console.log('Dati completi utente:', currentUser);
+    console.log('Info compagnia aerea:', this.airlineInfo);
+    console.log('Codice IATA della compagnia:', this.airlinePrefix);
     
     // Carica i dati iniziali
     this.loadAirplanes();
@@ -170,6 +184,7 @@ export class AirlineDashboardComponent implements OnInit {
     this.airlineService.getAirlineRoutes().subscribe({
       next: (data) => {
         this.routes = data;
+        console.log('Rotte caricate:', data);
         this.loading.routes = false;
       },
       error: (error) => {
@@ -219,6 +234,8 @@ export class AirlineDashboardComponent implements OnInit {
     this.showAddFlightForm = !this.showAddFlightForm;
     if (this.showAddFlightForm) {
       this.flightForm.reset();
+      this.isRouteSelected = false;
+      this.suggestedFlightCode = '';
     }
   }
 
@@ -226,6 +243,87 @@ export class AirlineDashboardComponent implements OnInit {
     this.showAddRouteForm = !this.showAddRouteForm;
     if (this.showAddRouteForm) {
       this.routeForm.reset();
+    }
+  }
+
+  // Metodo chiamato quando viene selezionata una rotta
+  onRouteSelect(): void {
+    const routeId = this.flightForm.get('idRoute')?.value;
+    console.log('Rotta selezionata, id:', routeId);
+    if (routeId) {
+      this.isRouteSelected = true;
+      this.findPreviousFlightCode(routeId);
+    } else {
+      this.isRouteSelected = false;
+      this.suggestedFlightCode = '';
+      this.flightForm.patchValue({ flightCode: '' });
+    }
+  }
+
+  // Trova un codice volo precedente per la rotta selezionata utilizzando l'API
+  findPreviousFlightCode(routeId: number): void {
+    // Chiama l'API per recuperare il codice volo precedente
+    this.airlineService.getPreviousFlightCode(routeId).subscribe({
+      next: (data) => {
+        console.log('Risposta API codice volo precedente:', data);
+        
+        // Se c'è un codice precedente, lo mostriamo come suggerimento
+        if (data.suggestedCode) {
+          this.suggestedFlightCode = data.suggestedCode;
+          this.flightForm.patchValue({ flightCode: data.suggestedCode });
+        } else {
+          // Nessun volo precedente per questa rotta
+          this.suggestedFlightCode = '1';
+          this.flightForm.patchValue({ flightCode: '1' });
+        }
+      },
+      error: (error) => {
+        console.error('Errore nel recupero del codice volo precedente:', error);
+        // Fallback al metodo esistente in caso di errore
+        this.fallbackFindPreviousFlightCode(routeId);
+      }
+    });
+  }
+  
+  // Metodo di fallback in caso di errore con l'API
+  fallbackFindPreviousFlightCode(routeId: number): void {
+    // Trova tutti i voli che utilizzano questa rotta
+    const routeFlights = this.flights.filter(flight => flight.idRoute === routeId);
+    
+    if (routeFlights.length > 0) {
+      // Ordina i voli per codice volo in modo decrescente per prendere l'ultimo
+      routeFlights.sort((a, b) => b.flightCode.localeCompare(a.flightCode));
+      
+      // Prendi il codice dell'ultimo volo
+      const lastFlightCode = routeFlights[0].flightCode;
+      
+      // Se il codice contiene dei numeri, incrementiamo l'ultimo numero trovato
+      const numericPart = lastFlightCode.substring(this.airlinePrefix.length);
+      
+      console.log('Codice volo precedente (fallback):', lastFlightCode);
+      console.log('Prefisso compagnia:', this.airlinePrefix);
+      console.log('Parte numerica estratta:', numericPart);
+      
+      if (/^\d+$/.test(numericPart)) {
+        // Se la parte non-prefisso è tutta numerica, incrementiamo di 1
+        // Assicuriamoci che non superi 4 cifre
+        let newNumericValue = parseInt(numericPart) + 1;
+        if (newNumericValue > 9999) {
+          newNumericValue = 1; // Riparte da 1 se supera 9999
+        }
+        const newNumericPart = newNumericValue.toString().padStart(numericPart.length, '0');
+        this.suggestedFlightCode = newNumericPart;
+      } else {
+        // Se contiene caratteri non numerici, suggeriamo di iniziare da 1
+        this.suggestedFlightCode = "1";
+      }
+      
+      // Impostiamo il codice volo suggerito nel form (solo la parte dopo il prefisso)
+      this.flightForm.patchValue({ flightCode: this.suggestedFlightCode });
+    } else {
+      // Nessun volo precedente per questa rotta
+      this.suggestedFlightCode = '1'; // Suggeriamo di iniziare da 1
+      this.flightForm.patchValue({ flightCode: this.suggestedFlightCode });
     }
   }
 
@@ -255,6 +353,17 @@ export class AirlineDashboardComponent implements OnInit {
       
       // Creiamo una copia dei dati del form
       const flightData = {...this.flightForm.value};
+      
+      // Verifica che il codice volo sia numerico e non superi 4 cifre
+      const flightCode = flightData.flightCode.toString();
+      if (!/^[0-9]{1,4}$/.test(flightCode)) {
+        alert('Il codice volo deve contenere solo numeri e massimo 4 cifre');
+        this.loading.flights = false;
+        return;
+      }
+      
+      // Aggiungiamo il prefisso della compagnia aerea al codice volo
+      flightData.flightCode = this.airlinePrefix + flightData.flightCode;
       
       // Assicuriamoci che i campi di data/ora siano nel formato corretto (ISO string)
       if (flightData.departureRealTime) {
@@ -290,11 +399,29 @@ export class AirlineDashboardComponent implements OnInit {
         },
         error: (error) => {
           console.error('Errore nell\'aggiunta del volo:', error);
+          // Mostriamo il messaggio di errore dal server
+          if (error.error && error.error.error) {
+            console.error('Messaggio di errore dal server:', error.error.error);
+            alert('Errore: ' + error.error.error);
+          } else {
+            alert('Si è verificato un errore durante l\'aggiunta del volo');
+          }
           this.loading.flights = false;
-          // Potremmo visualizzare un messaggio di errore
         }
       });
     }
+  }
+
+  // Verifica se il prefisso del codice volo corrisponde al codice della compagnia aerea
+  validateFlightCode(): void {
+    const flightCode = this.flightForm.get('flightCode')?.value || '';
+    
+    // Verifica che il codice volo contenga solo numeri e non più di 4 cifre
+    if (!/^[0-9]{1,4}$/.test(flightCode)) {
+      this.flightForm.get('flightCode')?.setErrors({ 'pattern': true });
+    }
+    
+    console.log('Validazione codice volo:', flightCode);
   }
 
   addRoute(): void {

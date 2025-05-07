@@ -98,6 +98,14 @@ class FlightExtra(db.Model):
     idFlight = db.Column(db.String(255), db.ForeignKey('Flight.flightCode'), nullable=False)
     idExtra = db.Column(db.Integer, db.ForeignKey('Extra.id'), nullable=False)
     
+class Booking(db.Model):
+    __tablename__ = 'Booking'
+    id = db.Column(db.Integer, primary_key=True)
+    bookingDate = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    idPassenger = db.Column(db.Integer, db.ForeignKey('Passenger.id'), nullable=False)
+    # Relationship with tickets
+    tickets = db.relationship('Ticket', backref='booking', lazy=True)
+
 class Ticket(db.Model):
     __tablename__ = 'Ticket'
     id = db.Column(db.Integer, primary_key=True)
@@ -105,6 +113,7 @@ class Ticket(db.Model):
     ticketClass = db.Column(db.String(50), nullable=False)
     idPassenger = db.Column(db.Integer, db.ForeignKey('Passenger.id'), nullable=False)
     idFlight = db.Column(db.String(255), db.ForeignKey('Flight.flightCode'), nullable=False)
+    idBooking = db.Column(db.Integer, db.ForeignKey('Booking.id'))
     
 class BookedSeat(db.Model):
     __tablename__ = 'BookedSeat'
@@ -275,6 +284,7 @@ def populate_db(app):
         db.session.add(airport6)
         db.session.commit()
         
+        # Route - decommentate perché vengono usate nelle AirlineRoute più avanti
         route1 = Route(departureCity=1, arrivalCity=2)
         route2 = Route(departureCity=2, arrivalCity=3)
         route3 = Route(departureCity=3, arrivalCity=4)
@@ -351,25 +361,38 @@ def populate_db(app):
         ticket3 = Ticket(purchaseDate="2023-12-17 16:00:00+00", ticketClass="First Class", idPassenger=3, idFlight="GA789")
         
         
-        # Creo alcuni biglietti per il professor
+        # Create a sample booking
+        booking1 = Booking(
+            bookingDate=datetime.utcnow(),
+            idPassenger=prof.id
+        )
+        
+        db.session.add(booking1)
+        db.session.commit()
+        
+        # Associate professor's tickets with the booking
         ticket_prof1 = Ticket(
             purchaseDate=datetime.utcnow(),
             ticketClass="Economy",
             idPassenger=prof.id,
-            idFlight="AI123"
+            idFlight="AI123",
+            idBooking=booking1.id
         )
         ticket_prof2 = Ticket(
             purchaseDate=datetime.utcnow(),
             ticketClass="Business",
             idPassenger=prof.id,
-            idFlight="EW456"
+            idFlight="EW456",
+            idBooking=booking1.id
         )
         ticket_prof3 = Ticket(
             purchaseDate=datetime.utcnow(),
             ticketClass="First Class",
             idPassenger=prof.id,
-            idFlight="GA789"
+            idFlight="GA789",
+            idBooking=booking1.id
         )
+        
         db.session.add_all([ticket_prof1, ticket_prof2, ticket_prof3])
         db.session.commit()
         

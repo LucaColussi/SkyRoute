@@ -735,81 +735,120 @@ def add_airline_flight():
     try:
         # Ottieni l'email dall'identità del token JWT
         current_user_email = get_jwt_identity()
+        print(f"DEBUG - add_airline_flight: Email utente corrente: {current_user_email}")
             
         # Verifica se è una compagnia aerea
         airline = Airline.query.filter_by(email=current_user_email).first()
         if not airline:
+            print(f"DEBUG - add_airline_flight: Nessuna compagnia aerea trovata con email: {current_user_email}")
             return jsonify({'error': 'Accesso non autorizzato'}), 403
             
         # Verifica se la compagnia aerea è stata approvata
         if airline.requestStatus != 'accepted':
+            print(f"DEBUG - add_airline_flight: Compagnia aerea non approvata: {airline.name}, status: {airline.requestStatus}")
             return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
         
         data = request.get_json()
+        print(f"DEBUG - add_airline_flight: Dati ricevuti: {data}")
         
         # Validazione dei dati richiesti
         required_fields = ['flightCode', 'departureRealTime', 'arrivalRealTime', 'idRoute', 'idAirplane', 'economyPrice']
         for field in required_fields:
             if field not in data:
+                print(f"DEBUG - add_airline_flight: Campo mancante: {field}")
                 return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
         
         # Verifica se il codice di volo esiste già
         if Flight.query.filter_by(flightCode=data['flightCode']).first():
+            print(f"DEBUG - add_airline_flight: Codice di volo già esistente: {data['flightCode']}")
             return jsonify({'error': 'Codice di volo già esistente'}), 400
             
         # Verifica che l'aereo appartenga alla compagnia
         airplane = Airplane.query.filter_by(registration=data['idAirplane']).first()
-        if not airplane or airplane.idAirline != airline.id:
+        if not airplane:
+            print(f"DEBUG - add_airline_flight: Aereo non trovato: {data['idAirplane']}")
+            return jsonify({'error': 'Aereo non trovato o non appartenente alla compagnia'}), 400
+        if airplane.idAirline != airline.id:
+            print(f"DEBUG - add_airline_flight: Aereo non appartenente alla compagnia: {data['idAirplane']}, idAirline: {airplane.idAirline}, airline.id: {airline.id}")
             return jsonify({'error': 'Aereo non trovato o non appartenente alla compagnia'}), 400
         
         # Verifica che la rotta sia associata alla compagnia
         airline_route = AirlineRoute.query.filter_by(idAirline=airline.id, idRoute=data['idRoute']).first()
         if not airline_route:
-            return jsonify({'error': 'Rotta non associata alla compagnia'}), 400
+            print(f"DEBUG - add_airline_flight: Rotta non associata alla compagnia. idAirline: {airline.id}, idRoute: {data['idRoute']}")
+            return jsonify({'error': 'Questa rotta non è associata alla tua compagnia aerea. Aggiungi prima la rotta dalla scheda "Rotte".'}), 400
+        
+        try:
+            # Verifica dei formati datetime
+            print(f"DEBUG - add_airline_flight: Verifica formati datetime:")
+            print(f"  departureRealTime: {data['departureRealTime']}, tipo: {type(data['departureRealTime'])}")
+            print(f"  arrivalRealTime: {data['arrivalRealTime']}, tipo: {type(data['arrivalRealTime'])}")
+            
+            # Verifica dei formati numerici
+            print(f"DEBUG - add_airline_flight: Verifica formati numerici:")
+            print(f"  economyPrice: {data['economyPrice']}, tipo: {type(data['economyPrice'])}")
+            if 'businessPrice' in data:
+                print(f"  businessPrice: {data['businessPrice']}, tipo: {type(data['businessPrice'])}")
+            if 'firstClassPrice' in data:
+                print(f"  firstClassPrice: {data['firstClassPrice']}, tipo: {type(data['firstClassPrice'])}")
+        except Exception as e:
+            print(f"DEBUG - add_airline_flight: Errore nel parsing dei dati: {str(e)}")
             
         # Creazione nuovo volo
-        new_flight = Flight(
-            flightCode=data['flightCode'],
-            departureRealTime=data['departureRealTime'],
-            arrivalRealTime=data['arrivalRealTime'],
-            departureTime=data.get('departureTime'),
-            arrivalTime=data.get('arrivalTime'),
-            idRoute=data['idRoute'],
-            idAirplane=data['idAirplane'],
-            economyPrice=data['economyPrice'],
-            firstClassPrice=data.get('firstClassPrice'),
-            businessPrice=data.get('businessPrice')
-        )
-        
-        # Salvataggio nel database
-        db.session.add(new_flight)
-        db.session.commit()
-        
-        # Recupera informazioni sulla rotta per la risposta
-        route = Route.query.get(new_flight.idRoute)
-        departure_city = City.query.get(route.departureCity)
-        arrival_city = City.query.get(route.arrivalCity)
-        
-        return jsonify({
-            'message': 'Volo aggiunto con successo',
-            'flight': {
-                'flightCode': new_flight.flightCode,
-                'departureRealTime': new_flight.departureRealTime.isoformat(),
-                'arrivalRealTime': new_flight.arrivalRealTime.isoformat(),
-                'departureTime': new_flight.departureTime.isoformat() if new_flight.departureTime else None,
-                'arrivalTime': new_flight.arrivalTime.isoformat() if new_flight.arrivalTime else None,
-                'idRoute': new_flight.idRoute,
-                'idAirplane': new_flight.idAirplane,
-                'economyPrice': float(new_flight.economyPrice) if new_flight.economyPrice else None,
-                'firstClassPrice': float(new_flight.firstClassPrice) if new_flight.firstClassPrice else None,
-                'businessPrice': float(new_flight.businessPrice) if new_flight.businessPrice else None,
-                'departureCity': departure_city.name,
-                'arrivalCity': arrival_city.name
-            }
-        }), 201
-        
+        print(f"DEBUG - add_airline_flight: Tentativo di creazione nuovo volo con i seguenti dati:")
+        print(f"  flightCode: {data['flightCode']}")
+        print(f"  departureRealTime: {data['departureRealTime']}")
+        print(f"  arrivalRealTime: {data['arrivalRealTime']}")
+        print(f"  idRoute: {data['idRoute']}")
+        print(f"  idAirplane: {data['idAirplane']}")
+        try:
+            new_flight = Flight(
+                flightCode=data['flightCode'],
+                departureRealTime=data['departureRealTime'],
+                arrivalRealTime=data['arrivalRealTime'],
+                departureTime=data.get('departureTime'),
+                arrivalTime=data.get('arrivalTime'),
+                idRoute=data['idRoute'],
+                idAirplane=data['idAirplane'],
+                economyPrice=data['economyPrice'],
+                firstClassPrice=data.get('firstClassPrice'),
+                businessPrice=data.get('businessPrice')
+            )
+            
+            # Salvataggio nel database
+            db.session.add(new_flight)
+            db.session.commit()
+            print(f"DEBUG - add_airline_flight: Volo creato con successo")
+            
+            # Recupera informazioni sulla rotta per la risposta
+            route = Route.query.get(new_flight.idRoute)
+            departure_city = City.query.get(route.departureCity)
+            arrival_city = City.query.get(route.arrivalCity)
+            
+            return jsonify({
+                'message': 'Volo aggiunto con successo',
+                'flight': {
+                    'flightCode': new_flight.flightCode,
+                    'departureRealTime': new_flight.departureRealTime.isoformat(),
+                    'arrivalRealTime': new_flight.arrivalRealTime.isoformat(),
+                    'departureTime': new_flight.departureTime.isoformat() if new_flight.departureTime else None,
+                    'arrivalTime': new_flight.arrivalTime.isoformat() if new_flight.arrivalTime else None,
+                    'idRoute': new_flight.idRoute,
+                    'idAirplane': new_flight.idAirplane,
+                    'economyPrice': float(new_flight.economyPrice) if new_flight.economyPrice else None,
+                    'firstClassPrice': float(new_flight.firstClassPrice) if new_flight.firstClassPrice else None,
+                    'businessPrice': float(new_flight.businessPrice) if new_flight.businessPrice else None,
+                    'departureCity': departure_city.name,
+                    'arrivalCity': arrival_city.name
+                }
+            }), 201
+        except Exception as e:
+            print(f"DEBUG - add_airline_flight: Errore nella creazione del volo: {str(e)}")
+            raise e
+            
     except Exception as e:
         db.session.rollback()
+        print(f"DEBUG - add_airline_flight: Errore principale: {str(e)}")
         return jsonify({'error': 'Errore nell\'aggiunta del volo: ' + str(e)}), 500
 
 @app.route('/airline/flights/<string:flight_code>', methods=['PUT'])
@@ -1012,28 +1051,39 @@ def add_airline_route():
         # Validazione dei dati richiesti
         if 'idRoute' not in data and ('departureCityId' not in data or 'arrivalCityId' not in data):
             return jsonify({'error': 'Devi specificare o idRoute o entrambi departureCityId e arrivalCityId'}), 400
-            
-        # Verifica se la rotta esiste già
-        route_id = data.get('idRoute')
-        if route_id:
-            # Se l'utente ha specificato idRoute, verifichiamo che esista nella tabella Route
+        
+        # Logica per determinare o creare la rotta
+        route_id = None
+        
+        # Caso 1: L'utente ha specificato l'ID di una rotta esistente
+        if 'idRoute' in data and data['idRoute']:
+            route_id = data['idRoute']
             route = Route.query.get(route_id)
+            
+            # Se la rotta non esiste, ma abbiamo i dati necessari, la creiamo
             if not route:
-                # Se la rotta con questo ID non esiste nella tabella Route ma l'utente l'ha specificata,
-                # verifichiamo se abbiamo i parametri necessari per crearla
                 if 'departureCityId' in data and 'arrivalCityId' in data:
-                    # Crea una nuova rotta con l'ID specificato
+                    print(f"Creazione nuova rotta con ID specifico: {route_id}")
                     new_route = Route(
                         id=route_id,
                         departureCity=data['departureCityId'],
                         arrivalCity=data['arrivalCityId']
                     )
                     db.session.add(new_route)
-                    db.session.flush()  # Per assicurarsi che la rotta sia creata
+                    db.session.flush()  # Ottiene l'ID assegnato al nuovo record
+                    print(f"Nuova rotta creata con ID: {new_route.id}")
                 else:
                     return jsonify({'error': 'Rotta non trovata e mancano i dati per crearla'}), 404
+        
+        # Caso 2: L'utente ha specificato solo le città di partenza e arrivo
         elif 'departureCityId' in data and 'arrivalCityId' in data:
-            # Se l'utente non ha specificato idRoute, cerchiamo o creiamo la rotta
+            # Verifica che le città esistano
+            dep_city = City.query.get(data['departureCityId'])
+            arr_city = City.query.get(data['arrivalCityId'])
+            
+            if not dep_city or not arr_city:
+                return jsonify({'error': 'Città di partenza o arrivo non trovate'}), 404
+            
             # Verifica se la rotta esiste già
             existing_route = Route.query.filter_by(
                 departureCity=data['departureCityId'],
@@ -1041,22 +1091,32 @@ def add_airline_route():
             ).first()
             
             if existing_route:
+                print(f"Rotta esistente trovata con ID: {existing_route.id}")
                 route_id = existing_route.id
             else:
                 # Crea una nuova rotta
+                print("Creazione nuova rotta...")
                 new_route = Route(
                     departureCity=data['departureCityId'],
                     arrivalCity=data['arrivalCityId']
                 )
                 db.session.add(new_route)
-                db.session.flush()  # Per ottenere l'ID della nuova rotta
+                db.session.flush()  # Ottiene l'ID assegnato al nuovo record
                 route_id = new_route.id
+                print(f"Nuova rotta creata con ID: {route_id}")
         else:
             return jsonify({'error': 'Dati insufficienti per creare o trovare una rotta'}), 400
+        
+        # Verifica che la rotta esista ora nel database
+        route = Route.query.get(route_id)
+        if not route:
+            db.session.rollback()
+            return jsonify({'error': 'Errore nella creazione o recupero della rotta'}), 500
             
         # Verifica se la rotta è già associata alla compagnia
-        if AirlineRoute.query.filter_by(idAirline=airline.id, idRoute=route_id).first():
-            return jsonify({'error': 'Rotta già associata alla compagnia'}), 400
+        existing_airline_route = AirlineRoute.query.filter_by(idAirline=airline.id, idRoute=route_id).first()
+        if existing_airline_route:
+            return jsonify({'error': 'Questa rotta è già associata alla tua compagnia aerea'}), 400
             
         # Crea l'associazione tra compagnia e rotta
         new_airline_route = AirlineRoute(
@@ -1084,6 +1144,7 @@ def add_airline_route():
         
     except Exception as e:
         db.session.rollback()
+        print(f"Errore in add_airline_route: {str(e)}")
         return jsonify({'error': 'Errore nell\'associazione della rotta: ' + str(e)}), 500
 
 @app.route('/airline/routes/<int:airline_route_id>', methods=['DELETE'])
@@ -1574,6 +1635,88 @@ def get_cities():
 
 @app.route('/cities', methods=['OPTIONS'])
 def handle_cities_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+@app.route('/airline/routes/<int:route_id>/previous-flight-code', methods=['GET'])
+@jwt_required()
+def get_previous_flight_code(route_id):
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+        print(f"Email utente corrente: {current_user_email}")
+            
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            print(f"Nessuna compagnia aerea trovata con email: {current_user_email}")
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+            
+        # Verifica se la compagnia aerea è stata approvata
+        if airline.requestStatus != 'accepted':
+            print(f"Compagnia aerea non approvata: {airline.name}, status: {airline.requestStatus}")
+            return jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+        
+        # Log per debug
+        print(f"Compagnia aerea: ID={airline.id}, Nome={airline.name}, IATA={airline.iataCode}")
+        
+        # Recupera gli aeroplani della compagnia aerea
+        airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
+        print(f"Aeroplani della compagnia: {airplanes}")
+        
+        # Cerca voli esistenti per questa rotta e questa compagnia aerea
+        flights = Flight.query.filter(
+            Flight.idRoute == route_id,
+            Flight.idAirplane.in_(airplanes)
+        ).order_by(Flight.flightCode.desc()).limit(1).all()
+        
+        if flights:
+            # Estrai il codice del volo
+            last_flight_code = flights[0].flightCode
+            
+            # Il codice IATA della compagnia aerea
+            iata_code = airline.iataCode
+            print(f"Ultimo codice volo trovato: {last_flight_code}")
+            print(f"Codice IATA: {iata_code}")
+            
+            # Estrai la parte numerica dopo il codice IATA
+            numeric_part = last_flight_code[len(iata_code):]
+            print(f"Parte numerica estratta: {numeric_part}")
+            
+            # Verifica se la parte numerica è tutta numerica
+            if numeric_part.isdigit():
+                # Incrementa di 1 e mantieni lo stesso numero di cifre
+                new_numeric_value = int(numeric_part) + 1
+                # Verifica che non superi 9999 (massimo 4 cifre)
+                if new_numeric_value > 9999:
+                    new_numeric_value = 1  # Riparte da 1 se supera 9999
+                # Mantieni lo stesso numero di cifre con padding di zeri
+                new_numeric_part = str(new_numeric_value).zfill(min(len(numeric_part), 4))
+                suggested_code = new_numeric_part
+            else:
+                # Se non è numerica, suggeriamo di iniziare da 1
+                suggested_code = '1'
+            
+            print(f"Codice suggerito: {suggested_code}")
+            return jsonify({
+                'lastFlightCode': last_flight_code,
+                'suggestedCode': suggested_code,
+                'airlinePrefix': iata_code
+            }), 200
+        else:
+            # Nessun volo precedente, restituisci solo il prefisso della compagnia aerea
+            print(f"Nessun volo trovato per questa rotta. Prefisso IATA: {airline.iataCode}")
+            return jsonify({
+                'lastFlightCode': None,
+                'suggestedCode': '1',  # Suggerisci di iniziare da 1
+                'airlinePrefix': airline.iataCode
+            }), 200
+    except Exception as e:
+        print(f"Errore in get_previous_flight_code: {str(e)}")
+        return jsonify({'error': 'Errore nel recupero del codice volo precedente: ' + str(e)}), 500
+
+@app.route('/airline/routes/<int:route_id>/previous-flight-code', methods=['OPTIONS'])
+def handle_previous_flight_code_preflight(route_id):
     response = jsonify({'message': 'preflight accepted'})
     return response, 200
 
