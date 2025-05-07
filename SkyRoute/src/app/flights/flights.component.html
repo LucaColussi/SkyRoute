@@ -101,22 +101,33 @@
               />
            </div>
         </div>
-        <!-- Lista compagnie aeree -->
+        <!-- Lista compagnie aeree dinamica -->
         <div>
            <div class="text-xl font-semibold mb-4">Airlines</div>
            <div class="space-y-4">
-              <label class="flex items-center space-x-3">
-              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
-              <span class="text-lg">Lufthansa</span>
+              <div *ngIf="loading" class="text-center py-2">
+                <p>Caricamento compagnie aeree...</p>
+              </div>
+              <!-- Opzione per selezionare/deselezionare tutte le compagnie -->
+              <label class="flex items-center space-x-3 border-b pb-2 mb-2">
+                <input 
+                  type="checkbox" 
+                  class="form-checkbox h-5 w-5 text-blue-600" 
+                  [checked]="allAirlinesSelected"
+                  (change)="toggleAllAirlines($event)">
+                <span class="text-lg font-semibold">Tutte le compagnie</span>
               </label>
-              <label class="flex items-center space-x-3">
-              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
-              <span class="text-lg">Ryanair</span>
+              <label *ngFor="let airline of airlines" class="flex items-center space-x-3">
+                <input 
+                  type="checkbox" 
+                  class="form-checkbox h-5 w-5 text-blue-600" 
+                  [checked]="isAirlineSelected(airline.iataCode)"
+                  (change)="onAirlineChange($event, airline.iataCode)">
+                <span class="text-lg">{{ airline.name }}</span>
               </label>
-              <label class="flex items-center space-x-3">
-              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
-              <span class="text-lg">EasyJet</span>
-              </label>
+              <div *ngIf="airlines.length === 0 && !loading" class="text-center py-2">
+                <p>Nessuna compagnia aerea disponibile</p>
+              </div>
            </div>
         </div>
         <!-- Price -->
@@ -158,72 +169,36 @@
            </div>
         </div>
      </div>
-     <!-- Lista di card volo -->
+     <!-- Lista di card volo dinamiche -->
      <div class="flex flex-col gap-4 flex-1">
-        <!-- Card volo 1 -->
-        <div class="bg-white rounded-2xl shadow-md p-6">
-           <div class="text-xl font-semibold mb-4">Lufthansa</div>
+        <!-- Stato di caricamento -->
+        <div *ngIf="loading" class="flex items-center justify-center p-8 bg-white rounded-2xl shadow-md">
+          <p class="text-xl">Caricamento voli in corso...</p>
+        </div>
+        
+        <!-- Messaggio di errore -->
+        <div *ngIf="error" class="flex items-center justify-center p-8 bg-white rounded-2xl shadow-md text-red-600">
+          <p class="text-xl">{{ error }}</p>
+        </div>
+        
+        <!-- Nessun volo trovato -->
+        <div *ngIf="!loading && !error && flights.length === 0" class="flex items-center justify-center p-8 bg-white rounded-2xl shadow-md">
+          <p class="text-xl">Nessun volo disponibile per i criteri selezionati.</p>
+        </div>
+        
+        <!-- Card dinamica per ogni volo -->
+        <div *ngFor="let flight of flights" class="bg-white rounded-2xl shadow-md p-6">
+           <div class="text-xl font-semibold mb-4">{{ flight.airline?.name || 'Compagnia Sconosciuta' }}</div>
            <div class="space-y-2 text-lg">
-              <p><strong>Partenza:</strong> 7 mag, 08:45 — PRG</p>
-              <p><strong>Arrivo:</strong> 7 mag, 13:20 — OLB</p>
-              <p><strong>Durata:</strong> 4h 35m • 1 scalo</p>
-              <p><strong>Prezzo:</strong> €224</p>
+              <p><strong>Partenza:</strong> {{ flight.departureRealTime | date:'d MMM, HH:mm' }} — {{ flight.departureCity }}</p>
+              <p><strong>Arrivo:</strong> {{ flight.arrivalRealTime | date:'d MMM, HH:mm' }} — {{ flight.arrivalCity }}</p>
+              <p><strong>Durata:</strong> {{ calculateFlightDuration(flight) }}</p>
+              <p><strong>Prezzo:</strong> €{{ flight.economyPrice }}</p>
            </div>
            <a routerLink="/ticket" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
             Seleziona
           </a>       
-          </div>
-        <!-- Card volo 2 -->
-        <div class="bg-white rounded-2xl shadow-md p-6">
-           <div class="text-xl font-semibold mb-4">Ryanair</div>
-           <div class="space-y-2 text-lg">
-              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
-              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
-              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
-              <p><strong>Prezzo:</strong> €189</p>
-           </div>
-           <a routerLink="/ticket" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
-            Seleziona
-          </a> 
-                  </div>
-        <!-- Card volo 3 -->
-        <div class="bg-white rounded-2xl shadow-md p-6">
-           <div class="text-xl font-semibold mb-4">Ryanair</div>
-           <div class="space-y-2 text-lg">
-              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
-              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
-              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
-              <p><strong>Prezzo:</strong> €189</p>
-           </div>
-           <a [routerLink]="'/ticket'" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
-            Seleziona
-          </a>        </div>
-        <!-- Card volo 4 -->
-        <div class="bg-white rounded-2xl shadow-md p-6">
-           <div class="text-xl font-semibold mb-4">Ryanair</div>
-           <div class="space-y-2 text-lg">
-              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
-              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
-              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
-              <p><strong>Prezzo:</strong> €189</p>
-           </div>
-           <a routerLink="/ticket" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
-            Seleziona
-          </a>         
-         </div>
-        <!-- Card volo 5 -->
-        <div class="bg-white rounded-2xl shadow-md p-6">
-           <div class="text-xl font-semibold mb-4">Ryanair</div>
-           <div class="space-y-2 text-lg">
-              <p><strong>Partenza:</strong> 7 mag, 10:00 — PRG</p>
-              <p><strong>Arrivo:</strong> 7 mag, 16:10 — OLB</p>
-              <p><strong>Durata:</strong> 6h 10m • 2 scali</p>
-              <p><strong>Prezzo:</strong> €189</p>
-           </div>
-           <a routerLink="/ticket" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
-            Seleziona
-          </a>        
-         </div>
+        </div>
      </div>
   </div>
   <!-- FOOTER -->

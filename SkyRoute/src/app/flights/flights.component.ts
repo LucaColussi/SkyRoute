@@ -1,19 +1,135 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-
+import { HttpClient } from '@angular/common/http';
+import { CommonModule } from '@angular/common';
+import { FlightService, Flight, Airline, FlightFilters } from '../services/flight.service';
 
 @Component({
   selector: 'app-flights',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, CommonModule],
   templateUrl: './flights.component.html',
   styleUrls: ['./flights.component.css']
 })
-export class FlightsComponent {
+export class FlightsComponent implements OnInit {
   departureTime = '';
   arrivalTime   = '';
   priceRange: number = 0;
+  
+  // Proprietà per voli e compagnie aeree
+  flights: Flight[] = [];
+  airlines: Airline[] = [];
+  selectedAirlines: string[] = [];
+  allAirlinesSelected: boolean = true;
+  loading = true;
+  error = '';
+  
+  constructor(private flightService: FlightService) {}
+  
+  ngOnInit(): void {
+    this.getFlights();
+    this.getAirlines();
+  }
+  
+  getFlights(): void {
+    this.loading = true;
+    this.flightService.getFlights().subscribe({
+      next: (flights) => {
+        this.flights = flights;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.error = 'Errore nel caricamento dei voli. Riprova più tardi.';
+        this.loading = false;
+        console.error('Errore nel recupero dei voli:', err);
+      }
+    });
+  }
+  
+  getAirlines(): void {
+    this.flightService.getAirlines().subscribe({
+      next: (airlines) => {
+        this.airlines = airlines;
+        // Seleziona automaticamente tutte le compagnie aeree
+        this.selectedAirlines = this.airlines.map(airline => airline.iataCode);
+        this.allAirlinesSelected = true;
+      },
+      error: (err) => {
+        console.error('Errore nel recupero delle compagnie aeree:', err);
+      }
+    });
+  }
+  
+  onAirlineChange(event: Event, iataCode: string): void {
+    const checkbox = event.target as HTMLInputElement;
+    
+    if (checkbox.checked) {
+      if (!this.selectedAirlines.includes(iataCode)) {
+        this.selectedAirlines.push(iataCode);
+      }
+    } else {
+      this.selectedAirlines = this.selectedAirlines.filter(code => code !== iataCode);
+    }
+    
+    // Aggiorna lo stato dell'opzione "Tutte"
+    this.allAirlinesSelected = this.airlines.length > 0 && this.selectedAirlines.length === this.airlines.length;
+    
+    this.applyFilters();
+  }
+  
+  toggleAllAirlines(event: Event): void {
+    const checkbox = event.target as HTMLInputElement;
+    this.allAirlinesSelected = checkbox.checked;
+    
+    if (checkbox.checked) {
+      // Seleziona tutte le compagnie
+      this.selectedAirlines = this.airlines.map(airline => airline.iataCode);
+    } else {
+      // Deseleziona tutte le compagnie
+      this.selectedAirlines = [];
+    }
+    
+    this.applyFilters();
+  }
+  
+  isAirlineSelected(iataCode: string): boolean {
+    return this.selectedAirlines.includes(iataCode);
+  }
+  
+  applyFilters(): void {
+    this.loading = true;
+    
+    const filters: FlightFilters = {
+      airlines: this.selectedAirlines.length > 0 && !this.allAirlinesSelected ? this.selectedAirlines : undefined,
+      minPrice: this.minPrice,
+      maxPrice: this.maxPrice
+    };
+    
+    this.flightService.searchFlights(filters).subscribe({
+      next: (flights) => {
+        this.flights = flights;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.error = 'Errore nell\'applicazione dei filtri. Riprova più tardi.';
+        this.loading = false;
+        console.error('Errore nel filtraggio dei voli:', err);
+      }
+    });
+  }
+  
+  // Metodo per calcolare la durata del volo
+  calculateFlightDuration(flight: Flight): string {
+    const departureTime = new Date(flight.departureRealTime).getTime();
+    const arrivalTime = new Date(flight.arrivalRealTime).getTime();
+    const durationInMinutes = (arrivalTime - departureTime) / (1000 * 60);
+    
+    const hours = Math.floor(durationInMinutes / 60);
+    const minutes = Math.floor(durationInMinutes % 60);
+    
+    return `${hours}h ${minutes.toString().padStart(2, '0')}m`;
+  }
 
   onDepartureChange(newDep: string) {
     this.departureTime = newDep;
@@ -70,6 +186,7 @@ export class FlightsComponent {
     ) {
       this.maxPrice = this.minPrice;
     }
+    this.applyFilters();
   }
 
   onMaxBlur() {
@@ -80,6 +197,7 @@ export class FlightsComponent {
     ) {
       this.minPrice = this.maxPrice;
     }
+    this.applyFilters();
   }
 
   // blocca il segno meno (e altri tasti indesiderati)
@@ -97,7 +215,6 @@ export class FlightsComponent {
       event.preventDefault();
     }
   }
-
 }
 
 

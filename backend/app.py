@@ -1720,6 +1720,103 @@ def handle_previous_flight_code_preflight(route_id):
     response = jsonify({'message': 'preflight accepted'})
     return response, 200
 
+# Nuovi endpoint pubblici per l'app web
+
+@app.route('/public/flights', methods=['GET'])
+def get_public_flights():
+    try:
+        # Recupera i parametri di filtro dalla query string (opzionali)
+        departure_city = request.args.get('departureCity')
+        arrival_city = request.args.get('arrivalCity')
+        min_price = request.args.get('minPrice')
+        max_price = request.args.get('maxPrice')
+        airline_code = request.args.get('airlineCode')
+        
+        # Query di base per i voli
+        query = db.session.query(Flight)
+        
+        # Applica i filtri se forniti
+        if departure_city or arrival_city:
+            query = query.join(Route, Flight.idRoute == Route.id)
+            
+            if departure_city:
+                query = query.join(City, Route.departureCity == City.id).filter(City.name.ilike(f'%{departure_city}%'))
+                
+            if arrival_city:
+                query = query.join(City, Route.arrivalCity == City.id, aliased=True).filter(City.name.ilike(f'%{arrival_city}%'))
+        
+        if min_price:
+            query = query.filter(Flight.economyPrice >= min_price)
+            
+        if max_price:
+            query = query.filter(Flight.economyPrice <= max_price)
+            
+        if airline_code:
+            # Ottiene gli aeroplani dell'airline con il codice specificato
+            airline = Airline.query.filter_by(iataCode=airline_code).first()
+            if airline:
+                airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
+                query = query.filter(Flight.idAirplane.in_(airplanes))
+            else:
+                # Se l'airline non esiste, restituisce una lista vuota
+                return jsonify([]), 200
+                
+        # Esegue la query
+        flights = query.all()
+        
+        flights_data = []
+        for flight in flights:
+            # Recupera informazioni sulla rotta
+            route = Route.query.get(flight.idRoute)
+            departure_city = City.query.get(route.departureCity)
+            arrival_city = City.query.get(route.arrivalCity)
+            
+            # Recupera informazioni sull'aereo e sulla compagnia aerea
+            airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+            airline = None
+            if airplane:
+                airline = Airline.query.get(airplane.idAirline)
+            
+            flights_data.append({
+                'flightCode': flight.flightCode,
+                'departureRealTime': flight.departureRealTime.isoformat(),
+                'arrivalRealTime': flight.arrivalRealTime.isoformat(),
+                'departureTime': flight.departureTime.isoformat() if flight.departureTime else None,
+                'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
+                'departureCity': departure_city.name,
+                'arrivalCity': arrival_city.name,
+                'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
+                'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
+                'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,
+                'airline': {
+                    'name': airline.name if airline else 'Sconosciuta',
+                    'iataCode': airline.iataCode if airline else 'XX'
+                } if airline else None
+            })
+        
+        return jsonify(flights_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero dei voli: ' + str(e)}), 500
+
+@app.route('/public/airlines', methods=['GET'])
+def get_public_airlines():
+    try:
+        # Recupera solo le compagnie aeree approvate
+        airlines = Airline.query.filter_by(requestStatus='accepted').all()
+        
+        airlines_data = []
+        for airline in airlines:
+            airlines_data.append({
+                'id': airline.id,
+                'name': airline.name,
+                'iataCode': airline.iataCode,
+                'country': airline.country
+            })
+        
+        return jsonify(airlines_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero delle compagnie aeree: ' + str(e)}), 500
+
 if __name__ == '__main__':
     with app.app_context():
         init_db(app)
