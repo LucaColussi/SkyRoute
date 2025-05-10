@@ -11,6 +11,19 @@ interface City {
   code: string;
 }
 
+interface Extra {
+  id: number;
+  name: string;
+  description: string;
+  type: string;
+  price?: number;
+}
+
+interface AirlineExtra {
+  idExtra: number;
+  price: number;
+}
+
 @Component({
   selector: 'app-airline-dashboard',
   standalone: true,
@@ -27,7 +40,8 @@ export class AirlineDashboardComponent implements OnInit {
     airplanes: false,
     flights: false,
     routes: false,
-    statistics: false
+    statistics: false,
+    extras: false
   };
   
   // Dati delle sezioni
@@ -36,6 +50,9 @@ export class AirlineDashboardComponent implements OnInit {
   routes: any[] = [];
   statistics: any = null;
   revenue: any = null;
+  extras: any[] = [];
+  associatedExtras: any[] = [];
+  availableExtras: any[] = [];
   
   // Gestione schede
   activeTab = 'airplanes';
@@ -44,10 +61,13 @@ export class AirlineDashboardComponent implements OnInit {
   showAddAirplaneForm = false;
   showAddFlightForm = false;
   showAddRouteForm = false;
+  showAddExtraForm = false;
+  showEditExtraForm = false;
   
   airplaneForm: FormGroup;
   flightForm: FormGroup;
   routeForm: FormGroup;
+  extraForm: FormGroup;
   
   // Liste per i form
   availableRoutes: any[] = [];
@@ -57,6 +77,9 @@ export class AirlineDashboardComponent implements OnInit {
   isRouteSelected = false;
   suggestedFlightCode = '';
   airlinePrefix = '';
+  
+  // Extra in modifica
+  editingExtraId: number | null = null;
 
   constructor(
     private airlineService: AirlineService,
@@ -73,7 +96,7 @@ export class AirlineDashboardComponent implements OnInit {
     this.flightForm = this.fb.group({
       flightCode: ['', [
         Validators.required, 
-        Validators.pattern('^[0-9]{1,4}$') // Solo numeri e massimo 4 cifre
+        Validators.pattern('^[0-9]{1,4}$')
       ]],
       idRoute: ['', Validators.required],
       idAirplane: ['', Validators.required],
@@ -87,6 +110,13 @@ export class AirlineDashboardComponent implements OnInit {
     this.routeForm = this.fb.group({
       departureCityId: ['', Validators.required],
       arrivalCityId: ['', Validators.required]
+    });
+    
+    this.extraForm = this.fb.group({
+      name: ['', Validators.required],
+      description: [''],
+      type: ['airline'],
+      price: ['', [Validators.required, Validators.min(0)]]
     });
   }
 
@@ -106,7 +136,7 @@ export class AirlineDashboardComponent implements OnInit {
     console.log('Info compagnia aerea:', this.airlineInfo);
     console.log('Codice IATA della compagnia:', this.airlinePrefix);
     
-    // Carica i dati iniziali
+    // Carica i dati iniziali - solo aerei e città, ma non gli extra
     this.loadAirplanes();
     this.loadCities();
   }
@@ -131,6 +161,8 @@ export class AirlineDashboardComponent implements OnInit {
     this.showAddAirplaneForm = false;
     this.showAddFlightForm = false;
     this.showAddRouteForm = false;
+    this.showAddExtraForm = false;
+    this.showEditExtraForm = false;
     
     // Carica i dati della scheda attiva
     switch (tab) {
@@ -146,6 +178,13 @@ export class AirlineDashboardComponent implements OnInit {
       case 'statistics':
         this.loadStatistics();
         this.loadRevenue();
+        break;
+      case 'extras':
+        this.loadExtras();
+        // Carica anche i voli per la selezione
+        if (this.flights.length === 0) {
+          this.loadFlights();
+        }
         break;
     }
   }
@@ -219,6 +258,22 @@ export class AirlineDashboardComponent implements OnInit {
     });
   }
 
+  // Carica gli extra
+  loadExtras(): void {
+    this.loading.extras = true;
+    this.airlineService.getAirlineExtras().subscribe({
+      next: (data) => {
+        this.associatedExtras = data.associatedExtras || [];
+        this.availableExtras = data.availableExtras || [];
+        this.loading.extras = false;
+      },
+      error: (error) => {
+        console.error('Errore nel caricamento degli extra:', error);
+        this.loading.extras = false;
+      }
+    });
+  }
+
   // Toggle form di aggiunta
   toggleAddAirplaneForm(): void {
     this.showAddAirplaneForm = !this.showAddAirplaneForm;
@@ -243,6 +298,32 @@ export class AirlineDashboardComponent implements OnInit {
     this.showAddRouteForm = !this.showAddRouteForm;
     if (this.showAddRouteForm) {
       this.routeForm.reset();
+    }
+  }
+
+  toggleAddExtraForm(): void {
+    this.showAddExtraForm = !this.showAddExtraForm;
+    if (this.showAddExtraForm) {
+      this.extraForm.reset();
+      this.showEditExtraForm = false;
+      this.editingExtraId = null;
+    }
+  }
+
+  // Toggle form di modifica extra
+  toggleEditExtraForm(extra: any = null): void {
+    this.showEditExtraForm = !this.showEditExtraForm;
+    
+    if (this.showEditExtraForm && extra) {
+      this.extraForm.patchValue({
+        name: extra.name,
+        description: extra.description || '',
+        price: extra.price
+      });
+      this.editingExtraId = extra.id;
+      this.showAddExtraForm = false;
+    } else {
+      this.editingExtraId = null;
     }
   }
 
@@ -502,6 +583,93 @@ export class AirlineDashboardComponent implements OnInit {
           console.error('Errore nell\'eliminazione della rotta:', error);
           this.loading.routes = false;
           // Potremmo visualizzare un messaggio di errore
+        }
+      });
+    }
+  }
+
+  // Aggiunta di un nuovo extra
+  addExtra(): void {
+    if (this.extraForm.valid) {
+      const extraData = {
+        ...this.extraForm.value,
+        type: 'airline'
+      };
+      
+      this.airlineService.addExtra(extraData).subscribe({
+        next: (response) => {
+          console.log('Extra aggiunto con successo:', response);
+          this.loadExtras();
+          this.toggleAddExtraForm();
+        },
+        error: (error) => {
+          console.error('Errore nell\'aggiunta dell\'extra:', error);
+          alert('Errore: ' + (error.error?.error || 'Impossibile aggiungere l\'extra'));
+        }
+      });
+    }
+  }
+
+  // Aggiornamento di un extra esistente
+  updateExtra(): void {
+    if (this.extraForm.valid && this.editingExtraId !== null) {
+      const extraData = {
+        ...this.extraForm.value,
+        type: 'airline'
+      };
+      
+      const extraId = this.editingExtraId as number;
+      
+      this.airlineService.updateExtra(extraId, extraData).subscribe({
+        next: (response) => {
+          console.log('Extra aggiornato con successo:', response);
+          this.loadExtras();
+          this.toggleEditExtraForm();
+        },
+        error: (error) => {
+          console.error('Errore nell\'aggiornamento dell\'extra:', error);
+          alert('Errore: ' + (error.error?.error || 'Impossibile aggiornare l\'extra'));
+        }
+      });
+    }
+  }
+
+  // Associa un extra esistente alla compagnia aerea
+  associateExtra(extraId: number): void {
+    const pricePrompt = prompt('Inserisci il prezzo per questo extra:', '0.00');
+    if (pricePrompt === null) {
+      return; // Utente ha annullato
+    }
+    
+    const price = parseFloat(pricePrompt);
+    if (isNaN(price) || price < 0) {
+      alert('Inserisci un prezzo valido (maggiore o uguale a 0)');
+      return;
+    }
+    
+    this.airlineService.associateExtra(extraId, { price }).subscribe({
+      next: (response) => {
+        console.log('Extra associato con successo:', response);
+        this.loadExtras();
+      },
+      error: (error) => {
+        console.error('Errore nell\'associazione dell\'extra:', error);
+        alert('Errore: ' + (error.error?.error || 'Impossibile associare l\'extra'));
+      }
+    });
+  }
+
+  // Dissociare un extra dalla compagnia aerea
+  dissociateExtra(extraId: number): void {
+    if (confirm('Sei sicuro di voler rimuovere questo extra dalla tua compagnia aerea?')) {
+      this.airlineService.dissociateExtra(extraId).subscribe({
+        next: (response) => {
+          console.log('Extra dissociato con successo:', response);
+          this.loadExtras();
+        },
+        error: (error) => {
+          console.error('Errore nella dissociazione dell\'extra:', error);
+          alert('Errore: ' + (error.error?.error || 'Impossibile rimuovere l\'extra'));
         }
       });
     }

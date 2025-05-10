@@ -1,7 +1,20 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { environment } from '../../environments/environment';
+
+interface Extra {
+  id: number;
+  name: string;
+  description: string;
+  type: string;
+  price?: number;
+}
+
+interface AirlineExtra {
+  idExtra: number;
+  price: number;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -98,5 +111,54 @@ export class AirlineService {
 
   removeFlightExtra(flightCode: string, extraId: number): Observable<any> {
     return this.http.delete(`${this.apiUrl}/airline/flights/${flightCode}/extras/${extraId}`);
+  }
+
+  // Metodi per la gestione degli extra
+  getAirlineExtras(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/airline/extras`);
+  }
+
+  addExtra(extraData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airline/extras`, extraData);
+  }
+
+  updateExtra(extraId: number, extraData: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/airline/extras/${extraId}`, extraData);
+  }
+
+  // Metodo specifico per aggiornare solo il prezzo
+  updateExtraPrice(extraId: number, priceData: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/airline/extras/${extraId}/price`, priceData);
+  }
+
+  deleteExtra(extraId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/airline/extras/${extraId}`);
+  }
+
+  // Associare un extra esistente alla compagnia aerea
+  associateExtra(extraId: number, priceData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airline/extras/associate/${extraId}`, priceData);
+  }
+
+  // Dissociare un extra dalla compagnia aerea
+  dissociateExtra(extraId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/airline/extras/dissociate/${extraId}`);
+  }
+
+  // Questi metodi non sono più necessari con la nuova implementazione,
+  // ma li manteniamo per retrocompatibilità
+  addAirlineExtra(airlineExtraData: any): Observable<any> {
+    // Utilizza l'endpoint di aggiornamento del prezzo
+    return this.updateExtraPrice(airlineExtraData.idExtra, { price: airlineExtraData.price });
+  }
+
+  updateAirlineExtra(airlineExtraData: any): Observable<any> {
+    // Utilizza l'endpoint di aggiornamento del prezzo
+    return this.updateExtraPrice(airlineExtraData.idExtra, { price: airlineExtraData.price });
+  }
+
+  removeAirlineExtra(extraId: number): Observable<any> {
+    // Utilizza il nuovo endpoint per dissociare l'extra
+    return this.dissociateExtra(extraId);
   }
 } 

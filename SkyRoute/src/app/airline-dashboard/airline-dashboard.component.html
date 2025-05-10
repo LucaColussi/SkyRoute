@@ -40,6 +40,13 @@
           Rotte
         </button>
         <button
+          (click)="setActiveTab('extras')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'extras' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Extra
+        </button>
+        <button
           (click)="setActiveTab('statistics')"
           class="py-4 px-1 border-b-2 font-medium text-sm"
           [ngClass]="activeTab === 'statistics' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
@@ -345,9 +352,6 @@
                 Codice Volo
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Origine - Destinazione
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Partenza
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -355,6 +359,12 @@
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Aeroplano
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Prezzo Base
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Extra
               </th>
               <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Azioni
@@ -367,16 +377,25 @@
                 {{ flight.flightCode }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ flight.departureCity }} - {{ flight.arrivalCity }}
+                {{ flight.departureCity }}
+                <div class="text-xs text-gray-400">
+                  {{ flight.departureRealTime | date:'d MMM, HH:mm' }}
+                </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ flight.departureRealTime | date:'short' }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ flight.arrivalRealTime | date:'short' }}
+                {{ flight.arrivalCity }}
+                <div class="text-xs text-gray-400">
+                  {{ flight.arrivalRealTime | date:'d MMM, HH:mm' }}
+                </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 {{ flight.idAirplane }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                € {{ flight.economyPrice }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <!-- Rimuovo il pulsante Gestisci Extra poiché gli extra sono gestiti a livello di compagnia -->
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                 <button (click)="deleteFlight(flight.flightCode)" class="text-red-600 hover:text-red-900">Elimina</button>
@@ -498,6 +517,195 @@
       <!-- Empty State -->
       <div *ngIf="!loading.routes && routes.length === 0" class="text-center py-6 text-gray-500">
         Non hai ancora aggiunto rotte.
+      </div>
+    </div>
+
+    <!-- Extras Tab -->
+    <div *ngIf="activeTab === 'extras'" class="bg-white shadow rounded-lg p-6 mb-6">
+      <div class="mb-4 flex justify-between items-center">
+        <h2 class="text-xl font-semibold text-gray-800">Gestione Extra</h2>
+        <button (click)="toggleAddExtraForm()" class="btn-primary">
+          <i class="fas fa-plus mr-2"></i>Aggiungi Nuovo Extra
+        </button>
+      </div>
+      
+      <!-- Form per aggiungere un nuovo extra -->
+      <div *ngIf="showAddExtraForm" class="bg-white p-4 rounded-lg shadow mb-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Aggiungi Nuovo Extra</h3>
+        <form [formGroup]="extraForm" (ngSubmit)="addExtra()">
+          <div class="mb-4">
+            <label for="name" class="block mb-2 text-sm font-medium text-gray-700">Nome Extra</label>
+            <input type="text" id="name" formControlName="name" 
+                  class="border rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div *ngIf="extraForm.get('name')?.invalid && extraForm.get('name')?.touched" class="text-red-500 text-sm mt-1">
+              Nome obbligatorio
+            </div>
+          </div>
+          
+          <div class="mb-4">
+            <label for="description" class="block mb-2 text-sm font-medium text-gray-700">Descrizione</label>
+            <textarea id="description" formControlName="description" rows="3"
+                     class="border rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          
+          <div class="mb-4">
+            <label for="price" class="block mb-2 text-sm font-medium text-gray-700">Prezzo (€)</label>
+            <input type="number" step="0.01" min="0" id="price" formControlName="price" 
+                  class="border rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div *ngIf="extraForm.get('price')?.invalid && extraForm.get('price')?.touched" class="text-red-500 text-sm mt-1">
+              Prezzo obbligatorio e deve essere maggiore o uguale a 0
+            </div>
+          </div>
+          
+          <div class="flex justify-end space-x-3">
+            <button type="button" (click)="toggleAddExtraForm()" class="btn-secondary">Annulla</button>
+            <button type="submit" [disabled]="extraForm.invalid" class="btn-primary">Aggiungi Extra</button>
+          </div>
+        </form>
+      </div>
+      
+      <!-- Form per modificare un extra esistente -->
+      <div *ngIf="showEditExtraForm" class="bg-white p-4 rounded-lg shadow mb-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Modifica Extra</h3>
+        <form [formGroup]="extraForm" (ngSubmit)="updateExtra()">
+          <div class="mb-4">
+            <label for="edit-name" class="block mb-2 text-sm font-medium text-gray-700">Nome Extra</label>
+            <input type="text" id="edit-name" formControlName="name" 
+                  class="border rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div *ngIf="extraForm.get('name')?.invalid && extraForm.get('name')?.touched" class="text-red-500 text-sm mt-1">
+              Nome obbligatorio
+            </div>
+          </div>
+          
+          <div class="mb-4">
+            <label for="edit-description" class="block mb-2 text-sm font-medium text-gray-700">Descrizione</label>
+            <textarea id="edit-description" formControlName="description" rows="3"
+                     class="border rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          
+          <div class="mb-4">
+            <label for="edit-price" class="block mb-2 text-sm font-medium text-gray-700">Prezzo (€)</label>
+            <input type="number" step="0.01" min="0" id="edit-price" formControlName="price" 
+                  class="border rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div *ngIf="extraForm.get('price')?.invalid && extraForm.get('price')?.touched" class="text-red-500 text-sm mt-1">
+              Prezzo obbligatorio e deve essere maggiore o uguale a 0
+            </div>
+          </div>
+          
+          <div class="flex justify-end space-x-3">
+            <button type="button" (click)="toggleEditExtraForm()" class="btn-secondary">Annulla</button>
+            <button type="submit" [disabled]="extraForm.invalid" class="btn-primary">Aggiorna Extra</button>
+          </div>
+        </form>
+      </div>
+      
+      <!-- Extra associati alla compagnia aerea -->
+      <div class="mb-8">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">I Tuoi Extra</h3>
+        <div *ngIf="loading.extras" class="text-center py-4">
+          <div class="loader"></div>
+          <p class="mt-2 text-gray-600">Caricamento extra...</p>
+        </div>
+        
+        <div *ngIf="!loading.extras && associatedExtras.length === 0" class="bg-white p-4 rounded-lg shadow text-center">
+          <p class="text-gray-600">Nessun extra associato alla tua compagnia aerea.</p>
+        </div>
+        
+        <div *ngIf="!loading.extras && associatedExtras.length > 0" class="bg-white rounded-lg shadow overflow-hidden">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Nome
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Descrizione
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Tipo
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Prezzo
+                </th>
+                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Azioni
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let extra of associatedExtras">
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {{ extra.name }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {{ extra.description || 'Nessuna descrizione' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {{ extra.type }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  €{{ extra.price }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <button (click)="toggleEditExtraForm(extra)" class="text-blue-600 hover:text-blue-900 mr-3">
+                    <i class="fas fa-edit"></i> Modifica
+                  </button>
+                  <button (click)="dissociateExtra(extra.id)" class="text-yellow-600 hover:text-yellow-900 mr-3" title="Rimuovi dai tuoi extra">
+                    <i class="fas fa-unlink"></i> Rimuovi
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- Extra disponibili ma non associati -->
+      <div>
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Extra Disponibili</h3>
+        
+        <div *ngIf="!loading.extras && availableExtras.length === 0" class="bg-white p-4 rounded-lg shadow text-center">
+          <p class="text-gray-600">Nessun extra disponibile da associare.</p>
+        </div>
+        
+        <div *ngIf="!loading.extras && availableExtras.length > 0" class="bg-white rounded-lg shadow overflow-hidden">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Nome
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Descrizione
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Tipo
+                </th>
+                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Azioni
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let extra of availableExtras">
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {{ extra.name }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {{ extra.description || 'Nessuna descrizione' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {{ extra.type }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <button (click)="associateExtra(extra.id)" class="text-green-600 hover:text-green-900" title="Aggiungi ai tuoi extra">
+                    <i class="fas fa-link"></i> Associa
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
