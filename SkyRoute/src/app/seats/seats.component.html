@@ -10,8 +10,20 @@
     </div>
   </nav>
 
+  <div class="flex items-center justify-center py-4">
+    <img src="/assets/icons/passeggero_grigio_transparent.png" alt="Passeggero" class="w-8 h-8 object-contain" />
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+    <img src="/assets/icons/posti_blu_transparent.png" alt="Posti" class="w-15 h-15 object-contain" />
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+    <img src="/assets/icons/bagagli_grigio_transparent.png" alt="Bagagli" class="w-8 h-8 object-contain" />
+  </div>
+  
   <!-- VOLO CARD -->
-  <div class="flex justify-center items-start mt-6 px-6">
+  <div class="flex justify-center items-start mt-1 px-6">
     <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-5xl flex items-center justify-between">
       <div class="text-2xl font-semibold text-gray-800">Ryanair Airlines</div>
       <div class="text-center">
@@ -104,20 +116,20 @@
     </div>
   </div>
 
-    <!-- BOTTONE CONTINUA -->
-  <div class="flex justify-center mt-4 px-6">
-    <div class="w-full max-w-5xl flex justify-end">
-           <button
-             routerLink="/luggages"
-             [disabled]="!selectedOption"
-             class="font-semibold uppercase px-6 py-3 rounded-lg transition
-                    bg-blue-900 text-white hover:bg-blue-700
-                    disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
-           >
-             Continua
-           </button>
-    </div>
+<!-- BOTTONE CONTINUA -->
+<div class="flex justify-center mt-4 px-6">
+  <div class="w-full max-w-5xl flex justify-end">
+    <button
+      routerLink="/luggages"
+      [disabled]="!selectedOption"
+      class="font-semibold uppercase px-6 py-3 rounded-lg transition
+             bg-blue-900 text-white hover:bg-blue-700
+             disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      Continua
+    </button>
   </div>
+</div>
 
   
 </body>
