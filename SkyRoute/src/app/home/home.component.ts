@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 export class HomeComponent implements OnInit {
   isLoggedIn = false;
   userName: string = '';
+  userType: string = '';
 
   constructor(
     private authService: AuthService,
@@ -24,13 +25,26 @@ export class HomeComponent implements OnInit {
     if (this.isLoggedIn) {
       const currentUser = this.authService.getCurrentUserFromStorage();
       if (currentUser && currentUser.user) {
-        this.userName = currentUser.user.firstName || '';
+        // Se l'utente ha firstName, è un passeggero
+        if (currentUser.user.firstName) {
+          this.userName = currentUser.user.firstName || '';
+          this.userType = 'passenger';
+        } 
+        // Se l'utente ha name, è una compagnia aerea
+        else if (currentUser.user.name) {
+          this.userName = currentUser.user.name || '';
+          this.userType = 'airline';
+        }
       }
     }
   }
 
   navigateToProfile() {
-    this.router.navigate(['/user-page']);
+    if (this.userType === 'airline') {
+      this.router.navigate(['/airline-dashboard']);
+    } else {
+      this.router.navigate(['/user-page']);
+    }
   }
 
   logout() {

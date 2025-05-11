@@ -141,6 +141,12 @@ export class AirlineDashboardComponent implements OnInit {
     this.loadCities();
   }
 
+  // Logout dell'utente
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
+
   // Caricamento città per il form delle rotte
   loadCities(): void {
     this.airlineService.getCities().subscribe({
