@@ -19,6 +19,15 @@ export interface Flight {
   };
 }
 
+export interface FlightWithStopover {
+  firstFlight: Flight;
+  secondFlight: Flight;
+  totalPrice: number;
+  totalDuration: number;  // in minuti
+  stopoverDuration: number;  // in minuti
+  stopoverCity: string;
+}
+
 export interface Airline {
   id: number;
   name: string;
@@ -32,6 +41,7 @@ export interface FlightFilters {
   maxPrice?: number | null;
   departureCity?: string;
   arrivalCity?: string;
+  includeStopover?: boolean;
 }
 
 @Injectable({
@@ -52,6 +62,54 @@ export class FlightService {
           return this.getFallbackFlights();
         })
       );
+  }
+
+  // Metodo per calcolare i voli con scali
+  calculateFlightsWithStopovers(flights: Flight[]): FlightWithStopover[] {
+    const flightsWithStopovers: FlightWithStopover[] = [];
+    
+    // Iteriamo su tutti i voli possibili come primo volo
+    for (let i = 0; i < flights.length; i++) {
+      const firstFlight = flights[i];
+      
+      // Iteriamo su tutti i voli possibili come secondo volo
+      for (let j = 0; j < flights.length; j++) {
+        if (i === j) continue; // Salta lo stesso volo
+        
+        const secondFlight = flights[j];
+        
+        // Controlla se il secondo volo parte dalla città di arrivo del primo
+        if (firstFlight.arrivalCity === secondFlight.departureCity) {
+          // Calcola il tempo di scalo (in minuti)
+          const firstArrival = new Date(firstFlight.arrivalRealTime).getTime();
+          const secondDeparture = new Date(secondFlight.departureRealTime).getTime();
+          const stopoverDuration = (secondDeparture - firstArrival) / (1000 * 60);
+          
+          // Verifica che il secondo volo parta almeno 2 ore dopo l'arrivo del primo
+          if (stopoverDuration >= 120) {
+            // Calcola la durata totale del viaggio
+            const firstDeparture = new Date(firstFlight.departureRealTime).getTime();
+            const secondArrival = new Date(secondFlight.arrivalRealTime).getTime();
+            const totalDuration = (secondArrival - firstDeparture) / (1000 * 60);
+            
+            // Calcola il prezzo totale (somma dei prezzi economy)
+            const totalPrice = (firstFlight.economyPrice || 0) + (secondFlight.economyPrice || 0);
+            
+            // Crea e aggiungi il volo con scalo
+            flightsWithStopovers.push({
+              firstFlight,
+              secondFlight,
+              totalPrice,
+              totalDuration,
+              stopoverDuration,
+              stopoverCity: firstFlight.arrivalCity
+            });
+          }
+        }
+      }
+    }
+    
+    return flightsWithStopovers;
   }
 
   // Metodo per ottenere tutte le compagnie aeree
@@ -246,6 +304,55 @@ export class FlightService {
           name: 'Global Air',
           iataCode: 'GA'
         }
+      },
+      // Aggiungiamo voli di esempio con possibili scali
+      {
+        flightCode: 'LH234',
+        departureRealTime: '2023-05-07T09:00:00',
+        arrivalRealTime: '2023-05-07T11:00:00',
+        departureCity: 'PRG',
+        arrivalCity: 'FCO', // Roma
+        economyPrice: 120,
+        airline: {
+          name: 'Lufthansa',
+          iataCode: 'LH'
+        }
+      },
+      {
+        flightCode: 'IB567',
+        departureRealTime: '2023-05-07T14:00:00', // 3 ore dopo l'arrivo a Roma
+        arrivalRealTime: '2023-05-07T15:30:00',
+        departureCity: 'FCO', // Roma
+        arrivalCity: 'OLB',
+        economyPrice: 110,
+        airline: {
+          name: 'Iberia',
+          iataCode: 'IB'
+        }
+      },
+      {
+        flightCode: 'BA891',
+        departureRealTime: '2023-05-07T09:30:00',
+        arrivalRealTime: '2023-05-07T11:15:00',
+        departureCity: 'PRG',
+        arrivalCity: 'MXP', // Milano
+        economyPrice: 130,
+        airline: {
+          name: 'British Airways',
+          iataCode: 'BA'
+        }
+      },
+      {
+        flightCode: 'AZ345',
+        departureRealTime: '2023-05-07T14:30:00', // 3+ ore dopo l'arrivo a Milano
+        arrivalRealTime: '2023-05-07T16:00:00',
+        departureCity: 'MXP', // Milano
+        arrivalCity: 'OLB',
+        economyPrice: 90,
+        airline: {
+          name: 'Alitalia',
+          iataCode: 'AZ'
+        }
       }
     ]);
   }
@@ -253,10 +360,54 @@ export class FlightService {
   // Metodo per ottenere dati di fallback per le compagnie aeree
   private getFallbackAirlines(): Observable<Airline[]> {
     return of([
-      { id: 1, name: 'Air Italia', iataCode: 'AI', country: 'Italia' },
-      { id: 2, name: 'Ryanair', iataCode: 'RY', country: 'Irlanda' },
-      { id: 3, name: 'Euro Wings', iataCode: 'EW', country: 'Germania' },
-      { id: 4, name: 'Global Air', iataCode: 'GA', country: 'Stati Uniti' }
+      {
+        id: 1,
+        name: 'Air Italia',
+        iataCode: 'AI',
+        country: 'Italia'
+      },
+      {
+        id: 2,
+        name: 'Ryanair',
+        iataCode: 'RY',
+        country: 'Irlanda'
+      },
+      {
+        id: 3,
+        name: 'Euro Wings',
+        iataCode: 'EW',
+        country: 'Germania'
+      },
+      {
+        id: 4,
+        name: 'Global Air',
+        iataCode: 'GA',
+        country: 'Francia'
+      },
+      {
+        id: 5,
+        name: 'Lufthansa',
+        iataCode: 'LH',
+        country: 'Germania'
+      },
+      {
+        id: 6,
+        name: 'Iberia',
+        iataCode: 'IB',
+        country: 'Spagna'
+      },
+      {
+        id: 7,
+        name: 'British Airways',
+        iataCode: 'BA',
+        country: 'Regno Unito'
+      },
+      {
+        id: 8,
+        name: 'Alitalia',
+        iataCode: 'AZ',
+        country: 'Italia'
+      }
     ]);
   }
 }

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { FlightService, Flight, Airline, FlightFilters } from '../services/flight.service';
+import { FlightService, Flight, Airline, FlightFilters, FlightWithStopover } from '../services/flight.service';
 
 @Component({
   selector: 'app-flights',
@@ -19,6 +19,8 @@ export class FlightsComponent implements OnInit {
   
   // Proprietà per voli e compagnie aeree
   flights: Flight[] = [];
+  flightsWithStopovers: FlightWithStopover[] = [];
+  showStopovers: boolean = true; // Mostra i voli con scali per default
   airlines: Airline[] = [];
   selectedAirlines: string[] = [];
   allAirlinesSelected: boolean = true;
@@ -37,6 +39,10 @@ export class FlightsComponent implements OnInit {
     this.flightService.getFlights().subscribe({
       next: (flights) => {
         this.flights = flights;
+        // Calcola i voli con scali
+        this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
+        console.log('Voli diretti:', this.flights.length);
+        console.log('Voli con scali:', this.flightsWithStopovers.length);
         this.loading = false;
       },
       error: (err) => {
@@ -97,6 +103,11 @@ export class FlightsComponent implements OnInit {
     return this.selectedAirlines.includes(iataCode);
   }
   
+  toggleStopovers(event: Event): void {
+    const checkbox = event.target as HTMLInputElement;
+    this.showStopovers = checkbox.checked;
+  }
+  
   applyFilters(): void {
     this.loading = true;
     
@@ -109,6 +120,8 @@ export class FlightsComponent implements OnInit {
     this.flightService.searchFlights(filters).subscribe({
       next: (flights) => {
         this.flights = flights;
+        // Calcola i voli con scali dopo aver filtrato i voli diretti
+        this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
         this.loading = false;
       },
       error: (err) => {
@@ -119,12 +132,39 @@ export class FlightsComponent implements OnInit {
     });
   }
   
+  // Filtra i voli con scali in base alle compagnie aeree selezionate
+  filterStopovers(): FlightWithStopover[] {
+    if (this.allAirlinesSelected) {
+      return this.flightsWithStopovers;
+    }
+    
+    return this.flightsWithStopovers.filter(stopover => {
+      const firstFlightAirline = stopover.firstFlight.airline?.iataCode;
+      const secondFlightAirline = stopover.secondFlight.airline?.iataCode;
+      
+      return (
+        firstFlightAirline && 
+        secondFlightAirline && 
+        this.selectedAirlines.includes(firstFlightAirline) && 
+        this.selectedAirlines.includes(secondFlightAirline)
+      );
+    });
+  }
+  
   // Metodo per calcolare la durata del volo
   calculateFlightDuration(flight: Flight): string {
     const departureTime = new Date(flight.departureRealTime).getTime();
     const arrivalTime = new Date(flight.arrivalRealTime).getTime();
     const durationInMinutes = (arrivalTime - departureTime) / (1000 * 60);
     
+    const hours = Math.floor(durationInMinutes / 60);
+    const minutes = Math.floor(durationInMinutes % 60);
+    
+    return `${hours}h ${minutes.toString().padStart(2, '0')}m`;
+  }
+  
+  // Formatta il tempo in ore e minuti
+  formatDuration(durationInMinutes: number): string {
     const hours = Math.floor(durationInMinutes / 60);
     const minutes = Math.floor(durationInMinutes % 60);
     

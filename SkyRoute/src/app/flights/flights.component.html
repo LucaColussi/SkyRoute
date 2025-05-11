@@ -50,8 +50,11 @@
            <div class="text-xl font-semibold mb-4">Scali</div>
            <div class="space-y-4">
               <label class="flex items-center space-x-3">
-              <input type="checkbox" class="form-checkbox h-5 w-5 text-blue-600">
-              <span class="text-lg">1 scalo <span class="text-sm text-gray-400">da €224</span></span>
+              <input type="checkbox" 
+                    class="form-checkbox h-5 w-5 text-blue-600" 
+                    [checked]="showStopovers"
+                    (change)="toggleStopovers($event)">
+              <span class="text-lg">Mostra voli con scalo</span>
               </label>
            </div>
         </div>
@@ -182,22 +185,98 @@
         </div>
         
         <!-- Nessun volo trovato -->
-        <div *ngIf="!loading && !error && flights.length === 0" class="flex items-center justify-center p-8 bg-white rounded-2xl shadow-md">
+        <div *ngIf="!loading && !error && flights.length === 0 && (!showStopovers || filterStopovers().length === 0)" class="flex items-center justify-center p-8 bg-white rounded-2xl shadow-md">
           <p class="text-xl">Nessun volo disponibile per i criteri selezionati.</p>
         </div>
+
+        <!-- Sezione per i voli diretti -->
+        <div *ngIf="!loading && flights.length > 0" class="mb-6">
+          <h2 class="text-2xl font-bold mb-4 bg-blue-600 text-white px-4 py-2 rounded-t-lg">Voli Diretti</h2>
+          
+          <!-- Card dinamica per ogni volo diretto -->
+          <div *ngFor="let flight of flights" class="bg-white rounded-2xl shadow-md p-6 mb-4">
+             <div class="text-xl font-semibold mb-4">{{ flight.airline?.name || 'Compagnia Sconosciuta' }}</div>
+             <div class="space-y-2 text-lg">
+                <p><strong>Partenza:</strong> {{ flight.departureRealTime | date:'d MMM, HH:mm' }} — {{ flight.departureCity }}</p>
+                <p><strong>Arrivo:</strong> {{ flight.arrivalRealTime | date:'d MMM, HH:mm' }} — {{ flight.arrivalCity }}</p>
+                <p><strong>Durata:</strong> {{ calculateFlightDuration(flight) }}</p>
+                <p><strong>Prezzo:</strong> €{{ flight.economyPrice }}</p>
+             </div>
+             <a routerLink="/ticket" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
+              Seleziona
+            </a>       
+          </div>
+        </div>
         
-        <!-- Card dinamica per ogni volo -->
-        <div *ngFor="let flight of flights" class="bg-white rounded-2xl shadow-md p-6">
-           <div class="text-xl font-semibold mb-4">{{ flight.airline?.name || 'Compagnia Sconosciuta' }}</div>
-           <div class="space-y-2 text-lg">
-              <p><strong>Partenza:</strong> {{ flight.departureRealTime | date:'d MMM, HH:mm' }} — {{ flight.departureCity }}</p>
-              <p><strong>Arrivo:</strong> {{ flight.arrivalRealTime | date:'d MMM, HH:mm' }} — {{ flight.arrivalCity }}</p>
-              <p><strong>Durata:</strong> {{ calculateFlightDuration(flight) }}</p>
-              <p><strong>Prezzo:</strong> €{{ flight.economyPrice }}</p>
-           </div>
-           <a routerLink="/ticket" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
-            Seleziona
-          </a>       
+        <!-- Sezione per i voli con scalo -->
+        <div *ngIf="!loading && showStopovers && filterStopovers().length > 0" class="mb-6">
+          <h2 class="text-2xl font-bold mb-4 bg-green-600 text-white px-4 py-2 rounded-t-lg">Voli con Scalo</h2>
+          
+          <!-- Card dinamica per ogni volo con scalo -->
+          <div *ngFor="let stopover of filterStopovers()" class="bg-white rounded-2xl shadow-md p-6 mb-4">
+            <div class="border-b pb-4 mb-4">
+              <div class="flex justify-between items-center">
+                <h3 class="text-xl font-semibold">Volo con scalo a {{ stopover.stopoverCity }}</h3>
+                <div class="text-lg font-bold">€{{ stopover.totalPrice }}</div>
+              </div>
+              <div class="text-sm text-gray-500">
+                <span>Durata totale: {{ formatDuration(stopover.totalDuration) }}</span>
+                <span class="mx-2">|</span>
+                <span>Attesa per lo scalo: {{ formatDuration(stopover.stopoverDuration) }}</span>
+              </div>
+            </div>
+            
+            <!-- Primo volo -->
+            <div class="bg-gray-50 p-4 rounded-lg mb-4">
+              <div class="text-lg font-semibold mb-2">
+                {{ stopover.firstFlight.airline?.name || 'Compagnia Sconosciuta' }} - {{ stopover.firstFlight.flightCode }}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <div class="text-sm text-gray-500">Partenza</div>
+                  <div class="font-medium">{{ stopover.firstFlight.departureRealTime | date:'d MMM, HH:mm' }}</div>
+                  <div>{{ stopover.firstFlight.departureCity }}</div>
+                </div>
+                <div>
+                  <div class="text-sm text-gray-500">Arrivo</div>
+                  <div class="font-medium">{{ stopover.firstFlight.arrivalRealTime | date:'d MMM, HH:mm' }}</div>
+                  <div>{{ stopover.firstFlight.arrivalCity }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Scalo -->
+            <div class="flex items-center justify-center py-2 mb-4">
+              <div class="flex flex-col items-center">
+                <div class="w-8 h-1 bg-gray-300 mb-1"></div>
+                <div class="text-gray-600">Scalo di {{ formatDuration(stopover.stopoverDuration) }} a {{ stopover.stopoverCity }}</div>
+                <div class="w-8 h-1 bg-gray-300 mt-1"></div>
+              </div>
+            </div>
+            
+            <!-- Secondo volo -->
+            <div class="bg-gray-50 p-4 rounded-lg mb-4">
+              <div class="text-lg font-semibold mb-2">
+                {{ stopover.secondFlight.airline?.name || 'Compagnia Sconosciuta' }} - {{ stopover.secondFlight.flightCode }}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <div class="text-sm text-gray-500">Partenza</div>
+                  <div class="font-medium">{{ stopover.secondFlight.departureRealTime | date:'d MMM, HH:mm' }}</div>
+                  <div>{{ stopover.secondFlight.departureCity }}</div>
+                </div>
+                <div>
+                  <div class="text-sm text-gray-500">Arrivo</div>
+                  <div class="font-medium">{{ stopover.secondFlight.arrivalRealTime | date:'d MMM, HH:mm' }}</div>
+                  <div>{{ stopover.secondFlight.arrivalCity }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <a routerLink="/ticket" class="mt-4 bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 inline-block text-center">
+              Seleziona
+            </a>
+          </div>
         </div>
      </div>
   </div>
