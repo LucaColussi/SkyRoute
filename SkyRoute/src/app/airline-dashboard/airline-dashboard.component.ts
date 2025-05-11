@@ -263,8 +263,9 @@ export class AirlineDashboardComponent implements OnInit {
     this.loading.extras = true;
     this.airlineService.getAirlineExtras().subscribe({
       next: (data) => {
-        this.associatedExtras = data.associatedExtras || [];
-        this.availableExtras = data.availableExtras || [];
+        // Filtra gli extra escludendo quelli di tipo 'airport'
+        this.associatedExtras = (data.associatedExtras || []).filter((extra: Extra) => extra.type !== 'airport');
+        this.availableExtras = (data.availableExtras || []).filter((extra: Extra) => extra.type !== 'airport');
         this.loading.extras = false;
       },
       error: (error) => {

@@ -3,9 +3,29 @@
     <!-- Header -->
     <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-500 flex items-center justify-between">
       <h1 class="text-white text-2xl font-semibold">Pannello Admin</h1>
-      <span class="text-blue-100 bg-blue-800 bg-opacity-20 px-3 py-1 rounded-full text-sm font-medium">
+      <span *ngIf="activeTab === 'airlines'" class="text-blue-100 bg-blue-800 bg-opacity-20 px-3 py-1 rounded-full text-sm font-medium">
         {{ pendingAirlines.length }} Richiesta{{ pendingAirlines.length !== 1 ? 'e' : '' }} in attesa
       </span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-gray-200 mb-4 px-4">
+      <nav class="-mb-px flex space-x-8">
+        <button
+          (click)="setActiveTab('airlines')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'airlines' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Compagnie Aeree
+        </button>
+        <button
+          (click)="setActiveTab('airportExtras')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'airportExtras' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Extra Aeroportuali
+        </button>
+      </nav>
     </div>
 
     <div class="p-6">
@@ -14,7 +34,7 @@
         <input 
           type="text" 
           [(ngModel)]="searchTerm"
-          placeholder="Cerca per nome, codice o email..." 
+          placeholder="Cerca..." 
           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         >
       </div>
@@ -24,44 +44,83 @@
         {{ errorMessage }}
       </div>
 
-      <!-- Caricamento -->
-      <div *ngIf="loading" class="flex justify-center py-6">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <!-- TAB COMPAGNIE AEREE -->
+      <div *ngIf="activeTab === 'airlines'">
+        <!-- Caricamento -->
+        <div *ngIf="loading" class="flex justify-center py-6">
+          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+
+        <!-- Tabella -->
+        <div *ngIf="!loading" class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-blue-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Nome Compagnia</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Codice IATA</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Codice ICAO</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Paese</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Email</th>
+                <th class="px-6 py-3 text-center text-xs font-medium text-blue-700 uppercase tracking-wider">Azioni</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let airline of filteredAirlines" class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airline.name }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800 uppercase">{{ airline.iataCode }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800 uppercase">{{ airline.icaoCode }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airline.country }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airline.email }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium space-x-2">
+                  <button (click)="approveAirline(airline)" class="px-4 py-1 bg-green-600 text-white rounded-md hover:bg-green-700 transition">Accetta</button>
+                  <button (click)="denyAirline(airline)" class="px-4 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 transition">Rifiuta</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Messaggio quando vuoto -->
+        <p *ngIf="!loading && filteredAirlines.length === 0" class="text-center text-gray-500 py-4">
+          {{ searchTerm ? 'Nessun risultato trovato per la ricerca.' : 'Nessuna richiesta in attesa.' }}
+        </p>
       </div>
 
-      <!-- Tabella -->
-      <div *ngIf="!loading" class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-blue-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Nome Compagnia</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Codice IATA</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Codice ICAO</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Paese</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Email</th>
-              <th class="px-6 py-3 text-center text-xs font-medium text-blue-700 uppercase tracking-wider">Azioni</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <tr *ngFor="let airline of filteredAirlines" class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airline.name }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800 uppercase">{{ airline.iataCode }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800 uppercase">{{ airline.icaoCode }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airline.country }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airline.email }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium space-x-2">
-                <button (click)="approveAirline(airline)" class="px-4 py-1 bg-green-600 text-white rounded-md hover:bg-green-700 transition">Accetta</button>
-                <button (click)="denyAirline(airline)" class="px-4 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 transition">Rifiuta</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <!-- TAB EXTRA AEROPORTUALI -->
+      <div *ngIf="activeTab === 'airportExtras'">
+        <!-- Caricamento -->
+        <div *ngIf="loadingExtras" class="flex justify-center py-6">
+          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
 
-      <!-- Messaggio quando vuoto -->
-      <p *ngIf="!loading && filteredAirlines.length === 0" class="text-center text-gray-500 py-4">
-        {{ searchTerm ? 'Nessun risultato trovato per la ricerca.' : 'Nessuna richiesta in attesa.' }}
-      </p>
+        <!-- Tabella Extra Aeroportuali -->
+        <div *ngIf="!loadingExtras" class="overflow-x-auto">
+          <h2 class="text-xl font-semibold text-gray-800 mb-4">Extra Aeroportuali</h2>
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-blue-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Nome</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Descrizione</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Tipo</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Prezzo</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let extra of filteredAirportExtras" class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ extra.name }}</td>
+                <td class="px-6 py-4 text-sm text-gray-800">{{ extra.description || 'Nessuna descrizione' }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ extra.type }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ extra.price | currency:'EUR' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Messaggio quando vuoto -->
+        <p *ngIf="!loadingExtras && filteredAirportExtras.length === 0" class="text-center text-gray-500 py-4">
+          {{ searchTerm ? 'Nessun risultato trovato per la ricerca.' : 'Nessun extra aeroportuale disponibile.' }}
+        </p>
+      </div>
     </div>
   </div>
 </body>

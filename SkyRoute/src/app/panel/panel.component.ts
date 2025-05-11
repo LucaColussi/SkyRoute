@@ -13,6 +13,14 @@ interface Airline {
   requestStatus: string;
 }
 
+interface Extra {
+  id: number;
+  name: string;
+  description: string;
+  type: string;
+  price?: number;
+}
+
 @Component({
   selector: 'app-panel',
   standalone: true,
@@ -22,14 +30,26 @@ interface Airline {
 })
 export class PanelComponent implements OnInit {
   pendingAirlines: Airline[] = [];
+  airportExtras: Extra[] = [];
   loading = true;
+  loadingExtras = false;
   errorMessage = '';
   searchTerm = '';
+  activeTab = 'airlines';
 
   constructor(private airlineService: AirlineService) {}
 
   ngOnInit(): void {
     this.loadPendingAirlines();
+  }
+
+  setActiveTab(tab: string): void {
+    this.activeTab = tab;
+    if (tab === 'airlines') {
+      this.loadPendingAirlines();
+    } else if (tab === 'airportExtras') {
+      this.loadAirportExtras();
+    }
   }
 
   loadPendingAirlines(): void {
@@ -43,6 +63,21 @@ export class PanelComponent implements OnInit {
         console.error('Errore nel caricamento delle richieste:', error);
         this.errorMessage = 'Errore nel caricamento delle richieste. Riprova più tardi.';
         this.loading = false;
+      }
+    });
+  }
+
+  loadAirportExtras(): void {
+    this.loadingExtras = true;
+    this.airlineService.getAirportExtras().subscribe({
+      next: (extras: Extra[]) => {
+        this.airportExtras = extras;
+        this.loadingExtras = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nel caricamento degli extra aeroportuali:', error);
+        this.errorMessage = 'Errore nel caricamento degli extra aeroportuali. Riprova più tardi.';
+        this.loadingExtras = false;
       }
     });
   }
@@ -79,6 +114,14 @@ export class PanelComponent implements OnInit {
       airline.iataCode.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
       airline.email.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
       airline.country.toLowerCase().includes(this.searchTerm.toLowerCase())
+    );
+  }
+
+  get filteredAirportExtras(): Extra[] {
+    return this.airportExtras.filter(extra => 
+      extra.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      extra.description?.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      extra.type.toLowerCase().includes(this.searchTerm.toLowerCase())
     );
   }
 }

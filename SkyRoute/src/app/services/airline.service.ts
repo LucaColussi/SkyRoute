@@ -117,6 +117,11 @@ export class AirlineService {
   getAirlineExtras(): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/airline/extras`);
   }
+  
+  // Metodo per ottenere gli extra dell'aeroporto
+  getAirportExtras(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/airport/extras`);
+  }
 
   addExtra(extraData: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/airline/extras`, extraData);
