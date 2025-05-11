@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify
-from database import db, init_db, populate_db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra
+from database import db, init_db, populate_db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra, AirportExtra, Airport, is_db_populated
 from flask_cors import CORS
 import bcrypt
 from datetime import datetime, timedelta
@@ -2294,12 +2294,300 @@ def handle_dissociate_extra_preflight(extra_id):
     response = jsonify({'message': 'preflight accepted'})
     return response, 200
 
+# Endpoint per ottenere gli extra degli aeroporti
+@app.route('/airport/extras', methods=['GET'])
+def get_airport_extras():
+    try:
+        # Recupera tutti gli extra di tipo 'airport'
+        airport_extras = db.session.query(
+            Extra, AirportExtra.price
+        ).join(
+            AirportExtra, Extra.id == AirportExtra.idExtra
+        ).filter(
+            Extra.type == 'airport'
+        ).all()
+        
+        extras_data = []
+        for extra, price in airport_extras:
+            extra_data = {
+                'id': extra.id,
+                'name': extra.name,
+                'description': extra.description,
+                'type': extra.type,
+                'price': float(price) if price else None
+            }
+            extras_data.append(extra_data)
+        
+        return jsonify(extras_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero degli extra aeroportuali: ' + str(e)}), 500
+
+@app.route('/airport/extras', methods=['OPTIONS'])
+def handle_airport_extras_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per ottenere tutti gli aeroporti
+@app.route('/airports', methods=['GET'])
+def get_airports():
+    try:
+        airports = db.session.query(
+            Airport, City.name.label('city_name')
+        ).join(
+            City, Airport.idCity == City.id
+        ).all()
+        
+        airports_data = []
+        for airport, city_name in airports:
+            airport_data = {
+                'id': airport.id,
+                'name': airport.name,
+                'idCity': airport.idCity,
+                'cityName': city_name
+            }
+            airports_data.append(airport_data)
+            
+        return jsonify(airports_data), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/airports', methods=['OPTIONS'])
+def handle_airports_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per aggiungere un nuovo aeroporto
+@app.route('/airports', methods=['POST'])
+def add_airport():
+    try:
+        data = request.get_json()
+        
+        # Verifica se la città esiste
+        city = City.query.get(data['idCity'])
+        if not city:
+            return jsonify({'error': 'La città specificata non esiste'}), 404
+            
+        # Crea il nuovo aeroporto
+        new_airport = Airport(
+            name=data['name'],
+            idCity=data['idCity']
+        )
+        
+        db.session.add(new_airport)
+        db.session.commit()
+        
+        return jsonify({
+            'id': new_airport.id,
+            'name': new_airport.name,
+            'idCity': new_airport.idCity,
+            'cityName': city.name
+        }), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+# Endpoint per ottenere gli aeroporti di una specifica città
+@app.route('/cities/<int:city_id>/airports', methods=['GET'])
+def get_city_airports(city_id):
+    try:
+        # Verifica se la città esiste
+        city = City.query.get(city_id)
+        if not city:
+            return jsonify({'error': 'La città specificata non esiste'}), 404
+            
+        airports = Airport.query.filter_by(idCity=city_id).all()
+        
+        airports_data = []
+        for airport in airports:
+            airport_data = {
+                'id': airport.id,
+                'name': airport.name,
+                'idCity': airport.idCity,
+                'cityName': city.name
+            }
+            airports_data.append(airport_data)
+            
+        return jsonify(airports_data), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/cities/<int:city_id>/airports', methods=['OPTIONS'])
+def handle_city_airports_preflight(city_id):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per aggiungere una nuova città
+@app.route('/cities', methods=['POST'])
+def add_city():
+    try:
+        data = request.get_json()
+        
+        # Verifica se la città esiste già
+        existing_city = City.query.filter_by(name=data['name']).first()
+        if existing_city:
+            return jsonify({'error': 'Una città con questo nome esiste già'}), 400
+            
+        # Crea la nuova città
+        new_city = City(name=data['name'])
+        
+        db.session.add(new_city)
+        db.session.commit()
+        
+        return jsonify({
+            'id': new_city.id,
+            'name': new_city.name
+        }), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+# Endpoint per ottenere gli extra di un aeroporto specifico
+@app.route('/airports/<int:airport_id>/extras', methods=['GET'])
+def get_airport_specific_extras(airport_id):
+    try:
+        # Verifica se l'aeroporto esiste
+        airport = Airport.query.get(airport_id)
+        if not airport:
+            return jsonify({'error': 'L\'aeroporto specificato non esiste'}), 404
+            
+        # Recupera tutti gli extra associati all'aeroporto
+        airport_extras = db.session.query(
+            Extra, AirportExtra.price
+        ).join(
+            AirportExtra, Extra.id == AirportExtra.idExtra
+        ).filter(
+            AirportExtra.idAirport == airport_id
+        ).all()
+        
+        extras_data = []
+        for extra, price in airport_extras:
+            extra_data = {
+                'id': extra.id,
+                'name': extra.name,
+                'description': extra.description,
+                'type': extra.type,
+                'price': float(price) if price else None
+            }
+            extras_data.append(extra_data)
+            
+        return jsonify(extras_data), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/airports/<int:airport_id>/extras', methods=['OPTIONS'])
+def handle_airport_specific_extras_preflight(airport_id):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per aggiungere un extra a un aeroporto
+@app.route('/airports/<int:airport_id>/extras', methods=['POST'])
+def add_airport_extra(airport_id):
+    try:
+        data = request.get_json()
+        
+        # Verifica se l'aeroporto esiste
+        airport = Airport.query.get(airport_id)
+        if not airport:
+            return jsonify({'error': 'L\'aeroporto specificato non esiste'}), 404
+            
+        # Verifica se l'extra esiste
+        extra = Extra.query.get(data['idExtra'])
+        if not extra:
+            return jsonify({'error': 'L\'extra specificato non esiste'}), 404
+            
+        # Verifica se l'extra è già associato all'aeroporto
+        existing_airport_extra = AirportExtra.query.filter_by(
+            idAirport=airport_id,
+            idExtra=data['idExtra']
+        ).first()
+        
+        if existing_airport_extra:
+            return jsonify({'error': 'Questo extra è già associato all\'aeroporto'}), 400
+            
+        # Crea la nuova associazione
+        new_airport_extra = AirportExtra(
+            idAirport=airport_id,
+            idExtra=data['idExtra'],
+            price=data['price']
+        )
+        
+        db.session.add(new_airport_extra)
+        db.session.commit()
+        
+        return jsonify({
+            'id': new_airport_extra.id,
+            'idAirport': new_airport_extra.idAirport,
+            'idExtra': new_airport_extra.idExtra,
+            'price': float(new_airport_extra.price) if new_airport_extra.price else None
+        }), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+# Endpoint per modificare il prezzo di un extra in un aeroporto
+@app.route('/airports/<int:airport_id>/extras/<int:extra_id>', methods=['PUT'])
+def update_airport_extra_price(airport_id, extra_id):
+    try:
+        data = request.get_json()
+        
+        # Verifica se l'associazione esiste
+        airport_extra = AirportExtra.query.filter_by(
+            idAirport=airport_id,
+            idExtra=extra_id
+        ).first()
+        
+        if not airport_extra:
+            return jsonify({'error': 'Questo extra non è associato all\'aeroporto specificato'}), 404
+            
+        # Aggiorna il prezzo
+        airport_extra.price = data['price']
+        
+        db.session.commit()
+        
+        return jsonify({
+            'id': airport_extra.id,
+            'idAirport': airport_extra.idAirport,
+            'idExtra': airport_extra.idExtra,
+            'price': float(airport_extra.price) if airport_extra.price else None
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/airports/<int:airport_id>/extras/<int:extra_id>', methods=['OPTIONS'])
+def handle_airport_extra_price_preflight(airport_id, extra_id):
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per rimuovere un extra da un aeroporto
+@app.route('/airports/<int:airport_id>/extras/<int:extra_id>', methods=['DELETE'])
+def remove_airport_extra(airport_id, extra_id):
+    try:
+        # Verifica se l'associazione esiste
+        airport_extra = AirportExtra.query.filter_by(
+            idAirport=airport_id,
+            idExtra=extra_id
+        ).first()
+        
+        if not airport_extra:
+            return jsonify({'error': 'Questo extra non è associato all\'aeroporto specificato'}), 404
+            
+        # Rimuovi l'associazione
+        db.session.delete(airport_extra)
+        db.session.commit()
+        
+        return jsonify({'message': 'Extra rimosso con successo dall\'aeroporto'}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
 if __name__ == '__main__':
     with app.app_context():
         init_db(app)
         if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
             try:
-                populate_db(app)
+                if not is_db_populated():
+                    populate_db(app)
             except Exception as e:
                 print(f"Errore durante la popolazione del database: {e}")
                 

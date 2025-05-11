@@ -71,11 +71,46 @@ export class AirlineService {
     return this.http.get<any>(`${this.apiUrl}/airline/routes/${routeId}/previous-flight-code`);
   }
 
-  // Nuovi metodi per la gestione di aeroplani, voli e rotte
+  // Metodi per gestire le città
   getCities(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/cities`);
   }
+  
+  addCity(cityData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/cities`, cityData);
+  }
+  
+  // Metodi per gestire gli aeroporti
+  getAirports(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/airports`);
+  }
+  
+  getAirportsByCity(cityId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/cities/${cityId}/airports`);
+  }
+  
+  addAirport(airportData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airports`, airportData);
+  }
+  
+  // Metodi per gestire gli extra degli aeroporti
+  getAirportExtrasByAirport(airportId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/airports/${airportId}/extras`);
+  }
+  
+  addAirportExtra(airportId: number, extraData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airports/${airportId}/extras`, extraData);
+  }
+  
+  updateAirportExtraPrice(airportId: number, extraId: number, priceData: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/airports/${airportId}/extras/${extraId}`, priceData);
+  }
+  
+  removeAirportExtra(airportId: number, extraId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/airports/${airportId}/extras/${extraId}`);
+  }
 
+  // Nuovi metodi per la gestione di aeroplani, voli e rotte
   addAirplane(airplaneData: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/airline/airplanes`, airplaneData);
   }

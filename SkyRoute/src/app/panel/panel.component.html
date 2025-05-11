@@ -25,6 +25,20 @@
         >
           Extra Aeroportuali
         </button>
+        <button
+          (click)="setActiveTab('cities')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'cities' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Città
+        </button>
+        <button
+          (click)="setActiveTab('airports')"
+          class="py-4 px-1 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'airports' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Aeroporti
+        </button>
       </nav>
     </div>
 
@@ -119,6 +133,444 @@
         <!-- Messaggio quando vuoto -->
         <p *ngIf="!loadingExtras && filteredAirportExtras.length === 0" class="text-center text-gray-500 py-4">
           {{ searchTerm ? 'Nessun risultato trovato per la ricerca.' : 'Nessun extra aeroportuale disponibile.' }}
+        </p>
+      </div>
+      
+      <!-- TAB CITTÀ -->
+      <div *ngIf="activeTab === 'cities'">
+        <!-- Form aggiunta città -->
+        <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Aggiungi Nuova Città</h3>
+          <div class="flex items-end space-x-3">
+            <div class="flex-grow">
+              <label for="cityName" class="block text-sm font-medium text-gray-700 mb-1">Nome Città</label>
+              <input 
+                type="text" 
+                id="cityName"
+                [(ngModel)]="newCity.name"
+                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Es. Milano"
+              >
+            </div>
+            <button 
+              (click)="addCity()" 
+              class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+              [disabled]="loadingCities"
+            >
+              <span *ngIf="!loadingCities">Aggiungi</span>
+              <span *ngIf="loadingCities" class="flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Aggiunta...
+              </span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Caricamento -->
+        <div *ngIf="loadingCities" class="flex justify-center py-6">
+          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+        
+        <!-- Lista città -->
+        <div *ngIf="!loadingCities" class="overflow-x-auto">
+          <h2 class="text-xl font-semibold text-gray-800 mb-4">Città</h2>
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-blue-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Nome</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let city of filteredCities" class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ city.id }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ city.name }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Messaggio quando vuoto -->
+        <p *ngIf="!loadingCities && filteredCities.length === 0" class="text-center text-gray-500 py-4">
+          {{ searchTerm ? 'Nessun risultato trovato per la ricerca.' : 'Nessuna città disponibile.' }}
+        </p>
+      </div>
+      
+      <!-- TAB AEROPORTI -->
+      <div *ngIf="activeTab === 'airports'">
+        <!-- Form aggiunta aeroporto -->
+        <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">Aggiungi Nuovo Aeroporto</h3>
+          <div class="flex flex-col space-y-3">
+            <div>
+              <label for="airportName" class="block text-sm font-medium text-gray-700 mb-1">Nome Aeroporto</label>
+              <input 
+                type="text" 
+                id="airportName"
+                [(ngModel)]="newAirport.name"
+                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Es. Malpensa"
+              >
+            </div>
+            <div>
+              <label for="airportCity" class="block text-sm font-medium text-gray-700 mb-1">Città</label>
+              <select 
+                id="airportCity"
+                [(ngModel)]="newAirport.idCity"
+                class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option [value]="0">Seleziona una città</option>
+                <option *ngFor="let city of cities" [value]="city.id">{{ city.name }}</option>
+              </select>
+            </div>
+            <div>
+              <button 
+                (click)="addAirport()" 
+                class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                [disabled]="loadingAirports"
+              >
+                <span *ngIf="!loadingAirports">Aggiungi Aeroporto</span>
+                <span *ngIf="loadingAirports" class="flex items-center justify-center">
+                  <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Aggiunta...
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Caricamento -->
+        <div *ngIf="loadingAirports && !selectedAirport" class="flex justify-center py-6">
+          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+        
+        <!-- Lista aeroporti -->
+        <div *ngIf="!loadingAirports && !selectedAirport" class="overflow-x-auto">
+          <h2 class="text-xl font-semibold text-gray-800 mb-4">Aeroporti</h2>
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-blue-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Nome</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Città</th>
+                <th class="px-6 py-3 text-center text-xs font-medium text-blue-700 uppercase tracking-wider">Azioni</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let airport of filteredAirports" class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airport.id }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airport.name }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ airport.cityName }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                  <button 
+                    (click)="loadAirportSpecificExtras(airport)" 
+                    class="px-4 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                  >
+                    Gestisci Extra
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Vista extra specifici di un aeroporto -->
+        <div *ngIf="selectedAirport" class="space-y-4">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-semibold text-gray-800">Extra per {{ selectedAirport.name }}</h2>
+            <button 
+              (click)="selectedAirport = null" 
+              class="px-4 py-1 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition flex items-center"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M9.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L7.414 9H15a1 1 0 110 2H7.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+              </svg>
+              Torna agli Aeroporti
+            </button>
+          </div>
+          
+          <!-- Azioni per gli extra -->
+          <div class="flex flex-wrap gap-3 mb-4">
+            <button 
+              (click)="toggleAddExtraToAirportForm()"
+              class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition flex items-center"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+              </svg>
+              Crea Nuovo Extra
+            </button>
+            
+            <div class="relative">
+              <button 
+                (click)="toggleAssociateExtraForm()"
+                class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition flex items-center"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M17 5a1 1 0 00-1-1h-4a1 1 0 000 2h1.586l-2.293 2.293a1 1 0 101.414 1.414L15 7.414V9a1 1 0 102 0V5zM3 15a1 1 0 001 1h4a1 1 0 000-2H6.414l2.293-2.293a1 1 0 10-1.414-1.414L5 12.586V11a1 1 0 00-2 0v4z" clip-rule="evenodd" />
+                </svg>
+                Associa Extra Esistente
+              </button>
+            </div>
+          </div>
+          
+          <!-- Sezione per associare extra esistenti -->
+          <div *ngIf="showAssociateExtraForm" class="mb-6 p-4 bg-green-50 rounded-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">Associa Extra Esistente</h3>
+            <div class="mb-4">
+              <p class="text-sm text-gray-600 mb-2">Seleziona un extra dalla lista e aggiungi il prezzo per associarlo a questo aeroporto.</p>
+              
+              <div *ngIf="loadingAllExtras" class="flex justify-center py-4">
+                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600"></div>
+              </div>
+              
+              <div *ngIf="!loadingAllExtras && allAvailableExtras.length === 0" class="text-center py-4 text-gray-500">
+                Nessun extra disponibile da associare a questo aeroporto.
+              </div>
+              
+              <div *ngIf="!loadingAllExtras && allAvailableExtras.length > 0" class="grid gap-2 max-h-64 overflow-y-auto p-1">
+                <div *ngFor="let extra of allAvailableExtras" 
+                     class="border rounded-md p-3 bg-white hover:bg-gray-50 cursor-pointer transition"
+                     (click)="selectExtraToAssociate(extra)">
+                  <div class="font-medium text-gray-800">{{ extra.name }}</div>
+                  <div class="text-sm text-gray-600">{{ extra.description || 'Nessuna descrizione' }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Form per inserire il prezzo se un extra è selezionato -->
+            <div *ngIf="selectedExtraToAssociate" class="border-t pt-4 mt-4">
+              <h4 class="font-medium text-gray-800 mb-2">Selezionato: {{ selectedExtraToAssociate.name }}</h4>
+              <div class="flex items-end space-x-3">
+                <div class="flex-grow">
+                  <label for="associateExtraPrice" class="block text-sm font-medium text-gray-700 mb-1">Prezzo</label>
+                  <input 
+                    type="number" 
+                    id="associateExtraPrice"
+                    [(ngModel)]="extraAssociationPrice"
+                    step="0.01"
+                    min="0"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    placeholder="0.00"
+                  >
+                </div>
+                <button 
+                  (click)="confirmAssociateExtra()" 
+                  class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition"
+                  [disabled]="loadingAirportExtras || !extraAssociationPrice"
+                >
+                  <span *ngIf="!loadingAirportExtras">Associa</span>
+                  <span *ngIf="loadingAirportExtras" class="flex items-center">
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Associazione...
+                  </span>
+                </button>
+              </div>
+            </div>
+            
+            <div class="flex justify-end mt-4">
+              <button 
+                type="button" 
+                (click)="toggleAssociateExtraForm()" 
+                class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition"
+              >
+                Annulla
+              </button>
+            </div>
+          </div>
+          
+          <!-- Form per l'aggiunta di un nuovo extra -->
+          <div *ngIf="showAddExtraToAirportForm" class="mb-6 p-4 bg-blue-50 rounded-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">Aggiungi Nuovo Extra</h3>
+            <form [formGroup]="extraForm" (ngSubmit)="addExtraToAirport()">
+              <div class="grid grid-cols-1 gap-4 mb-4">
+                <div>
+                  <label for="extraName" class="block text-sm font-medium text-gray-700 mb-1">Nome Extra</label>
+                  <input 
+                    type="text" 
+                    id="extraName"
+                    formControlName="name"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Es. Fast Track"
+                  >
+                </div>
+                
+                <div>
+                  <label for="extraDescription" class="block text-sm font-medium text-gray-700 mb-1">Descrizione</label>
+                  <textarea 
+                    id="extraDescription"
+                    formControlName="description"
+                    rows="3"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Breve descrizione dell'extra..."
+                  ></textarea>
+                </div>
+                
+                <div>
+                  <label for="extraPrice" class="block text-sm font-medium text-gray-700 mb-1">Prezzo</label>
+                  <input 
+                    type="number" 
+                    id="extraPrice"
+                    formControlName="price"
+                    step="0.01"
+                    min="0"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="0.00"
+                  >
+                </div>
+              </div>
+              
+              <div class="flex space-x-3">
+                <button 
+                  type="submit" 
+                  class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition flex-grow"
+                  [disabled]="!extraForm.valid || loadingAirportExtras"
+                >
+                  <span *ngIf="!loadingAirportExtras">Salva</span>
+                  <span *ngIf="loadingAirportExtras" class="flex items-center justify-center">
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Salvataggio...
+                  </span>
+                </button>
+                <button 
+                  type="button" 
+                  (click)="toggleAddExtraToAirportForm()" 
+                  class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition"
+                >
+                  Annulla
+                </button>
+              </div>
+            </form>
+          </div>
+          
+          <!-- Form per la modifica di un extra -->
+          <div *ngIf="showEditExtraForm" class="mb-6 p-4 bg-blue-50 rounded-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">Modifica Extra</h3>
+            <form [formGroup]="extraForm" (ngSubmit)="updateAirportExtraPrice()">
+              <div class="grid grid-cols-1 gap-4 mb-4">
+                <div>
+                  <label for="editExtraName" class="block text-sm font-medium text-gray-700 mb-1">Nome Extra</label>
+                  <input 
+                    type="text" 
+                    id="editExtraName"
+                    formControlName="name"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
+                    readonly
+                  >
+                </div>
+                
+                <div>
+                  <label for="editExtraDescription" class="block text-sm font-medium text-gray-700 mb-1">Descrizione</label>
+                  <textarea 
+                    id="editExtraDescription"
+                    formControlName="description"
+                    rows="3"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
+                    readonly
+                  ></textarea>
+                </div>
+                
+                <div>
+                  <label for="editExtraPrice" class="block text-sm font-medium text-gray-700 mb-1">Prezzo</label>
+                  <input 
+                    type="number" 
+                    id="editExtraPrice"
+                    formControlName="price"
+                    step="0.01"
+                    min="0"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="0.00"
+                  >
+                </div>
+              </div>
+              
+              <div class="flex space-x-3">
+                <button 
+                  type="submit" 
+                  class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition flex-grow"
+                  [disabled]="!extraForm.valid || loadingAirportExtras"
+                >
+                  <span *ngIf="!loadingAirportExtras">Aggiorna</span>
+                  <span *ngIf="loadingAirportExtras" class="flex items-center justify-center">
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Aggiornamento...
+                  </span>
+                </button>
+                <button 
+                  type="button" 
+                  (click)="toggleEditExtraForm()" 
+                  class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition"
+                >
+                  Annulla
+                </button>
+              </div>
+            </form>
+          </div>
+          
+          <!-- Caricamento extra specifici -->
+          <div *ngIf="loadingAirportExtras" class="flex justify-center py-6">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          </div>
+          
+          <!-- Lista extra specifici -->
+          <table *ngIf="!loadingAirportExtras" class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-blue-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Nome</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Descrizione</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Tipo</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">Prezzo</th>
+                <th class="px-6 py-3 text-center text-xs font-medium text-blue-700 uppercase tracking-wider">Azioni</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr *ngFor="let extra of filteredAirportSpecificExtras" class="odd:bg-white even:bg-gray-50 hover:bg-gray-100 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ extra.name }}</td>
+                <td class="px-6 py-4 text-sm text-gray-800">{{ extra.description || 'Nessuna descrizione' }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ extra.type }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ extra.price | currency:'EUR' }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium space-x-2">
+                  <button 
+                    (click)="toggleEditExtraForm(extra)" 
+                    class="px-3 py-1 bg-yellow-500 text-white rounded-md hover:bg-yellow-600 transition"
+                  >
+                    Modifica
+                  </button>
+                  <button 
+                    (click)="removeExtraFromAirport(extra.id)" 
+                    class="px-3 py-1 bg-red-500 text-white rounded-md hover:bg-red-600 transition"
+                  >
+                    Rimuovi
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          
+          <!-- Messaggio quando vuoto -->
+          <p *ngIf="!loadingAirportExtras && filteredAirportSpecificExtras.length === 0" class="text-center text-gray-500 py-4">
+            {{ searchTerm ? 'Nessun risultato trovato per la ricerca.' : 'Nessun extra disponibile per questo aeroporto.' }}
+          </p>
+        </div>
+        
+        <!-- Messaggio quando vuoto -->
+        <p *ngIf="!loadingAirports && filteredAirports.length === 0 && !selectedAirport" class="text-center text-gray-500 py-4">
+          {{ searchTerm ? 'Nessun risultato trovato per la ricerca.' : 'Nessun aeroporto disponibile.' }}
         </p>
       </div>
     </div>

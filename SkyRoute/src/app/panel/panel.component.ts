@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AirlineService } from '../services/airline.service';
 
 interface Airline {
@@ -21,23 +21,75 @@ interface Extra {
   price?: number;
 }
 
+interface City {
+  id: number;
+  name: string;
+}
+
+interface Airport {
+  id: number;
+  name: string;
+  idCity: number;
+  cityName: string;
+}
+
+interface NewExtra {
+  name: string;
+  description: string;
+  price: number;
+  type: string;
+}
+
 @Component({
   selector: 'app-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule],
   templateUrl: './panel.component.html',
   styleUrl: './panel.component.css'
 })
 export class PanelComponent implements OnInit {
   pendingAirlines: Airline[] = [];
   airportExtras: Extra[] = [];
+  cities: City[] = [];
+  airports: Airport[] = [];
+  selectedAirport: Airport | null = null;
+  airportSpecificExtras: Extra[] = [];
+  
   loading = true;
   loadingExtras = false;
+  loadingCities = false;
+  loadingAirports = false;
+  loadingAirportExtras = false;
+  
   errorMessage = '';
   searchTerm = '';
   activeTab = 'airlines';
-
-  constructor(private airlineService: AirlineService) {}
+  
+  // Form data
+  newCity = { name: '' };
+  newAirport = { name: '', idCity: 0 };
+  
+  // Form per gli extra
+  extraForm: FormGroup;
+  showAddExtraToAirportForm = false;
+  allAvailableExtras: Extra[] = [];
+  editingExtraId: number | null = null;
+  showEditExtraForm = false;
+  
+  // Per la nuova funzionalità di associazione extra
+  showAssociateExtraForm = false;
+  loadingAllExtras = false;
+  selectedExtraToAssociate: Extra | null = null;
+  extraAssociationPrice: number | null = null;
+  
+  constructor(private airlineService: AirlineService, private fb: FormBuilder) {
+    this.extraForm = this.fb.group({
+      name: ['', Validators.required],
+      description: [''],
+      price: ['', [Validators.required, Validators.min(0)]],
+      type: ['airport']
+    });
+  }
 
   ngOnInit(): void {
     this.loadPendingAirlines();
@@ -49,6 +101,10 @@ export class PanelComponent implements OnInit {
       this.loadPendingAirlines();
     } else if (tab === 'airportExtras') {
       this.loadAirportExtras();
+    } else if (tab === 'cities') {
+      this.loadCities();
+    } else if (tab === 'airports') {
+      this.loadAirports();
     }
   }
 
@@ -80,6 +136,244 @@ export class PanelComponent implements OnInit {
         this.loadingExtras = false;
       }
     });
+  }
+  
+  loadCities(): void {
+    this.loadingCities = true;
+    this.airlineService.getCities().subscribe({
+      next: (cities: City[]) => {
+        this.cities = cities;
+        this.loadingCities = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nel caricamento delle città:', error);
+        this.errorMessage = 'Errore nel caricamento delle città. Riprova più tardi.';
+        this.loadingCities = false;
+      }
+    });
+  }
+  
+  loadAirports(): void {
+    this.loadingAirports = true;
+    this.airlineService.getAirports().subscribe({
+      next: (airports: Airport[]) => {
+        this.airports = airports;
+        this.loadingAirports = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nel caricamento degli aeroporti:', error);
+        this.errorMessage = 'Errore nel caricamento degli aeroporti. Riprova più tardi.';
+        this.loadingAirports = false;
+      }
+    });
+  }
+  
+  loadAirportSpecificExtras(airport: Airport): void {
+    this.selectedAirport = airport;
+    this.loadingAirportExtras = true;
+    
+    // Resetta il form e lo stato di modifica
+    this.extraForm.reset();
+    this.extraForm.patchValue({ type: 'airport' });
+    this.showEditExtraForm = false;
+    this.editingExtraId = null;
+    this.showAddExtraToAirportForm = false;
+    
+    // Carica gli extra dell'aeroporto
+    this.airlineService.getAirportExtrasByAirport(airport.id).subscribe({
+      next: (extras: Extra[]) => {
+        this.airportSpecificExtras = extras;
+        
+        // Carica tutti gli extra disponibili per poterne associare di nuovi
+        this.loadAllExtras();
+        
+        this.loadingAirportExtras = false;
+      },
+      error: (error: any) => {
+        console.error(`Errore nel caricamento degli extra per l'aeroporto ${airport.name}:`, error);
+        this.errorMessage = `Errore nel caricamento degli extra per l'aeroporto ${airport.name}. Riprova più tardi.`;
+        this.loadingAirportExtras = false;
+      }
+    });
+  }
+  
+  loadAllExtras(): void {
+    // Carica tutti gli extra esistenti che potrebbero essere associati all'aeroporto
+    this.loadingAllExtras = true;
+    this.airlineService.getAirportExtras().subscribe({
+      next: (extras: Extra[]) => {
+        // Filtra solo gli extra di tipo airport
+        let airportExtras = extras.filter(extra => extra.type === 'airport');
+        
+        // Rimuove eventuali duplicati basandosi sull'ID
+        const uniqueExtraIds = new Set<number>();
+        airportExtras = airportExtras.filter(extra => {
+          if (uniqueExtraIds.has(extra.id)) {
+            return false; // Extra già presente, lo escludiamo
+          }
+          uniqueExtraIds.add(extra.id);
+          return true; // Extra unico, lo manteniamo
+        });
+        
+        // Rimuovi gli extra già associati all'aeroporto
+        if (this.airportSpecificExtras.length > 0) {
+          const existingExtraIds = this.airportSpecificExtras.map(extra => extra.id);
+          this.allAvailableExtras = airportExtras.filter(extra => 
+            !existingExtraIds.includes(extra.id)
+          );
+        } else {
+          this.allAvailableExtras = airportExtras;
+        }
+        
+        this.loadingAllExtras = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nel caricamento di tutti gli extra:', error);
+        this.loadingAllExtras = false;
+      }
+    });
+  }
+  
+  // Toggle form di aggiunta extra a un aeroporto
+  toggleAddExtraToAirportForm(): void {
+    this.showAddExtraToAirportForm = !this.showAddExtraToAirportForm;
+    if (this.showAddExtraToAirportForm) {
+      this.extraForm.reset();
+      this.extraForm.patchValue({ type: 'airport' });
+      this.showEditExtraForm = false;
+      this.editingExtraId = null;
+    }
+  }
+  
+  // Toggle form di modifica extra
+  toggleEditExtraForm(extra?: Extra | null): void {
+    this.showEditExtraForm = !this.showEditExtraForm;
+    
+    if (this.showEditExtraForm && extra) {
+      this.extraForm.patchValue({
+        name: extra.name,
+        description: extra.description || '',
+        price: extra.price,
+        type: 'airport'
+      });
+      this.editingExtraId = extra.id;
+      this.showAddExtraToAirportForm = false;
+    } else {
+      this.editingExtraId = null;
+    }
+  }
+  
+  // Aggiunta di un nuovo extra all'aeroporto
+  addExtraToAirport(): void {
+    if (this.extraForm.valid && this.selectedAirport) {
+      const extraData = this.extraForm.value;
+      
+      this.loadingAirportExtras = true;
+      this.airlineService.addAirportExtra(this.selectedAirport.id, extraData).subscribe({
+        next: (response) => {
+          console.log('Extra aggiunto con successo all\'aeroporto:', response);
+          this.loadAirportSpecificExtras(this.selectedAirport!);
+          this.showAddExtraToAirportForm = false;
+        },
+        error: (error) => {
+          console.error('Errore nell\'aggiunta dell\'extra all\'aeroporto:', error);
+          this.errorMessage = `Errore: ${error.error?.error || 'Impossibile aggiungere l\'extra'}`;
+          this.loadingAirportExtras = false;
+        }
+      });
+    }
+  }
+  
+  // Aggiornamento del prezzo di un extra dell'aeroporto
+  updateAirportExtraPrice(): void {
+    if (this.extraForm.valid && this.editingExtraId !== null && this.selectedAirport) {
+      const priceData = {
+        price: this.extraForm.value.price
+      };
+      
+      this.loadingAirportExtras = true;
+      this.airlineService.updateAirportExtraPrice(
+        this.selectedAirport.id, 
+        this.editingExtraId, 
+        priceData
+      ).subscribe({
+        next: (response) => {
+          console.log('Prezzo dell\'extra aggiornato con successo:', response);
+          this.loadAirportSpecificExtras(this.selectedAirport!);
+          this.showEditExtraForm = false;
+        },
+        error: (error) => {
+          console.error('Errore nell\'aggiornamento del prezzo dell\'extra:', error);
+          this.errorMessage = `Errore: ${error.error?.error || 'Impossibile aggiornare il prezzo dell\'extra'}`;
+          this.loadingAirportExtras = false;
+        }
+      });
+    }
+  }
+  
+  // Toggle del form per associare un extra esistente
+  toggleAssociateExtraForm(): void {
+    this.showAssociateExtraForm = !this.showAssociateExtraForm;
+    
+    if (this.showAssociateExtraForm) {
+      this.loadAllExtras();
+      this.selectedExtraToAssociate = null;
+      this.extraAssociationPrice = null;
+      this.showAddExtraToAirportForm = false;
+      this.showEditExtraForm = false;
+    }
+  }
+  
+  // Seleziona un extra da associare
+  selectExtraToAssociate(extra: Extra): void {
+    this.selectedExtraToAssociate = extra;
+    this.extraAssociationPrice = 0;
+  }
+  
+  // Conferma l'associazione dell'extra selezionato
+  confirmAssociateExtra(): void {
+    if (!this.selectedAirport || !this.selectedExtraToAssociate || this.extraAssociationPrice === null) {
+      return;
+    }
+    
+    const extraData = {
+      idExtra: this.selectedExtraToAssociate.id,
+      price: this.extraAssociationPrice
+    };
+    
+    this.loadingAirportExtras = true;
+    this.airlineService.addAirportExtra(this.selectedAirport.id, extraData).subscribe({
+      next: (response) => {
+        console.log('Extra associato con successo all\'aeroporto:', response);
+        this.loadAirportSpecificExtras(this.selectedAirport!);
+        this.showAssociateExtraForm = false;
+      },
+      error: (error) => {
+        console.error('Errore nell\'associazione dell\'extra all\'aeroporto:', error);
+        this.errorMessage = `Errore: ${error.error?.error || 'Impossibile associare l\'extra'}`;
+        this.loadingAirportExtras = false;
+      }
+    });
+  }
+  
+  // Rimozione di un extra dall'aeroporto
+  removeExtraFromAirport(extraId: number): void {
+    if (!this.selectedAirport) return;
+    
+    if (confirm('Sei sicuro di voler rimuovere questo extra dall\'aeroporto?')) {
+      this.loadingAirportExtras = true;
+      this.airlineService.removeAirportExtra(this.selectedAirport.id, extraId).subscribe({
+        next: (response) => {
+          console.log('Extra rimosso con successo dall\'aeroporto:', response);
+          this.loadAirportSpecificExtras(this.selectedAirport!);
+        },
+        error: (error) => {
+          console.error('Errore nella rimozione dell\'extra dall\'aeroporto:', error);
+          this.errorMessage = `Errore: ${error.error?.error || 'Impossibile rimuovere l\'extra'}`;
+          this.loadingAirportExtras = false;
+        }
+      });
+    }
   }
 
   approveAirline(airline: Airline): void {
@@ -123,5 +417,73 @@ export class PanelComponent implements OnInit {
       extra.description?.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
       extra.type.toLowerCase().includes(this.searchTerm.toLowerCase())
     );
+  }
+  
+  get filteredCities(): City[] {
+    return this.cities.filter(city => 
+      city.name.toLowerCase().includes(this.searchTerm.toLowerCase())
+    );
+  }
+  
+  get filteredAirports(): Airport[] {
+    return this.airports.filter(airport => 
+      airport.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      airport.cityName.toLowerCase().includes(this.searchTerm.toLowerCase())
+    );
+  }
+  
+  get filteredAirportSpecificExtras(): Extra[] {
+    return this.airportSpecificExtras.filter(extra => 
+      extra.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      extra.description?.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      extra.type.toLowerCase().includes(this.searchTerm.toLowerCase())
+    );
+  }
+
+  addCity(): void {
+    if (!this.newCity.name.trim()) {
+      this.errorMessage = 'Il nome della città non può essere vuoto';
+      return;
+    }
+    
+    this.loadingCities = true;
+    this.airlineService.addCity(this.newCity).subscribe({
+      next: (city: City) => {
+        this.cities.push(city);
+        this.newCity = { name: '' };
+        this.loadingCities = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nell\'aggiunta della città:', error);
+        this.errorMessage = 'Errore nell\'aggiunta della città. Riprova più tardi.';
+        this.loadingCities = false;
+      }
+    });
+  }
+  
+  addAirport(): void {
+    if (!this.newAirport.name.trim()) {
+      this.errorMessage = 'Il nome dell\'aeroporto non può essere vuoto';
+      return;
+    }
+    
+    if (!this.newAirport.idCity) {
+      this.errorMessage = 'Seleziona una città per l\'aeroporto';
+      return;
+    }
+    
+    this.loadingAirports = true;
+    this.airlineService.addAirport(this.newAirport).subscribe({
+      next: (airport: Airport) => {
+        this.airports.push(airport);
+        this.newAirport = { name: '', idCity: 0 };
+        this.loadingAirports = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nell\'aggiunta dell\'aeroporto:', error);
+        this.errorMessage = 'Errore nell\'aggiunta dell\'aeroporto. Riprova più tardi.';
+        this.loadingAirports = false;
+      }
+    });
   }
 }
