@@ -1,15 +1,15 @@
 <body class="bg-gray-200 text-gray-800">
-
-  <!-- NAVBAR -->
-  <nav class="bg-gray-900 text-white">
-    <div class="container mx-auto px-4 flex items-center justify-between py-4">
-      <a routerLink="/" class="text-3xl font-bold hover:text-blue-300 transition">SkyRoute</a>
-      <div class="hidden md:flex items-center space-x-6">
-        <a routerLink="/home" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Home</a>
-        <a routerLink="/user-page" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Profile</a>
-      </div>
+<!-- NAVBAR -->
+<nav class="sticky top-0 z-50 bg-gray-900 text-white">
+  <div class="container mx-auto px-4 flex items-center justify-between py-4">
+    <a routerLink="/" class="text-3xl font-bold hover:text-blue-300 transition">SkyRoute</a>
+    <div class="hidden md:flex items-center space-x-6">
+      <a routerLink="/home" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Home</a>
+      <a routerLink="/user-page" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Profile</a>
     </div>
-  </nav>
+  </div>
+</nav>
+
 
   <!-- STEP ICON BAR -->
   <div class="flex items-center justify-center py-4">
@@ -24,9 +24,10 @@
     <img src="/assets/icons/bagagli_blu_transparent.png" alt="Bagagli" class="w-15 h-15 object-contain" />
   </div>
 
-  <!-- VOLO CARD -->
-  <div class="flex justify-center items-start mt-1 px-6">
-    <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-5xl flex items-center justify-between">
+<!-- VOLO CARD -->
+<div class="sticky top-16 z-40 px-6">
+  <div class="flex justify-center items-start">
+    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
       <div class="text-2xl font-semibold text-gray-800">Ryanair Airlines</div>
       <div class="text-center">
         <p class="text-xl font-bold flex items-center justify-center">Roma ✈ Parigi</p>
@@ -43,6 +44,7 @@
       </div>
     </div>
   </div>
+</div>
 
   <!-- BAGAGLIO IN CABINA E IMBARCO PRIORITARIO -->
   <div class="flex justify-center px-6 mt-6">
@@ -58,121 +60,183 @@
           </p>
         </div>
         <!-- Colonna selezioni -->
-        <div class="flex-1 pl-6">
-          <div class="border border-gray-200 rounded-lg divide-y divide-gray-200">
-            <!-- Opzione 1 -->
-            <button
-              class="flex items-center justify-between p-4 w-full hover:bg-gray-50"
-              [ngClass]="{'bg-blue-50 border-l-4 border-blue-600': selectedCabin === 'priority'}"
-              (click)="selectCabin('priority')"
-            >
-              <div class="flex-1 text-left">
-                <p class="text-lg font-medium">
-                  Aggiungi bagaglio di 10 Kg, borsa piccola e imbarco prioritario
-                </p>
-                <p class="text-gray-500 text-sm">19,00 € per passeggero per tratta.</p>
+        <div class="flex-1 pl-6 space-y-2">
+          <!-- Opzione 1 -->
+          <div
+            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
+            [ngClass]="{
+              'border-blue-800 bg-blue-50': selectedOptions.has('inside'),
+              'border-gray-200': !selectedOptions.has('inside')
+            }"
+            (click)="selectOption('inside')"
+          >
+            <div class="flex items-center space-x-4">
+              <div>
+                <div class="font-semibold text-lg">Aggiungi bagaglio di 10 Kg, borsa piccola e imbarco prioritario</div>
+                <div class="text-gray-500">19,00 € per passeggero per tratta.</div>
               </div>
-              <div class="flex items-center justify-center border rounded-full p-2">
-                <!-- icona + -->
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-            </button>
-            <!-- Opzione 2 -->
-            <button
-              class="flex items-center justify-between p-4 w-full hover:bg-gray-50"
-              [ngClass]="{'bg-blue-50 border-l-4 border-blue-600': selectedCabin === 'smallBag'}"
-              (click)="selectCabin('smallBag')"
-            >
-              <div class="flex-1 text-left">
-                <p class="text-lg font-medium">Aggiungi solo una borsa piccola</p>
-                <p class="text-gray-500 text-sm">Gratuita, sotto il sedile anteriore.</p>
-              </div>
-              <div class="flex items-center justify-center border rounded-full p-2">
-                <!-- icona + -->
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-            </button>
+            </div>
+            <div class="pl-3">
+              <button
+                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+                [ngClass]="{
+                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('inside'),
+                  'border-blue-800 text-blue-800': !selectedOptions.has('inside')
+                }"
+              >
+                <span *ngIf="selectedOptions.has('inside')" class="text-2xl font-bold">✓</span>
+                <span *ngIf="!selectedOptions.has('inside')" class="text-2xl font-bold">+</span>
+              </button>
+            </div>
           </div>
+
+          <!-- Opzione 2 -->
+          <div
+            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
+            [ngClass]="{
+              'border-blue-800 bg-blue-50': selectedOptions.has('small'),
+              'border-gray-200': !selectedOptions.has('small')
+            }"
+            (click)="selectOption('small')"
+          >
+            <div class="flex items-center space-x-4">
+              <div>
+                <div class="font-semibold text-lg text-gray-700">Aggiungi solo una borsa piccola</div>
+                <div class="text-gray-500">Gratuita, sotto il sedile anteriore.</div>
+              </div>
+            </div>
+            <div class="pl-3">
+              <button
+                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+                [ngClass]="{
+                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('small'),
+                  'border-blue-800 text-blue-800': !selectedOptions.has('small')
+                }"
+              >
+                <span *ngIf="selectedOptions.has('small')" class="text-2xl font-bold">✓</span>
+                <span *ngIf="!selectedOptions.has('small')" class="text-2xl font-bold">+</span>
+              </button>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
   </div>
 
   <!-- BAGAGLIO IMBARCATO -->
-  <div class="flex justify-center px-6 mt-6 mb-8">
+  <div class="flex justify-center px-6 mt-6">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl p-8">
       <div class="flex">
         <!-- Colonna testo -->
         <div class="flex-1 pr-6">
-          <h2 class="flex items-center space-x-2 text-2xl font-bold text-gray-800">
-            <span>BAGAGLIO IMBARCATO</span>
+          <h2 class="text-2xl font-bold text-gray-800 mb-2">
+            BAGAGLIO IMBARCATO
           </h2>
-          <p class="mt-2 text-gray-600">
-            Imbarca il tuo bagaglio di 10, 20 o 25 kg per passeggero a partire da 22,50 €. Ricorda che, in totale, ogni passeggero può portare un massimo di 50 kg.
+          <p class="text-gray-600">
+            Imbarca il tuo bagaglio di 10, 20 o 25 kg per passeggero a partire da 16,00€. Ricorda che, in totale, ogni passeggero può portare un massimo di 50 kg.
           </p>
         </div>
         <!-- Colonna selezioni -->
-        <div class="flex-1 pl-6">
-          <div class="border border-gray-200 rounded-lg divide-y divide-gray-200">
-            <button class="flex items-center justify-between p-4 hover:bg-gray-50 w-full">
-              <div class="flex-1 text-left">
-                <p class="text-lg font-medium">Aggiungi bagaglio da imbarcare di 10 kg</p>
-                <p class="text-gray-500">22,50 € per passeggero e tratta.</p>
+        <div class="flex-1 pl-6 space-y-4">
+
+          <!-- 10kg -->
+          <div
+            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
+            [ngClass]="{
+              'border-blue-800 bg-blue-50': selectedOptions.has('10kg'),
+              'border-gray-200': !selectedOptions.has('10kg')
+            }"
+            (click)="selectOption('10kg')"
+          >
+            <div class="flex items-center space-x-4">
+              <div>
+                <div class="font-semibold text-lg">Aggiungi bagaglio da imbarcare di 10 kg</div>
+                <div class="text-gray-500">22,50 € per passeggero e tratta.</div>
               </div>
-              <div class="flex items-center justify-center border rounded-full p-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-            </button>
-            <button class="flex items-center justify-between p-4 hover:bg-gray-50 w-full">
-              <div class="flex-1 text-left">
-                <p class="text-lg font-medium">Aggiungi bagaglio da imbarcare di 20 kg</p>
-                <p class="text-gray-500">34,00 € per passeggero e tratta.</p>
-              </div>
-              <div class="flex items-center justify-center border rounded-full p-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-            </button>
-            <button class="flex items-center justify-between p-4 hover:bg-gray-50 w-full">
-              <div class="flex-1 text-left">
-                <p class="text-lg font-medium">Aggiungi bagaglio da imbarcare di 25 kg</p>
-                <p class="text-gray-500">39,00 € per passeggero e tratta.</p>
-              </div>
-              <div class="flex items-center justify-center border rounded-full p-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-            </button>
+            </div>
+            <div class="pl-3">
+              <button
+                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+                [ngClass]="{
+                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('10kg'),
+                  'border-blue-800 text-blue-800': !selectedOptions.has('10kg')
+                }"
+              >
+                <span *ngIf="selectedOptions.has('10kg')" class="text-2xl font-bold">✓</span>
+                <span *ngIf="!selectedOptions.has('10kg')" class="text-2xl font-bold">+</span>
+              </button>
+            </div>
           </div>
+
+          <!-- 20kg -->
+          <div
+            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
+            [ngClass]="{
+              'border-blue-800 bg-blue-50': selectedOptions.has('20kg'),
+              'border-gray-200': !selectedOptions.has('20kg')
+            }"
+            (click)="selectOption('20kg')"
+          >
+            <div class="flex items-center space-x-4">
+              <div>
+                <div class="font-semibold text-lg text-gray-700">Aggiungi bagaglio da imbarcare di 20 kg</div>
+                <div class="text-gray-500">34,00 € per passeggero e tratta.</div>
+              </div>
+            </div>
+            <div class="pl-3">
+              <button
+                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+                [ngClass]="{
+                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('20kg'),
+                  'border-blue-800 text-blue-800': !selectedOptions.has('20kg')
+                }"
+              >
+                <span *ngIf="selectedOptions.has('20kg')" class="text-2xl font-bold">✓</span>
+                <span *ngIf="!selectedOptions.has('20kg')" class="text-2xl font-bold">+</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 25kg -->
+          <div
+            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
+            [ngClass]="{
+              'border-blue-800 bg-blue-50': selectedOptions.has('25kg'),
+              'border-gray-200': !selectedOptions.has('25kg')
+            }"
+            (click)="selectOption('25kg')"
+          >
+            <div class="flex items-center space-x-4">
+              <div>
+                <div class="font-semibold text-lg text-gray-700">Aggiungi bagaglio da imbarcare di 25 kg</div>
+                <div class="text-gray-500">39,00 € per passeggero e tratta.</div>
+              </div>
+            </div>
+            <div class="pl-3">
+              <button
+                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+                [ngClass]="{
+                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('25kg'),
+                  'border-blue-800 text-blue-800': !selectedOptions.has('25kg')
+                }"
+              >
+                <span *ngIf="selectedOptions.has('25kg')" class="text-2xl font-bold">✓</span>
+                <span *ngIf="!selectedOptions.has('25kg')" class="text-2xl font-bold">+</span>
+              </button>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
   </div>
 
-  <!-- BOTTONE “CONTINUA” SUBITO DOPO L’ULTIMA CARD -->
+  <!-- BOTTONE “CONTINUA” -->
   <div class="flex justify-center mt-4 px-6">
     <div class="w-full max-w-5xl flex justify-end">
       <button
         routerLink="/luggages"
-        [disabled]="!selectedCabin"
         class="font-semibold uppercase px-6 py-3 rounded-lg transition
                bg-blue-900 text-white hover:bg-blue-700
                disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"

@@ -13,11 +13,22 @@ import { RouterLink } from '@angular/router';
   styleUrls: ['./luggages.component.css'],
 })
 export class LuggagesComponent {
-  /** tiene traccia dell’opzione selezionata nella prima sezione */
-  selectedCabin: 'priority' | 'smallBag' | null = null;
+  selectedOptions = new Set<string>();
 
-  /** chiamato al click di una delle due opzioni */
-  selectCabin(option: 'priority' | 'smallBag') {
-    this.selectedCabin = option;
+  selectOption(optionId: string) {
+    // Se sto cliccando una delle due opzioni "inside"/"small",
+    // svuoto l'altra prima di toggle-lare la corrente
+    if (optionId === 'inside' || optionId === 'small') {
+      const other = optionId === 'inside' ? 'small' : 'inside';
+      this.selectedOptions.delete(other);
+    }
+
+    // Toggle della corrente
+    if (this.selectedOptions.has(optionId)) {
+      this.selectedOptions.delete(optionId);
+    } else {
+      this.selectedOptions.add(optionId);
+    }
   }
 }
+

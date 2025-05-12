@@ -9,6 +9,7 @@ import { AirlineDashboardComponent } from './airline-dashboard/airline-dashboard
 import { TicketComponent } from './ticket/ticket.component';
 import { SeatsComponent } from './seats/seats.component';
 import { LuggagesComponent } from './luggages/luggages.component';
+import { SeatsSelectionComponent } from './seats-selection/seats-selection.component';
 
 
 
@@ -23,7 +24,10 @@ export const routes: Routes = [
   { path: 'airline-dashboard', component: AirlineDashboardComponent},
   { path: 'ticket', component: TicketComponent},
   { path: 'seats', component: SeatsComponent},
-  { path: 'luggages', component: LuggagesComponent}
+  { path: 'luggages', component: LuggagesComponent},
+  { path: 'seats-selection', component: SeatsSelectionComponent}
+
+
 
 
 ];
