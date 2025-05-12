@@ -1,8 +1,9 @@
 // ticket.component.ts
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute } from '@angular/router';
+import { FlightService, Flight, FlightWithStopover } from '../services/flight.service';
 
 type CategoryKey = 'adult' | 'child' | 'infant';
 
@@ -17,7 +18,7 @@ interface Passenger {
 @Component({
   selector: 'app-ticket',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe],
   templateUrl: './ticket.component.html',
   styleUrls: ['./ticket.component.css']
 })
@@ -27,6 +28,9 @@ export class TicketComponent implements OnInit {
     child: 0,
     infant: 0
   };
+
+  // Riferimento a Math per il template
+  Math = Math;
 
   categories: Record<CategoryKey, {
     label: string;
@@ -41,8 +45,142 @@ export class TicketComponent implements OnInit {
   categoryKeys: CategoryKey[] = ['adult','child','infant'];
   passengers: Passenger[] = [];
 
+  // Dati del volo
+  flightData = {
+    airlineName: 'Ryanair Airlines',
+    departureCity: 'Roma',
+    arrivalCity: 'Parigi',
+    departureTime: '5 Maggio 2025',
+    arrivalTime: '10 Maggio 2025',
+    flightCode: '',
+    price: 135.68,
+    stopoverCity: ''
+  };
+  
+  loading = false;
+  error = '';
+
+  constructor(
+    private route: ActivatedRoute,
+    private flightService: FlightService
+  ) {}
+
   ngOnInit() {
     this.regeneratePassengers();
+    this.loadFlightData();
+  }
+  
+  private loadFlightData() {
+    this.loading = true;
+    this.error = '';
+    
+    this.route.queryParams.subscribe(params => {
+      // Volo diretto
+      if (params['flightId']) {
+        this.flightService.getFlightDetails(params['flightId']).subscribe({
+          next: (flight) => {
+            if (flight) {
+              this.updateFlightDataFromFlight(flight);
+            } else {
+              this.error = 'Dati del volo non trovati';
+            }
+            this.loading = false;
+          },
+          error: (err) => {
+            console.error('Errore nel caricamento del volo:', err);
+            this.error = 'Errore nel caricamento del volo';
+            this.loading = false;
+          }
+        });
+      } 
+      // Volo con scalo
+      else if (params['firstFlightId'] && params['secondFlightId']) {
+        this.flightService.getStopoverFlightDetails(
+          params['firstFlightId'], 
+          params['secondFlightId']
+        ).subscribe({
+          next: (stopover) => {
+            if (stopover) {
+              this.updateFlightDataFromStopover(stopover);
+            } else {
+              this.error = 'Dati del volo con scalo non trovati';
+            }
+            this.loading = false;
+          },
+          error: (err) => {
+            console.error('Errore nel caricamento del volo con scalo:', err);
+            this.error = 'Errore nel caricamento del volo con scalo';
+            this.loading = false;
+          }
+        });
+      } else {
+        // Nessun parametro valido
+        this.loading = false;
+      }
+    });
+  }
+  
+  private updateFlightDataFromFlight(flight: Flight) {
+    // Preserviamo la precisione del prezzo esattamente come arriva dal backend
+    // per evitare problemi di arrotondamento con numeri a virgola mobile
+    const exactPrice = flight.economyPrice !== undefined && flight.economyPrice !== null 
+      ? Number(flight.economyPrice.toFixed(2))
+      : 0;
+      
+    console.log('Prezzo originale dal backend:', flight.economyPrice);
+    console.log('Prezzo convertito con precisione:', exactPrice);
+      
+    this.flightData = {
+      airlineName: flight.airline?.name || 'Compagnia Sconosciuta',
+      departureCity: flight.departureCity,
+      arrivalCity: flight.arrivalCity,
+      departureTime: new Date(flight.departureRealTime).toLocaleString('it-IT', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+      arrivalTime: new Date(flight.arrivalRealTime).toLocaleString('it-IT', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+      flightCode: flight.flightCode,
+      price: exactPrice,
+      stopoverCity: ''
+    };
+  }
+  
+  private updateFlightDataFromStopover(stopover: FlightWithStopover) {
+    // Preserviamo la precisione del prezzo totale
+    const exactPrice = stopover.totalPrice !== undefined && stopover.totalPrice !== null 
+      ? Number(stopover.totalPrice.toFixed(2))
+      : 0;
+      
+    console.log('Prezzo originale totale del volo con scalo:', stopover.totalPrice);
+    console.log('Prezzo convertito con precisione:', exactPrice);
+    
+    this.flightData = {
+      airlineName: `${stopover.firstFlight.airline?.name || 'Compagnia Sconosciuta'} / ${stopover.secondFlight.airline?.name || 'Compagnia Sconosciuta'}`,
+      departureCity: stopover.firstFlight.departureCity,
+      arrivalCity: stopover.secondFlight.arrivalCity,
+      departureTime: new Date(stopover.firstFlight.departureRealTime).toLocaleString('it-IT', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+      arrivalTime: new Date(stopover.secondFlight.arrivalRealTime).toLocaleString('it-IT', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+      flightCode: `${stopover.firstFlight.flightCode}/${stopover.secondFlight.flightCode}`,
+      price: exactPrice,
+      stopoverCity: stopover.stopoverCity
+    };
   }
 
   increment(cat: CategoryKey) {
@@ -63,7 +201,7 @@ export class TicketComponent implements OnInit {
   }
 
   private regeneratePassengers() {
-    // Copia dell’array precedente per riutilizzare i dati già inseriti
+    // Copia dell'array precedente per riutilizzare i dati già inseriti
     const old = [...this.passengers];
   
     this.passengers = [];
@@ -99,4 +237,16 @@ export class TicketComponent implements OnInit {
     );
   }
   
+  // Metodo per ottenere i centesimi del prezzo formattati con maggiore precisione
+  get priceCents(): string {
+    // Usiamo un approccio più preciso per evitare errori di arrotondamento
+    const priceString = this.flightData.price.toFixed(2);
+    const cents = priceString.split('.')[1];
+    return cents;
+  }
+  
+  // Metodo per ottenere la parte intera del prezzo
+  get priceWhole(): string {
+    return this.flightData.price.toFixed(2).split('.')[0];
+  }
 }

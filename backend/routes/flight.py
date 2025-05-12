@@ -472,3 +472,48 @@ def handle_airline_flights_preflight():
 @routes_bp.route('/airline/flights/<string:flight_code>', methods=['OPTIONS'])
 def handle_airline_flight_preflight(flight_code):
     return create_preflight_response()
+
+@routes_bp.route('/public/flights/<string:flight_code>', methods=['GET'])
+def get_public_flight_details(flight_code):
+    try:
+        # Cerca il volo per codice
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Recupera informazioni sulla rotta
+        route = Route.query.get(flight.idRoute)
+        departure_city = City.query.get(route.departureCity)
+        arrival_city = City.query.get(route.arrivalCity)
+        
+        # Recupera informazioni sull'aereo e sulla compagnia aerea
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        airline = None
+        if airplane:
+            airline = Airline.query.get(airplane.idAirline)
+        
+        flight_data = {
+            'flightCode': flight.flightCode,
+            'departureRealTime': flight.departureRealTime.isoformat(),
+            'arrivalRealTime': flight.arrivalRealTime.isoformat(),
+            'departureTime': flight.departureTime.isoformat() if flight.departureTime else None,
+            'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
+            'departureCity': departure_city.name,
+            'arrivalCity': arrival_city.name,
+            'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
+            'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
+            'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,
+            'airline': {
+                'name': airline.name if airline else 'Sconosciuta',
+                'iataCode': airline.iataCode if airline else 'XX'
+            } if airline else None
+        }
+        
+        return jsonify(flight_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero del volo: ' + str(e)}), 500
+
+@routes_bp.route('/public/flights/<string:flight_code>', methods=['OPTIONS'])
+def handle_public_flight_details_preflight(flight_code):
+    return create_preflight_response()

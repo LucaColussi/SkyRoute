@@ -25,18 +25,37 @@
 <!-- VOLO CARD -->
 <div class="sticky top-16 z-40 px-6">
   <div class="flex justify-center items-start">
-    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
-      <div class="text-2xl font-semibold text-gray-800">Ryanair Airlines</div>
-      <div class="text-center">
-        <p class="text-xl font-bold flex items-center justify-center">Roma ✈ Parigi</p>
-        <p class="text-gray-500 mt-1">5 Maggio 2025 • 10 Maggio 2025</p>
+    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260">
+      <!-- Stato di caricamento -->
+      <div *ngIf="loading" class="flex items-center justify-center p-4">
+        <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
+        <p class="ml-2 text-gray-600">Caricamento dati del volo...</p>
       </div>
-      <div class="flex items-center justify-end">
-        <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
-          <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
-          <div class="flex items-baseline">
-            <span class="text-4xl font-extrabold text-gray-900 mr-1">135</span>
-            <span class="text-xl font-medium text-gray-900">,68€</span>
+      
+      <!-- Messaggio di errore -->
+      <div *ngIf="error" class="text-center p-4 text-red-600">
+        <p>{{ error }}</p>
+        <p class="text-sm mt-2">Tornare alla pagina precedente e riprovare</p>
+      </div>
+      
+      <!-- Dati del volo -->
+      <div *ngIf="!loading && !error" class="flex items-center justify-between">
+        <div class="text-2xl font-semibold text-gray-800">{{ flightData.airlineName }}</div>
+        <div class="text-center">
+          <p class="text-xl font-bold flex items-center justify-center">
+            {{ flightData.departureCity }} ✈ {{ flightData.arrivalCity }}
+            <span *ngIf="flightData.stopoverCity" class="ml-2 text-sm text-gray-500">(via {{ flightData.stopoverCity }})</span>
+          </p>
+          <p class="text-gray-500 mt-1">{{ flightData.departureTime }} • {{ flightData.arrivalTime }}</p>
+          <p *ngIf="flightData.flightCode" class="text-sm text-gray-500">Volo: {{ flightData.flightCode }}</p>
+        </div>
+        <div class="flex items-center justify-end">
+          <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
+            <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
+            <div class="flex items-baseline">
+              <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ priceWhole }}</span>
+              <span class="text-xl font-medium text-gray-900">,{{ priceCents }}€</span>
+            </div>
           </div>
         </div>
       </div>

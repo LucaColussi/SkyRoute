@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
+import { Observable, of, forkJoin } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
@@ -170,9 +170,60 @@ export class FlightService {
 
   // Metodo per ottenere i dettagli di un volo specifico
   getFlightDetails(flightCode: string): Observable<Flight | null> {
-    return this.getFlights().pipe(
-      map(flights => flights.find(flight => flight.flightCode === flightCode) || null),
-      catchError(() => of(null))
+    // Prima proviamo a cercare dal backend
+    return this.http.get<Flight>(`${this.apiUrl}/public/flights/${flightCode}`).pipe(
+      catchError(error => {
+        console.error('Errore nel recupero del volo dal backend:', error);
+        // Se il backend fallisce, proviamo con i dati locali
+        return this.getFlights().pipe(
+          map(flights => flights.find(flight => flight.flightCode === flightCode) || null)
+        );
+      })
+    );
+  }
+  
+  // Metodo per ottenere i dettagli di un volo con scalo
+  getStopoverFlightDetails(firstFlightCode: string, secondFlightCode: string): Observable<FlightWithStopover | null> {
+    // Ottieni entrambi i voli
+    return forkJoin({
+      firstFlight: this.getFlightDetails(firstFlightCode),
+      secondFlight: this.getFlightDetails(secondFlightCode)
+    }).pipe(
+      map(result => {
+        const { firstFlight, secondFlight } = result;
+        
+        // Se uno dei due voli non esiste, restituisci null
+        if (!firstFlight || !secondFlight) {
+          return null;
+        }
+        
+        // Calcola il tempo di scalo (in minuti)
+        const firstArrival = new Date(firstFlight.arrivalRealTime).getTime();
+        const secondDeparture = new Date(secondFlight.departureRealTime).getTime();
+        const stopoverDuration = (secondDeparture - firstArrival) / (1000 * 60);
+        
+        // Calcola la durata totale del viaggio
+        const firstDeparture = new Date(firstFlight.departureRealTime).getTime();
+        const secondArrival = new Date(secondFlight.arrivalRealTime).getTime();
+        const totalDuration = (secondArrival - firstDeparture) / (1000 * 60);
+        
+        // Calcola il prezzo totale (somma dei prezzi economy)
+        const totalPrice = (firstFlight.economyPrice || 0) + (secondFlight.economyPrice || 0);
+        
+        // Crea e restituisci il volo con scalo
+        return {
+          firstFlight,
+          secondFlight,
+          totalPrice,
+          totalDuration,
+          stopoverDuration,
+          stopoverCity: firstFlight.arrivalCity
+        };
+      }),
+      catchError(error => {
+        console.error('Errore nel recupero dei voli con scalo:', error);
+        return of(null);
+      })
     );
   }
   
