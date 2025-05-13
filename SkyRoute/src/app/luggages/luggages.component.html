@@ -28,17 +28,17 @@
 <div class="sticky top-16 z-40 px-6">
   <div class="flex justify-center items-start">
     <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
-      <div class="text-2xl font-semibold text-gray-800">Ryanair Airlines</div>
+      <div class="text-2xl font-semibold text-gray-800">{{ flightData.airlineName }}</div>
       <div class="text-center">
-        <p class="text-xl font-bold flex items-center justify-center">Roma ✈ Parigi</p>
-        <p class="text-gray-500 mt-1">5 Maggio 2025 • 10 Maggio 2025</p>
+        <p class="text-xl font-bold flex items-center justify-center">{{ flightData.departureCity }} ✈ {{ flightData.arrivalCity }}</p>
+        <p class="text-gray-500 mt-1">{{ flightData.departureTime }} • {{ flightData.arrivalTime }}</p>
       </div>
       <div class="flex items-center justify-end">
         <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
           <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
           <div class="flex items-baseline">
-            <span class="text-4xl font-extrabold text-gray-900 mr-1">135</span>
-            <span class="text-xl font-medium text-gray-900">,68€</span>
+            <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ totalPrice | number:'1.2-2' }}</span>
+            <span class="text-xl font-medium text-gray-900">€</span>
           </div>
         </div>
       </div>
@@ -46,183 +46,110 @@
   </div>
 </div>
 
-  <!-- BAGAGLIO IN CABINA E IMBARCO PRIORITARIO -->
+<!-- LOADING STATE -->
+<div *ngIf="loading" class="flex justify-center py-8">
+  <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+</div>
+
+<!-- ERROR STATE -->
+<div *ngIf="error" class="max-w-7xl mx-auto mt-8 px-6">
+  <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-md">
+    <div class="flex">
+      <div class="flex-shrink-0">
+        <svg class="h-5 w-5 text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+        </svg>
+      </div>
+      <div class="ml-3">
+        <p class="text-sm text-red-700">{{ error }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div *ngIf="!loading && !error">
+  <!-- PASSEGGERI SELETTORE -->
   <div class="flex justify-center px-6 mt-6">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl p-8">
-      <div class="flex">
-        <!-- Colonna testo -->
-        <div class="flex-1 pr-6">
-          <h2 class="text-2xl font-bold text-gray-800 mb-2">
-            BAGAGLIO IN CABINA E IMBARCO PRIORITARIO
-          </h2>
-          <p class="text-gray-600">
-            Porta con te in cabina un bagaglio da 10 kg (55×40×20 cm), una borsa piccola e imbarca tra i primi a partire da 19,00 €.
-          </p>
-        </div>
-        <!-- Colonna selezioni -->
-        <div class="flex-1 pl-6 space-y-2">
-          <!-- Opzione 1 -->
-          <div
-            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
-            [ngClass]="{
-              'border-blue-800 bg-blue-50': selectedOptions.has('inside'),
-              'border-gray-200': !selectedOptions.has('inside')
-            }"
-            (click)="selectOption('inside')"
-          >
-            <div class="flex items-center space-x-4">
-              <div>
-                <div class="font-semibold text-lg">Aggiungi bagaglio di 10 Kg, borsa piccola e imbarco prioritario</div>
-                <div class="text-gray-500">19,00 € per passeggero per tratta.</div>
-              </div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">SELEZIONA EXTRA PER PASSEGGERO</h2>
+      <p class="text-gray-600 mb-6">Seleziona i servizi extra che desideri per ogni passeggero.</p>
+      
+      <!-- Selettore passeggeri -->
+      <div class="flex flex-wrap gap-3 mb-6">
+        <div *ngFor="let passenger of passengers" 
+             class="relative px-4 py-3 rounded-lg cursor-pointer transition-all border-2"
+             [ngClass]="{
+                'border-blue-600 bg-blue-50': selectedPassengerId === passenger.index,
+                'border-gray-200 hover:border-blue-400': selectedPassengerId !== passenger.index
+             }"
+             (click)="selectPassenger(passenger.index)">
+          <div class="flex items-center">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center mr-2 text-sm font-semibold"
+                 [ngClass]="{
+                   'bg-blue-500 text-white': selectedPassengerId === passenger.index,
+                   'bg-gray-200 text-gray-700': selectedPassengerId !== passenger.index
+                 }">
+              {{ passenger.index }}
             </div>
-            <div class="pl-3">
-              <button
-                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
-                [ngClass]="{
-                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('inside'),
-                  'border-blue-800 text-blue-800': !selectedOptions.has('inside')
-                }"
-              >
-                <span *ngIf="selectedOptions.has('inside')" class="text-2xl font-bold">✓</span>
-                <span *ngIf="!selectedOptions.has('inside')" class="text-2xl font-bold">+</span>
-              </button>
+            <div>
+              <div class="font-medium">{{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}</div>
+              <div class="text-sm text-gray-500">{{ passenger.type }}</div>
             </div>
           </div>
-
-          <!-- Opzione 2 -->
-          <div
-            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
-            [ngClass]="{
-              'border-blue-800 bg-blue-50': selectedOptions.has('small'),
-              'border-gray-200': !selectedOptions.has('small')
-            }"
-            (click)="selectOption('small')"
-          >
-            <div class="flex items-center space-x-4">
-              <div>
-                <div class="font-semibold text-lg text-gray-700">Aggiungi solo una borsa piccola</div>
-                <div class="text-gray-500">Gratuita, sotto il sedile anteriore.</div>
-              </div>
-            </div>
-            <div class="pl-3">
-              <button
-                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
-                [ngClass]="{
-                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('small'),
-                  'border-blue-800 text-blue-800': !selectedOptions.has('small')
-                }"
-              >
-                <span *ngIf="selectedOptions.has('small')" class="text-2xl font-bold">✓</span>
-                <span *ngIf="!selectedOptions.has('small')" class="text-2xl font-bold">+</span>
-              </button>
-            </div>
-          </div>
-
         </div>
       </div>
     </div>
   </div>
 
-  <!-- BAGAGLIO IMBARCATO -->
+  <!-- EXTRA COMPAGNIA AEREA -->
   <div class="flex justify-center px-6 mt-6">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl p-8">
       <div class="flex">
         <!-- Colonna testo -->
         <div class="flex-1 pr-6">
           <h2 class="text-2xl font-bold text-gray-800 mb-2">
-            BAGAGLIO IMBARCATO
+            EXTRA COMPAGNIA AEREA
           </h2>
           <p class="text-gray-600">
-            Imbarca il tuo bagaglio di 10, 20 o 25 kg per passeggero a partire da 16,00€. Ricorda che, in totale, ogni passeggero può portare un massimo di 50 kg.
+            Seleziona i servizi aggiuntivi offerti dalla compagnia aerea per rendere il tuo viaggio più confortevole.
           </p>
+          
+          <div *ngIf="currentPassenger" class="mt-4 bg-blue-50 p-3 rounded-lg">
+            <p class="text-sm font-medium text-blue-800">
+              Selezionando gli extra per {{ currentPassenger.salutation }} {{ currentPassenger.firstName }} {{ currentPassenger.lastName }}
+            </p>
+          </div>
         </div>
         <!-- Colonna selezioni -->
         <div class="flex-1 pl-6 space-y-4">
-
-          <!-- 10kg -->
-          <div
+          
+          <!-- Extra della compagnia aerea -->
+          <div *ngFor="let extra of airlineExtras"
             class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
             [ngClass]="{
-              'border-blue-800 bg-blue-50': selectedOptions.has('10kg'),
-              'border-gray-200': !selectedOptions.has('10kg')
+              'border-blue-800 bg-blue-50': isExtraSelected(extra.id),
+              'border-gray-200': !isExtraSelected(extra.id)
             }"
-            (click)="selectOption('10kg')"
+            (click)="toggleExtra(extra.id)"
           >
             <div class="flex items-center space-x-4">
               <div>
-                <div class="font-semibold text-lg">Aggiungi bagaglio da imbarcare di 10 kg</div>
-                <div class="text-gray-500">22,50 € per passeggero e tratta.</div>
+                <div class="font-semibold text-lg">{{ extra.name }}</div>
+                <div class="text-gray-500">{{ extra.description }}</div>
+                <div class="text-blue-700 font-medium mt-1">{{ extra.price | number:'1.2-2' }}€ per passeggero</div>
               </div>
             </div>
             <div class="pl-3">
               <button
                 class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
                 [ngClass]="{
-                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('10kg'),
-                  'border-blue-800 text-blue-800': !selectedOptions.has('10kg')
+                  'border-blue-800 text-blue-800 bg-blue-100': isExtraSelected(extra.id),
+                  'border-blue-800 text-blue-800': !isExtraSelected(extra.id)
                 }"
               >
-                <span *ngIf="selectedOptions.has('10kg')" class="text-2xl font-bold">✓</span>
-                <span *ngIf="!selectedOptions.has('10kg')" class="text-2xl font-bold">+</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 20kg -->
-          <div
-            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
-            [ngClass]="{
-              'border-blue-800 bg-blue-50': selectedOptions.has('20kg'),
-              'border-gray-200': !selectedOptions.has('20kg')
-            }"
-            (click)="selectOption('20kg')"
-          >
-            <div class="flex items-center space-x-4">
-              <div>
-                <div class="font-semibold text-lg text-gray-700">Aggiungi bagaglio da imbarcare di 20 kg</div>
-                <div class="text-gray-500">34,00 € per passeggero e tratta.</div>
-              </div>
-            </div>
-            <div class="pl-3">
-              <button
-                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
-                [ngClass]="{
-                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('20kg'),
-                  'border-blue-800 text-blue-800': !selectedOptions.has('20kg')
-                }"
-              >
-                <span *ngIf="selectedOptions.has('20kg')" class="text-2xl font-bold">✓</span>
-                <span *ngIf="!selectedOptions.has('20kg')" class="text-2xl font-bold">+</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 25kg -->
-          <div
-            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
-            [ngClass]="{
-              'border-blue-800 bg-blue-50': selectedOptions.has('25kg'),
-              'border-gray-200': !selectedOptions.has('25kg')
-            }"
-            (click)="selectOption('25kg')"
-          >
-            <div class="flex items-center space-x-4">
-              <div>
-                <div class="font-semibold text-lg text-gray-700">Aggiungi bagaglio da imbarcare di 25 kg</div>
-                <div class="text-gray-500">39,00 € per passeggero e tratta.</div>
-              </div>
-            </div>
-            <div class="pl-3">
-              <button
-                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
-                [ngClass]="{
-                  'border-blue-800 text-blue-800 bg-blue-100': selectedOptions.has('25kg'),
-                  'border-blue-800 text-blue-800': !selectedOptions.has('25kg')
-                }"
-              >
-                <span *ngIf="selectedOptions.has('25kg')" class="text-2xl font-bold">✓</span>
-                <span *ngIf="!selectedOptions.has('25kg')" class="text-2xl font-bold">+</span>
+                <span *ngIf="isExtraSelected(extra.id)" class="text-2xl font-bold">✓</span>
+                <span *ngIf="!isExtraSelected(extra.id)" class="text-2xl font-bold">+</span>
               </button>
             </div>
           </div>
@@ -232,19 +159,130 @@
     </div>
   </div>
 
-  <!-- BOTTONE “CONTINUA” -->
-  <div class="flex justify-center mt-4 px-6">
+  <!-- EXTRA AEROPORTO DI PARTENZA -->
+  <div *ngIf="airportExtras && airportExtras.length > 0" class="flex justify-center px-6 mt-6">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl p-8">
+      <div class="flex">
+        <!-- Colonna testo -->
+        <div class="flex-1 pr-6">
+          <h2 class="text-2xl font-bold text-gray-800 mb-2">
+            EXTRA AEROPORTO
+          </h2>
+          <p class="text-gray-600">
+            Rendi il tuo viaggio più comodo con i servizi offerti dagli aeroporti di partenza e arrivo.
+          </p>
+          
+          <div *ngIf="currentPassenger" class="mt-4 bg-blue-50 p-3 rounded-lg">
+            <p class="text-sm font-medium text-blue-800">
+              Selezionando gli extra per {{ currentPassenger.salutation }} {{ currentPassenger.firstName }} {{ currentPassenger.lastName }}
+            </p>
+          </div>
+        </div>
+        <!-- Colonna selezioni -->
+        <div class="flex-1 pl-6 space-y-4">
+          
+          <!-- Extra dell'aeroporto -->
+          <div *ngFor="let extra of airportExtras"
+            class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
+            [ngClass]="{
+              'border-blue-800 bg-blue-50': isExtraSelected(extra.id),
+              'border-gray-200': !isExtraSelected(extra.id)
+            }"
+            (click)="toggleExtra(extra.id)"
+          >
+            <div class="flex items-center space-x-4">
+              <div>
+                <div class="font-semibold text-lg">{{ extra.name }}</div>
+                <div class="text-gray-500">{{ extra.description }}</div>
+                <div class="text-blue-700 font-medium mt-1">{{ extra.price | number:'1.2-2' }}€ per passeggero</div>
+                
+                <!-- Badge per indicare se è un extra dell'aeroporto di partenza o arrivo -->
+                <div *ngIf="extra.airportType === 'departure'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 mt-2">
+                  Aeroporto di partenza
+                </div>
+                <div *ngIf="extra.airportType === 'arrival'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 mt-2">
+                  Aeroporto di arrivo
+                </div>
+              </div>
+            </div>
+            <div class="pl-3">
+              <button
+                class="flex-none flex-shrink-0 w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+                [ngClass]="{
+                  'border-blue-800 text-blue-800 bg-blue-100': isExtraSelected(extra.id),
+                  'border-blue-800 text-blue-800': !isExtraSelected(extra.id)
+                }"
+              >
+                <span *ngIf="isExtraSelected(extra.id)" class="text-2xl font-bold">✓</span>
+                <span *ngIf="!isExtraSelected(extra.id)" class="text-2xl font-bold">+</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIEPILOGO SELEZIONI -->
+  <div class="flex justify-center px-6 mt-6">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl p-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">RIEPILOGO EXTRA SELEZIONATI</h2>
+      
+      <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+        <table class="min-w-full divide-y divide-gray-300">
+          <thead class="bg-gray-50">
+            <tr>
+              <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Passeggero</th>
+              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Extra selezionati</th>
+              <th scope="col" class="px-3 py-3.5 text-right text-sm font-semibold text-gray-900">Costo extra</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 bg-white">
+            <tr *ngFor="let passenger of passengers">
+              <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">
+                {{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}
+              </td>
+              <td class="px-3 py-4 text-sm text-gray-500">
+                <div *ngIf="!passenger.selectedExtras || getSelectedExtrasIds(passenger).length === 0" class="text-gray-400 italic">
+                  Nessun extra selezionato
+                </div>
+                <div *ngIf="passenger.selectedExtras && getSelectedExtrasIds(passenger).length > 0">
+                  <div *ngFor="let extraId of getSelectedExtrasIds(passenger)" class="mb-1 last:mb-0">
+                    <span class="text-gray-900">{{ getExtraName(extraId) }}</span>
+                    <span class="text-gray-500 text-xs ml-1">({{ getExtraPrice(extraId) | number:'1.2-2' }}€)</span>
+                  </div>
+                </div>
+              </td>
+              <td class="whitespace-nowrap px-3 py-4 text-sm text-right text-gray-900 font-semibold">
+                {{ getPassengerExtrasTotal(passenger) | number:'1.2-2' }}€
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="bg-gray-50">
+              <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-semibold text-gray-900 sm:pl-6" colspan="2">Totale extra</td>
+              <td class="whitespace-nowrap px-3 py-4 text-sm text-right text-blue-700 font-bold">
+                {{ getAllExtrasTotal() | number:'1.2-2' }}€
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTONE "CONTINUA" -->
+  <div class="flex justify-center mt-6 px-6 pb-8">
     <div class="w-full max-w-5xl flex justify-end">
       <button
-        routerLink="/luggages"
+        (click)="continue()"
         class="font-semibold uppercase px-6 py-3 rounded-lg transition
-               bg-blue-900 text-white hover:bg-blue-700
-               disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+               bg-blue-900 text-white hover:bg-blue-700"
       >
         Continua
       </button>
     </div>
   </div>
-
-  <div class="py-6"></div>
+</div>
 </body>
