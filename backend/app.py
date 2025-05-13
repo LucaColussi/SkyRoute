@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify
-from database import db, init_db, populate_db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra, AirportExtra, Airport, is_db_populated
+from database import db, init_db, populate_db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra, AirportExtra, Airport, is_db_populated, AirplaneConfiguration
 from flask_cors import CORS
 import bcrypt
 from datetime import datetime, timedelta
@@ -362,6 +362,48 @@ def handle_verify_token_preflight():
     response = jsonify({'message': 'preflight accepted'})
     return response, 200
 
+# Funzione per ottenere l'ID della compagnia aerea dal token
+def get_airline_id_from_token(token):
+    if not token:
+        return None
+        
+    try:
+        # Rimuovere 'Bearer ' se presente
+        if token.startswith('Bearer '):
+            token = token[7:]
+        
+        # Memorizza temporaneamente il token corrente e imposta quello fornito
+        from flask import _app_ctx_stack
+        import flask_jwt_extended as flask_jwt
+        
+        ctx = _app_ctx_stack.top
+        original_jwt_header = getattr(ctx, 'jwt_header', None)
+        setattr(ctx, 'jwt_header', {'Authorization': f'Bearer {token}'})
+        
+        try:
+            # Usa get_jwt_identity per ottenere l'email
+            email = get_jwt_identity()
+            
+            # Cercare la compagnia aerea con questa email
+            airline = Airline.query.filter_by(email=email).first()
+            
+            if not airline:
+                return None
+                
+            # Verificare se la compagnia aerea è accettata
+            if airline.requestStatus != 'accepted':
+                return None
+                
+            return airline.id
+        finally:
+            # Ripristina il token originale
+            if original_jwt_header:
+                setattr(ctx, 'jwt_header', original_jwt_header)
+            else:
+                delattr(ctx, 'jwt_header')
+    except Exception as e:
+        print(f"Errore nella decodifica del token: {str(e)}")
+        return None
 
 if __name__ == '__main__':
     with app.app_context():

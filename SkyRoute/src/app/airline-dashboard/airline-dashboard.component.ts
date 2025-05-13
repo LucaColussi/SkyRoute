@@ -80,6 +80,9 @@ export class AirlineDashboardComponent implements OnInit {
   
   // Extra in modifica
   editingExtraId: number | null = null;
+  
+  // Per verificare se il totale delle righe coincide con le righe per classe
+  showRowsError = false;
 
   constructor(
     private airlineService: AirlineService,
@@ -90,8 +93,17 @@ export class AirlineDashboardComponent implements OnInit {
     this.airplaneForm = this.fb.group({
       registration: ['', Validators.required],
       model: ['', Validators.required],
-      hasWifi: [false]
-    });
+      hasWifi: [false],
+      // Campi per la configurazione
+      totalRows: [10, [Validators.required, Validators.min(1)]],
+      seatsPerRow: [6, [Validators.required, Validators.min(1)]],
+      firstClassRows: [1, [Validators.required, Validators.min(0)]],
+      businessClassRows: [2, [Validators.required, Validators.min(0)]],
+      economyClassRows: [7, [Validators.required, Validators.min(0)]],
+      firstClassPrice: [150.00, [Validators.required, Validators.min(0)]],
+      businessClassPrice: [100.00, [Validators.required, Validators.min(0)]],
+      economyClassPrice: [50.00, [Validators.required, Validators.min(0)]]
+    }, { validators: this.validateRowsTotal });
     
     this.flightForm = this.fb.group({
       flightCode: ['', [
@@ -139,6 +151,11 @@ export class AirlineDashboardComponent implements OnInit {
     // Carica i dati iniziali - solo aerei e città, ma non gli extra
     this.loadAirplanes();
     this.loadCities();
+    
+    // Listener per verificare l'errore righe quando cambiano valori rilevanti
+    this.airplaneForm.valueChanges.subscribe(() => {
+      this.checkRowsError();
+    });
   }
 
   // Logout dell'utente
@@ -153,7 +170,7 @@ export class AirlineDashboardComponent implements OnInit {
       next: (data: City[]) => {
         this.allCities = data;
       },
-      error: (error: any) => {
+      error: (error) => {
         console.error('Errore nel caricamento delle città:', error);
       }
     });
@@ -417,22 +434,53 @@ export class AirlineDashboardComponent implements OnInit {
 
   // Metodi per aggiungere nuovi elementi
   addAirplane(): void {
-    if (this.airplaneForm.valid) {
-      this.loading.airplanes = true;
-      
-      this.airlineService.addAirplane(this.airplaneForm.value).subscribe({
-        next: (response) => {
-          this.loadAirplanes();
-          this.toggleAddAirplaneForm();
-          // Potremmo aggiungere un messaggio di successo
-        },
-        error: (error) => {
-          console.error('Errore nell\'aggiunta dell\'aeroplano:', error);
-          this.loading.airplanes = false;
-          // Potremmo visualizzare un messaggio di errore
-        }
-      });
+    if (this.airplaneForm.invalid) {
+      return;
     }
+    
+    this.checkRowsError();
+    if (this.showRowsError) {
+      return;
+    }
+    
+    const formData = this.airplaneForm.value;
+    
+    // Primo, creare l'aereo
+    const airplaneData = {
+      registration: formData.registration,
+      model: formData.model,
+      hasWifi: formData.hasWifi
+    };
+    
+    this.airlineService.addAirplaneWithConfig(airplaneData, {
+      totalRows: formData.totalRows,
+      seatsPerRow: formData.seatsPerRow,
+      firstClassRows: formData.firstClassRows,
+      businessClassRows: formData.businessClassRows,
+      economyClassRows: formData.economyClassRows,
+      firstClassPrice: formData.firstClassPrice,
+      businessClassPrice: formData.businessClassPrice,
+      economyClassPrice: formData.economyClassPrice
+    }).subscribe({
+      next: () => {
+        this.loadAirplanes();
+        this.airplaneForm.reset({
+          hasWifi: false,
+          totalRows: 10,
+          seatsPerRow: 6,
+          firstClassRows: 1,
+          businessClassRows: 2,
+          economyClassRows: 7,
+          firstClassPrice: 150.00,
+          businessClassPrice: 100.00,
+          economyClassPrice: 50.00
+        });
+        this.showAddAirplaneForm = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nella creazione dell\'aeroplano:', error);
+      }
+    });
   }
 
   addFlight(): void {
@@ -680,5 +728,76 @@ export class AirlineDashboardComponent implements OnInit {
         }
       });
     }
+  }
+
+  // Validatore personalizzato per verificare che il totale delle righe coincida
+  validateRowsTotal(formGroup: FormGroup) {
+    if (!formGroup.get('totalRows') || !formGroup.get('firstClassRows') ||
+        !formGroup.get('businessClassRows') || !formGroup.get('economyClassRows')) {
+      return null;
+    }
+    
+    const totalRows = formGroup.get('totalRows')!.value || 0;
+    const firstClassRows = formGroup.get('firstClassRows')!.value || 0;
+    const businessClassRows = formGroup.get('businessClassRows')!.value || 0;
+    const economyClassRows = formGroup.get('economyClassRows')!.value || 0;
+    
+    // Il totale delle righe per classe deve corrispondere al numero totale
+    const totalClassRows = firstClassRows + businessClassRows + economyClassRows;
+    
+    if (totalRows !== totalClassRows) {
+      return { rowsMismatch: true };
+    }
+    
+    return null;
+  }
+  
+  // Controlla errore di corrispondenza righe
+  checkRowsError() {
+    const formErrors = this.airplaneForm.errors;
+    this.showRowsError = formErrors && formErrors['rowsMismatch'] ? true : false;
+  }
+  
+  // Calcola il totale delle righe per classe
+  getTotalClassRows(): number {
+    const firstClassRows = this.airplaneForm.get('firstClassRows')?.value || 0;
+    const businessClassRows = this.airplaneForm.get('businessClassRows')?.value || 0;
+    const economyClassRows = this.airplaneForm.get('economyClassRows')?.value || 0;
+    
+    return firstClassRows + businessClassRows + economyClassRows;
+  }
+  
+  // Genera un array per le righe di una classe specifica
+  getRowsArray(classType: 'first' | 'business' | 'economy'): number[] {
+    let rowCount = 0;
+    
+    switch (classType) {
+      case 'first':
+        rowCount = this.airplaneForm.get('firstClassRows')?.value || 0;
+        break;
+      case 'business':
+        rowCount = this.airplaneForm.get('businessClassRows')?.value || 0;
+        break;
+      case 'economy':
+        rowCount = this.airplaneForm.get('economyClassRows')?.value || 0;
+        break;
+    }
+    
+    // Limita il numero di righe visualizzate nell'anteprima
+    const maxRowsToShow = 3;
+    const rowsToShow = Math.min(rowCount, maxRowsToShow);
+    
+    return Array.from({ length: rowsToShow }, (_, i) => i + 1);
+  }
+  
+  // Genera un array per i posti in una riga
+  getSeatsArray(): string[] {
+    const seatsPerRow = this.airplaneForm.get('seatsPerRow')?.value || 0;
+    const seatLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    
+    // Limita il numero di posti visualizzati nell'anteprima
+    const maxSeatsToShow = Math.min(seatsPerRow, 8);
+    
+    return Array.from({ length: maxSeatsToShow }, (_, i) => seatLetters[i]);
   }
 } 

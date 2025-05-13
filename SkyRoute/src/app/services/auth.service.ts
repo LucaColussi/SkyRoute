@@ -1,17 +1,24 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, BehaviorSubject, of } from 'rxjs';
+import { Observable, BehaviorSubject, of, throwError } from 'rxjs';
 import { tap, map, catchError } from 'rxjs/operators';
+import { Router } from '@angular/router';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:5001';
+  private apiUrl = environment.apiUrl;
   private currentUserSubject = new BehaviorSubject<any>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
+  private tokenKey = 'auth_token';
+  private userKey = 'current_user';
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private router: Router
+  ) {
     // Recupera l'utente dal localStorage al caricamento
     const storedUser = localStorage.getItem('currentUser');
     if (storedUser) {
@@ -25,6 +32,10 @@ export class AuthService {
       tap((response: any) => {
         // Salva l'utente e il token nel localStorage
         localStorage.setItem('currentUser', JSON.stringify(response));
+        // Salva separatamente il token di accesso
+        if (response && response.access_token) {
+          localStorage.setItem(this.tokenKey, response.access_token);
+        }
         this.currentUserSubject.next(response);
       })
     );
@@ -152,5 +163,10 @@ export class AuthService {
     
     // Usa il primo numero del codice volo per scegliere un modello
     return models[parseInt(firstDigit) % models.length];
+  }
+
+  // Nuovo metodo per ottenere il token
+  getToken(): string {
+    return localStorage.getItem(this.tokenKey) || '';
   }
 } 

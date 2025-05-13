@@ -51,12 +51,28 @@ class Airplane(db.Model):
     # Relazioni
     extras = db.relationship('Extra', secondary='AirplaneExtra', backref='airplanes')
     
+class AirplaneConfiguration(db.Model):
+    __tablename__ = 'AirplaneConfiguration'
+    id = db.Column(db.Integer, primary_key=True)
+    idAirplane = db.Column(db.String(255), db.ForeignKey('Airplane.registration'), nullable=False)
+    totalRows = db.Column(db.Integer, nullable=False)
+    seatsPerRow = db.Column(db.Integer, nullable=False)  # Numero di posti per riga (colonne)
+    firstClassRows = db.Column(db.Integer, nullable=False, default=0)  # Numero di righe per la first class
+    businessClassRows = db.Column(db.Integer, nullable=False, default=0)  # Numero di righe per la business class
+    economyClassRows = db.Column(db.Integer, nullable=False, default=0)  # Numero di righe per l'economy class
+    firstClassPrice = db.Column(db.Numeric(10, 2), nullable=False, default=0)  # Prezzo base per first class
+    businessClassPrice = db.Column(db.Numeric(10, 2), nullable=False, default=0)  # Prezzo base per business class
+    economyClassPrice = db.Column(db.Numeric(10, 2), nullable=False, default=0)  # Prezzo base per economy class
+    # Relazione con l'aereo
+    airplane = db.relationship('Airplane', backref=db.backref('configuration', uselist=False))
+
 class Seat(db.Model):
     __tablename__ = 'Seat'
     id = db.Column(db.Integer, primary_key=True)
     rowNumber = db.Column(db.Integer, nullable=False)
     seatLetter = db.Column(db.String(1), nullable=False)
     hasMoreSpace = db.Column(db.Boolean, nullable=False)
+    seatClass = db.Column(db.String(15), nullable=False, default='economy')  # Valori: 'economy', 'business', 'first'
     idAirplane = db.Column(db.String(255), db.ForeignKey('Airplane.registration'), nullable=False)
     # Relazioni
     extras = db.relationship('Extra', secondary='SeatExtra', backref='seats')
@@ -296,13 +312,60 @@ def populate_db(app):
         db.session.add(airplane3)
         db.session.commit()
         
-        seat1 = Seat(rowNumber=1, seatLetter="A", hasMoreSpace=True, idAirplane="EI-DUA")
-        seat2 = Seat(rowNumber=1, seatLetter="B", hasMoreSpace=False, idAirplane="EI-DUA")
-        seat3 = Seat(rowNumber=1, seatLetter="C", hasMoreSpace=False, idAirplane="EI-DUA")
+        # Configurazione degli aerei
+        config1 = AirplaneConfiguration(
+            idAirplane="EI-DUA",
+            totalRows=10,
+            seatsPerRow=6,
+            firstClassRows=1,
+            businessClassRows=2,
+            economyClassRows=7,
+            firstClassPrice=150.00,
+            businessClassPrice=100.00,
+            economyClassPrice=50.00
+        )
         
-        seat4 = Seat(rowNumber=2, seatLetter="A", hasMoreSpace=False, idAirplane="EI-DUA")
-        seat5 = Seat(rowNumber=2, seatLetter="B", hasMoreSpace=False, idAirplane="EI-DUA")
-        seat6 = Seat(rowNumber=2, seatLetter="C", hasMoreSpace=False, idAirplane="EI-DUA")
+        config2 = AirplaneConfiguration(
+            idAirplane="D-ABYZ",
+            totalRows=12,
+            seatsPerRow=6,
+            firstClassRows=2,
+            businessClassRows=2,
+            economyClassRows=8,
+            firstClassPrice=180.00,
+            businessClassPrice=120.00,
+            economyClassPrice=60.00
+        )
+        
+        config3 = AirplaneConfiguration(
+            idAirplane="N123GA",
+            totalRows=20,
+            seatsPerRow=8,
+            firstClassRows=3,
+            businessClassRows=4,
+            economyClassRows=13,
+            firstClassPrice=250.00,
+            businessClassPrice=180.00,
+            economyClassPrice=80.00
+        )
+        
+        db.session.add(config1)
+        db.session.add(config2)
+        db.session.add(config3)
+        db.session.commit()
+        
+        seat1 = Seat(rowNumber=1, seatLetter="A", hasMoreSpace=True, idAirplane="EI-DUA", seatClass="first")
+        seat2 = Seat(rowNumber=1, seatLetter="B", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="first")
+        seat3 = Seat(rowNumber=1, seatLetter="C", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="first")
+        
+        seat4 = Seat(rowNumber=2, seatLetter="A", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="business")
+        seat5 = Seat(rowNumber=2, seatLetter="B", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="business")
+        seat6 = Seat(rowNumber=2, seatLetter="C", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="business")
+        
+        # Aggiungi altri posti in classe economy
+        seat7 = Seat(rowNumber=3, seatLetter="A", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="economy")
+        seat8 = Seat(rowNumber=3, seatLetter="B", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="economy")
+        seat9 = Seat(rowNumber=3, seatLetter="C", hasMoreSpace=False, idAirplane="EI-DUA", seatClass="economy")
         
         db.session.add(seat1)
         db.session.add(seat2)
@@ -310,6 +373,9 @@ def populate_db(app):
         db.session.add(seat4)
         db.session.add(seat5)
         db.session.add(seat6)
+        db.session.add(seat7)
+        db.session.add(seat8)
+        db.session.add(seat9)
         db.session.commit()
         
         airport1 = Airport(name="Fiumicino", idCity=1)

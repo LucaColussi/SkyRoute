@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AuthService } from './auth.service';
 
 interface Extra {
   id: number;
@@ -16,15 +17,40 @@ interface AirlineExtra {
   price: number;
 }
 
+interface AirplaneConfig {
+  totalRows: number;
+  seatsPerRow: number;
+  firstClassRows: number;
+  businessClassRows: number;
+  economyClassRows: number;
+  firstClassPrice: number;
+  businessClassPrice: number;
+  economyClassPrice: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AirlineService {
   private apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService
+  ) {
     // Log per debug
     console.log('API URL configurato:', this.apiUrl);
+  }
+
+  // Funzione per ottenere gli headers con il token di autorizzazione
+  private getAuthHeaders() {
+    const token = this.authService.getToken();
+    return {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      })
+    };
   }
 
   // Metodi per le richieste pendenti
@@ -45,9 +71,9 @@ export class AirlineService {
     return this.http.put(`${this.apiUrl}/airlines/${airlineId}/deny`, {});
   }
 
-  // Metodi per la dashboard delle compagnie aeree
+  // Metodo per ottenere gli aeroplani della compagnia aerea
   getAirlineAirplanes(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/airline/airplanes`);
+    return this.http.get<any[]>(`${this.apiUrl}/airline/airplanes`, this.getAuthHeaders());
   }
 
   getAirlineFlights(): Observable<any[]> {
@@ -200,5 +226,13 @@ export class AirlineService {
   removeAirlineExtra(extraId: number): Observable<any> {
     // Utilizza il nuovo endpoint per dissociare l'extra
     return this.dissociateExtra(extraId);
+  }
+
+  // Aggiungi un nuovo aereo con configurazione
+  addAirplaneWithConfig(airplaneData: any, configData: AirplaneConfig): Observable<any> {
+    return this.http.post(`${this.apiUrl}/airline/airplanes/with-config`, {
+      airplane: airplaneData,
+      config: configData
+    }, this.getAuthHeaders());
   }
 } 
