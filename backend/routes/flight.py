@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Airline, Flight, Route, City, Airplane, AirlineRoute, Ticket
+from database import db, Airline, Flight, Route, City, Airplane, AirlineRoute, Ticket, AirplaneConfiguration
 from .blueprint import routes_bp, create_preflight_response
 
 @routes_bp.route('/airline/routes/<int:route_id>/previous-flight-code', methods=['GET'])
@@ -446,12 +446,12 @@ def delete_airline_flight(flight_code):
             return jsonify({'error': 'Non sei autorizzato a eliminare questo volo'}), 403
             
         # Verifica se ci sono biglietti associati a questo volo
-        tickets = Ticket.query.filter_by(idFlight=flight_code).all()
+        tickets = Ticket.query.filter_by(idFlight=flight.id).all()
         if tickets:
             return jsonify({'error': 'Non è possibile eliminare il volo perché ci sono biglietti associati ad esso'}), 400
             
         # Elimina gli extra associati al volo
-        FlightExtra.query.filter_by(idFlight=flight_code).delete()
+        FlightExtra.query.filter_by(idFlight=flight.id).delete()
             
         # Elimina il volo
         db.session.delete(flight)
@@ -494,6 +494,7 @@ def get_public_flight_details(flight_code):
             airline = Airline.query.get(airplane.idAirline)
         
         flight_data = {
+            'id': flight.id,
             'flightCode': flight.flightCode,
             'departureRealTime': flight.departureRealTime.isoformat(),
             'arrivalRealTime': flight.arrivalRealTime.isoformat(),
@@ -516,4 +517,53 @@ def get_public_flight_details(flight_code):
 
 @routes_bp.route('/public/flights/<string:flight_code>', methods=['OPTIONS'])
 def handle_public_flight_details_preflight(flight_code):
+    return create_preflight_response()
+
+@routes_bp.route('/public/flights/<string:flight_code>/airplane', methods=['GET'])
+def get_flight_airplane_details(flight_code):
+    try:
+        # Verifica che il volo esista
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+        
+        # Ottieni i dettagli dell'aereo
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        if not airplane:
+            return jsonify({'error': 'Aereo non trovato'}), 404
+        
+        # Ottieni la configurazione dell'aereo
+        config = AirplaneConfiguration.query.filter_by(idAirplane=airplane.registration).first()
+        
+        # Crea la risposta
+        airplane_data = {
+            'registration': airplane.registration,
+            'model': airplane.model,
+            'hasWifi': airplane.hasWifi,
+            'flightId': flight.id,  # Aggiungo l'ID del volo
+            'configuration': None
+        }
+        
+        if config:
+            # Calcola il numero totale di posti
+            total_seats = config.seatsPerRow * config.totalRows
+            
+            airplane_data['configuration'] = {
+                'totalRows': config.totalRows,
+                'seatsPerRow': config.seatsPerRow,
+                'totalSeats': total_seats,
+                'firstClassRows': config.firstClassRows,
+                'businessClassRows': config.businessClassRows,
+                'economyClassRows': config.economyClassRows,
+                'firstClassPrice': float(config.firstClassPrice),
+                'businessClassPrice': float(config.businessClassPrice),
+                'economyClassPrice': float(config.economyClassPrice)
+            }
+        
+        return jsonify(airplane_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero dei dettagli dell\'aereo: ' + str(e)}), 500
+
+@routes_bp.route('/public/flights/<string:flight_code>/airplane', methods=['OPTIONS'])
+def handle_flight_airplane_details_preflight(flight_code):
     return create_preflight_response()

@@ -93,7 +93,8 @@ class Route(db.Model):
     
 class Flight(db.Model):
     __tablename__ = 'Flight'
-    flightCode = db.Column(db.String(255), primary_key=True)
+    id = db.Column(db.Integer, primary_key=True)
+    flightCode = db.Column(db.String(255), nullable=False, index=True)
     departureRealTime = db.Column(db.DateTime, nullable=False)
     arrivalRealTime = db.Column(db.DateTime, nullable=False)
     departureTime = db.Column(db.DateTime)
@@ -143,7 +144,7 @@ class AirlineRoute(db.Model):
 class FlightExtra(db.Model):
     __tablename__ = 'FlightExtra'
     id = db.Column(db.Integer, primary_key=True)
-    idFlight = db.Column(db.String(255), db.ForeignKey('Flight.flightCode'), nullable=False)
+    idFlight = db.Column(db.Integer, db.ForeignKey('Flight.id'), nullable=False)
     idExtra = db.Column(db.Integer, db.ForeignKey('Extra.id'), nullable=False)
     price = db.Column(db.Numeric(10, 2))
 
@@ -161,7 +162,7 @@ class Ticket(db.Model):
     purchaseDate = db.Column(db.DateTime, nullable=False)
     ticketClass = db.Column(db.String(50), nullable=False)
     idPassenger = db.Column(db.Integer, db.ForeignKey('Passenger.id'), nullable=False)
-    idFlight = db.Column(db.String(255), db.ForeignKey('Flight.flightCode'), nullable=False)
+    idFlight = db.Column(db.Integer, db.ForeignKey('Flight.id'), nullable=False)
     idBooking = db.Column(db.Integer, db.ForeignKey('Booking.id'))
     # Relazioni
     extras = db.relationship('Extra', secondary='TicketExtra', backref='tickets')
@@ -477,15 +478,15 @@ def populate_db(app):
         db.session.commit()
         
         # Extra voli
-        flightExtra1 = FlightExtra(idFlight="AI123", idExtra=6, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo AI123
-        flightExtra2 = FlightExtra(idFlight="GA789", idExtra=6, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo GA789
+        flightExtra1 = FlightExtra(idFlight=flight1.id, idExtra=6, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo AI123
+        flightExtra2 = FlightExtra(idFlight=flight3.id, idExtra=6, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo GA789
         
         db.session.add_all([flightExtra1, flightExtra2])
         db.session.commit()
         
-        ticket1 = Ticket(purchaseDate="2023-12-15 10:00:00+01", ticketClass="Economy", idPassenger=1, idFlight="AI123")
-        ticket2 = Ticket(purchaseDate="2023-12-16 12:00:00+01", ticketClass="Business", idPassenger=2, idFlight="EW456")
-        ticket3 = Ticket(purchaseDate="2023-12-17 16:00:00+00", ticketClass="First Class", idPassenger=3, idFlight="GA789")
+        ticket1 = Ticket(purchaseDate="2023-12-15 10:00:00+01", ticketClass="Economy", idPassenger=1, idFlight=flight1.id)
+        ticket2 = Ticket(purchaseDate="2023-12-16 12:00:00+01", ticketClass="Business", idPassenger=2, idFlight=flight2.id)
+        ticket3 = Ticket(purchaseDate="2023-12-17 16:00:00+00", ticketClass="First Class", idPassenger=3, idFlight=flight3.id)
         
         
         # Create a sample booking
@@ -502,21 +503,21 @@ def populate_db(app):
             purchaseDate=datetime.utcnow(),
             ticketClass="Economy",
             idPassenger=prof.id,
-            idFlight="AI123",
+            idFlight=flight1.id,
             idBooking=booking1.id
         )
         ticket_prof2 = Ticket(
             purchaseDate=datetime.utcnow(),
             ticketClass="Business",
             idPassenger=prof.id,
-            idFlight="EW456",
+            idFlight=flight2.id,
             idBooking=booking1.id
         )
         ticket_prof3 = Ticket(
             purchaseDate=datetime.utcnow(),
             ticketClass="First Class",
             idPassenger=prof.id,
-            idFlight="GA789",
+            idFlight=flight3.id,
             idBooking=booking1.id
         )
         
@@ -529,9 +530,9 @@ def populate_db(app):
         db.session.add(ticket3)
         db.session.commit()
         
-        bookedSeat1 = BookedSeat(idSeat=1, idTicket=1)
-        bookedSeat2 = BookedSeat(idSeat=2, idTicket=2)
-        bookedSeat3 = BookedSeat(idSeat=3, idTicket=3)
+        bookedSeat1 = BookedSeat(idSeat=1, idTicket=ticket_prof1.id)
+        bookedSeat2 = BookedSeat(idSeat=2, idTicket=ticket_prof2.id)
+        bookedSeat3 = BookedSeat(idSeat=3, idTicket=ticket_prof3.id)
         
                 # Prenoto posti a sedere per ogni biglietto del professor
         bs1 = BookedSeat(idSeat=1, idTicket=ticket_prof1.id)
@@ -545,9 +546,9 @@ def populate_db(app):
         db.session.commit()
         
         # Assegnazione degli extra ai biglietti
-        ticketExtra1 = TicketExtra(idTicket=1, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 1
-        ticketExtra2 = TicketExtra(idTicket=2, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 2
-        ticketExtra3 = TicketExtra(idTicket=3, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 3
+        ticketExtra1 = TicketExtra(idTicket=ticket_prof1.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 1
+        ticketExtra2 = TicketExtra(idTicket=ticket_prof2.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 2
+        ticketExtra3 = TicketExtra(idTicket=ticket_prof3.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 3
         
         # Aggiungo extra ai ticket del professor
         te1 = TicketExtra(idTicket=ticket_prof1.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione per primo biglietto prof

@@ -5,15 +5,18 @@ import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
 export interface Flight {
+  id: number;
   flightCode: string;
-  departureRealTime: string;
-  arrivalRealTime: string;
   departureCity: string;
   arrivalCity: string;
-  economyPrice?: number;
-  firstClassPrice?: number;
+  departureRealTime: string;
+  arrivalRealTime: string;
+  departureTime?: string;
+  arrivalTime?: string;
+  economyPrice: number;
   businessPrice?: number;
-  airline?: {
+  firstClassPrice?: number;
+  airline: {
     name: string;
     iataCode: string;
   };

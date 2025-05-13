@@ -1,1 +1,282 @@
-<p>seats-selection works!</p>
+<div class="bg-gray-200 min-h-screen pb-12">
+  <!-- NAVBAR -->
+  <nav class="sticky top-0 z-50 bg-gray-900 text-white">
+    <div class="container mx-auto px-4 flex items-center justify-between py-4">
+      <a routerLink="/" class="text-3xl font-bold hover:text-blue-300 transition">SkyRoute</a>
+      <div class="hidden md:flex items-center space-x-6">
+        <a routerLink="/home" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Home</a>
+        <a routerLink="/user-page" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Profilo</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- PROGRESS BAR -->
+  <div class="flex items-center justify-center py-4">
+    <img src="/assets/icons/passeggero_grigio_transparent.png" alt="Passeggero" class="w-8 h-8 object-contain" />
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+    <img src="/assets/icons/posti_blu_transparent.png" alt="Posti" class="w-15 h-15 object-contain" />
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+    <img src="/assets/icons/bagagli_grigio_transparent.png" alt="Bagagli" class="w-8 h-8 object-contain" />
+  </div>
+  
+  <!-- STATO DI CARICAMENTO -->
+  <div *ngIf="loading" class="max-w-7xl mx-auto mt-8 px-6 flex justify-center items-center py-16">
+    <div class="text-center">
+      <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-600 mx-auto"></div>
+      <p class="mt-4 text-gray-600">Caricamento dei posti in corso...</p>
+    </div>
+  </div>
+  
+  <!-- MESSAGGIO DI ERRORE -->
+  <div *ngIf="error" class="max-w-7xl mx-auto mt-8 px-6">
+    <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-md">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <svg class="h-5 w-5 text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+          </svg>
+        </div>
+        <div class="ml-3">
+          <p class="text-sm text-red-700">{{ error }}</p>
+          <div class="mt-2">
+            <button (click)="goBack()" class="px-4 py-1.5 bg-red-100 text-red-800 text-xs rounded-md hover:bg-red-200">
+              Torna Indietro
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- CONTENUTO PRINCIPALE -->
+  <div *ngIf="!loading && !error">
+    <!-- VOLO CARD -->
+    <div class="sticky top-16 z-40 px-6">
+      <div class="flex justify-center items-start">
+        <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-7xl flex items-center justify-between">
+          <div class="text-2xl font-semibold text-gray-800">{{ flightInfo.airline }}</div>
+          <div class="text-center">
+            <p class="text-xl font-bold flex items-center justify-center">{{ flightInfo.departure }} ✈ {{ flightInfo.arrival }}</p>
+            <p class="text-gray-500 mt-1">{{ flightInfo.departureDate }} • {{ flightInfo.departureTime }}</p>
+          </div>
+          <div class="flex items-center justify-end">
+            <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
+              <span class="text-sm font-medium uppercase text-gray-400">Base</span>
+              <div class="flex items-baseline">
+                <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ flightInfo.price }}</span>
+                <span class="text-xl font-medium text-gray-900">€</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITOLO SEZIONE -->
+    <div class="max-w-7xl mx-auto mt-8 px-6">
+      <h1 class="text-3xl font-bold text-gray-800">Seleziona i tuoi posti</h1>
+      <p class="text-gray-600 mt-2">Scegli i posti migliori per il tuo viaggio</p>
+    </div>
+
+    <!-- LEGENDA -->
+    <div class="max-w-7xl mx-auto mt-6 px-6">
+      <div class="bg-white rounded-xl shadow-md p-4">
+        <div class="flex flex-wrap gap-6 justify-center">
+          <div *ngIf="airplaneConfig && airplaneConfig.firstClassRows > 0" class="flex items-center">
+            <div class="w-10 h-10 bg-purple-200 border-2 border-purple-500 rounded-lg mr-2"></div>
+            <span class="text-sm text-gray-800">First Class ({{ airplaneConfig.firstClassPrice }}€)</span>
+          </div>
+          <div *ngIf="airplaneConfig && airplaneConfig.businessClassRows > 0" class="flex items-center">
+            <div class="w-10 h-10 bg-blue-200 border-2 border-blue-500 rounded-lg mr-2"></div>
+            <span class="text-sm text-gray-800">Business Class ({{ airplaneConfig.businessClassPrice }}€)</span>
+          </div>
+          <div *ngIf="airplaneConfig && airplaneConfig.economyClassRows > 0" class="flex items-center">
+            <div class="w-10 h-10 bg-green-200 border-2 border-green-500 rounded-lg mr-2"></div>
+            <span class="text-sm text-gray-800">Economy Class ({{ airplaneConfig.economyClassPrice }}€)</span>
+          </div>
+          <div class="flex items-center">
+            <div class="w-10 h-10 bg-gray-200 border-2 border-gray-400 rounded-lg mr-2 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+            <span class="text-sm text-gray-800">Non disponibile</span>
+          </div>
+          <div class="flex items-center">
+            <div class="w-10 h-10 border-2 border-blue-500 bg-blue-100 rounded-lg mr-2 flex items-center justify-center text-blue-500">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span class="text-sm text-gray-800">Selezionato</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAPPA DEI POSTI -->
+    <div class="max-w-7xl mx-auto mt-6 px-6">
+      <div class="bg-white rounded-xl shadow-md p-6 overflow-x-auto">
+        <!-- CABINA AEREO -->
+        <div class="min-w-max relative">
+          <!-- Corridoio e posti -->
+          <div class="h-12 w-1/2 mx-auto mb-8 bg-gray-200 rounded-t-full flex items-center justify-center">
+            <span class="text-sm text-gray-600">Cabina di pilotaggio</span>
+          </div>
+          
+          <!-- POSTI FIRST CLASS -->
+          <div *ngIf="getRowsForClass('first').length > 0" class="mb-10">
+            <div class="text-center mb-3">
+              <h3 class="text-lg font-bold text-purple-800">First Class</h3>
+            </div>
+            
+            <div *ngFor="let row of getRowsForClass('first')" class="flex items-center mb-4">
+              <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              
+              <div class="flex gap-1">
+                <ng-container *ngFor="let seat of getSeatsForRow(row); let i = index">
+                  <!-- Spazio corridoio -->
+                  <div *ngIf="i === getSeatsForRow(row).length / 2" class="w-8"></div>
+                  
+                  <!-- Posto -->
+                  <div 
+                    class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all"
+                    [ngClass]="{
+                      'bg-purple-200 border-2 border-purple-500 hover:bg-purple-300': !seat.booked && !seat.selected,
+                      'bg-gray-200 border-2 border-gray-400 cursor-not-allowed': seat.booked,
+                      'bg-purple-300 border-2 border-purple-500 ring-2 ring-purple-500': seat.selected
+                    }"
+                    (click)="toggleSeatSelection(seat)"
+                  >
+                    <span *ngIf="!seat.booked">{{ seat.seatLetter }}</span>
+                    <svg *ngIf="seat.booked" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+          
+          <!-- POSTI BUSINESS CLASS -->
+          <div *ngIf="getRowsForClass('business').length > 0" class="mb-10">
+            <div class="text-center mb-3">
+              <h3 class="text-lg font-bold text-blue-800">Business Class</h3>
+            </div>
+            
+            <div *ngFor="let row of getRowsForClass('business')" class="flex items-center mb-4">
+              <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              
+              <div class="flex gap-1">
+                <ng-container *ngFor="let seat of getSeatsForRow(row); let i = index">
+                  <!-- Spazio corridoio -->
+                  <div *ngIf="i === getSeatsForRow(row).length / 2" class="w-8"></div>
+                  
+                  <!-- Posto -->
+                  <div 
+                    class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all"
+                    [ngClass]="{
+                      'bg-blue-200 border-2 border-blue-500 hover:bg-blue-300': !seat.booked && !seat.selected,
+                      'bg-gray-200 border-2 border-gray-400 cursor-not-allowed': seat.booked,
+                      'bg-blue-300 border-2 border-blue-500 ring-2 ring-blue-500': seat.selected
+                    }"
+                    (click)="toggleSeatSelection(seat)"
+                  >
+                    <span *ngIf="!seat.booked">{{ seat.seatLetter }}</span>
+                    <svg *ngIf="seat.booked" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+          
+          <!-- POSTI ECONOMY CLASS -->
+          <div *ngIf="getRowsForClass('economy').length > 0" class="mb-10">
+            <div class="text-center mb-3">
+              <h3 class="text-lg font-bold text-green-800">Economy Class</h3>
+            </div>
+            
+            <div *ngFor="let row of getRowsForClass('economy')" class="flex items-center mb-4">
+              <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              
+              <div class="flex gap-1">
+                <ng-container *ngFor="let seat of getSeatsForRow(row); let i = index">
+                  <!-- Spazio corridoio -->
+                  <div *ngIf="i === getSeatsForRow(row).length / 2" class="w-8"></div>
+                  
+                  <!-- Posto -->
+                  <div 
+                    class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all"
+                    [ngClass]="{
+                      'bg-green-200 border-2 border-green-500 hover:bg-green-300': !seat.booked && !seat.selected,
+                      'bg-gray-200 border-2 border-gray-400 cursor-not-allowed': seat.booked,
+                      'bg-green-300 border-2 border-green-500 ring-2 ring-green-500': seat.selected
+                    }"
+                    (click)="toggleSeatSelection(seat)"
+                  >
+                    <span *ngIf="!seat.booked">{{ seat.seatLetter }}</span>
+                    <svg *ngIf="seat.booked" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Coda dell'aereo -->
+          <div class="h-20 w-1/2 mx-auto mt-4 bg-gray-200 rounded-b-lg"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIEPILOGO SELEZIONE E PREZZO -->
+    <div class="max-w-7xl mx-auto mt-6 px-6">
+      <div class="bg-white rounded-xl shadow-md p-6">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h3 class="text-lg font-semibold text-gray-800">Posti selezionati</h3>
+            <div *ngIf="selectedSeats.length > 0" class="mt-2 flex flex-wrap gap-2">
+              <div *ngFor="let seat of selectedSeats" 
+                  class="px-3 py-1 rounded-full text-sm font-semibold"
+                  [ngClass]="{
+                    'bg-purple-100 text-purple-800': seat.seatClass === 'first',
+                    'bg-blue-100 text-blue-800': seat.seatClass === 'business',
+                    'bg-green-100 text-green-800': seat.seatClass === 'economy'
+                  }">
+                {{ seat.rowNumber }}{{ seat.seatLetter }}
+              </div>
+            </div>
+            <div *ngIf="selectedSeats.length === 0" class="mt-2 text-gray-500">
+              Nessun posto selezionato
+            </div>
+          </div>
+          
+          <div class="flex flex-col items-end">
+            <div class="text-right">
+              <div class="text-gray-500">Prezzo totale</div>
+              <div class="text-2xl font-bold">{{ totalPrice.toFixed(2) }}€</div>
+            </div>
+            
+            <div class="mt-4 flex gap-4">
+              <button (click)="goBack()" class="px-6 py-2 border-2 border-blue-600 text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+                Indietro
+              </button>
+              <button (click)="confirmSelection()" 
+                    [disabled]="selectedSeats.length === 0"
+                    class="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">
+                Continua
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

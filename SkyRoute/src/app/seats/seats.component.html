@@ -26,10 +26,10 @@
 <div class="sticky top-16 z-40 px-6">
   <div class="flex justify-center items-start">
     <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
-      <div class="text-2xl font-semibold text-gray-800">Ryanair Airlines</div>
+      <div class="text-2xl font-semibold text-gray-800">{{ flightData.airline }}</div>
       <div class="text-center">
-        <p class="text-xl font-bold flex items-center justify-center">Roma ✈ Parigi</p>
-        <p class="text-gray-500 mt-1">5 Maggio 2025 • 10 Maggio 2025</p>
+        <p class="text-xl font-bold flex items-center justify-center">{{ flightData.departure }} ✈ {{ flightData.arrival }}</p>
+        <p class="text-gray-500 mt-1">{{ flightData.departureDate }}</p>
       </div>
       <div class="flex items-center justify-end">
         <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
@@ -44,7 +44,7 @@
   </div>
 </div>
 
-  <!-- SEZIONE “POSTI PER IL TUO VOLO” -->
+  <!-- SEZIONE "POSTI PER IL TUO VOLO" -->
   <div class="flex justify-center mt-8 px-6">
     <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
 
@@ -61,7 +61,7 @@
 
       <!-- LATO DESTRO: OPZIONI -->
       <div class="space-y-6">
-<!-- Opzione 1: navigazione diretta senza selezione -->
+<!-- Opzione 1: selezione manuale dei posti -->
 <div class="border border-gray-200 rounded-2xl p-6 flex items-center justify-between">
   <div class="flex items-center space-x-4">
     <div>
@@ -72,7 +72,7 @@
   <button
     class="w-12 h-12 border-2 rounded-full flex items-center justify-center transition
            border-blue-800 text-blue-800"
-    routerLink="/seats-selection"
+    (click)="navigateToSeatSelection()"
   >
     <span class="text-2xl font-bold">+</span>
   </button>

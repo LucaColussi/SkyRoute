@@ -99,10 +99,7 @@ export class AirlineDashboardComponent implements OnInit {
       seatsPerRow: [6, [Validators.required, Validators.min(1)]],
       firstClassRows: [1, [Validators.required, Validators.min(0)]],
       businessClassRows: [2, [Validators.required, Validators.min(0)]],
-      economyClassRows: [7, [Validators.required, Validators.min(0)]],
-      firstClassPrice: [150.00, [Validators.required, Validators.min(0)]],
-      businessClassPrice: [100.00, [Validators.required, Validators.min(0)]],
-      economyClassPrice: [50.00, [Validators.required, Validators.min(0)]]
+      economyClassRows: [7, [Validators.required, Validators.min(0)]]
     }, { validators: this.validateRowsTotal });
     
     this.flightForm = this.fb.group({
@@ -458,9 +455,9 @@ export class AirlineDashboardComponent implements OnInit {
       firstClassRows: formData.firstClassRows,
       businessClassRows: formData.businessClassRows,
       economyClassRows: formData.economyClassRows,
-      firstClassPrice: formData.firstClassPrice,
-      businessClassPrice: formData.businessClassPrice,
-      economyClassPrice: formData.economyClassPrice
+      firstClassPrice: 0,       // Prezzo predefinito
+      businessClassPrice: 0,    // Prezzo predefinito
+      economyClassPrice: 0      // Prezzo predefinito
     }).subscribe({
       next: () => {
         this.loadAirplanes();
@@ -470,10 +467,7 @@ export class AirlineDashboardComponent implements OnInit {
           seatsPerRow: 6,
           firstClassRows: 1,
           businessClassRows: 2,
-          economyClassRows: 7,
-          firstClassPrice: 150.00,
-          businessClassPrice: 100.00,
-          economyClassPrice: 50.00
+          economyClassRows: 7
         });
         this.showAddAirplaneForm = false;
       },

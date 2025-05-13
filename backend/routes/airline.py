@@ -193,7 +193,7 @@ def get_flight_statistics():
         # Numero di biglietti venduti per volo
         tickets_by_flight = {}
         for flight in flights:
-            tickets_count = Ticket.query.filter_by(idFlight=flight.flightCode).count()
+            tickets_count = Ticket.query.filter_by(idFlight=flight.id).count()
             tickets_by_flight[flight.flightCode] = tickets_count
         
         # Rotte più popolari
@@ -226,15 +226,15 @@ def get_flight_statistics():
         
         # Statistiche per classi di viaggio
         economy_tickets = Ticket.query.filter_by(ticketClass='Economy').join(
-            Flight, Ticket.idFlight == Flight.flightCode
+            Flight, Ticket.idFlight == Flight.id
         ).filter(Flight.idAirplane.in_(airplanes)).count()
         
         business_tickets = Ticket.query.filter_by(ticketClass='Business').join(
-            Flight, Ticket.idFlight == Flight.flightCode
+            Flight, Ticket.idFlight == Flight.id
         ).filter(Flight.idAirplane.in_(airplanes)).count()
         
         first_class_tickets = Ticket.query.filter_by(ticketClass='First Class').join(
-            Flight, Ticket.idFlight == Flight.flightCode
+            Flight, Ticket.idFlight == Flight.id
         ).filter(Flight.idAirplane.in_(airplanes)).count()
         
         total_tickets = economy_tickets + business_tickets + first_class_tickets
@@ -276,7 +276,7 @@ def get_revenue_report():
         
         # Recupera i voli che utilizzano gli aeroplani della compagnia
         flights = Flight.query.filter(Flight.idAirplane.in_(airplanes)).all()
-        flight_codes = [f.flightCode for f in flights]
+        flight_ids = [f.id for f in flights]
         
         # Calcola le entrate totali
         total_revenue = 0
@@ -286,9 +286,9 @@ def get_revenue_report():
         
         for flight in flights:
             flight_revenue = 0
-            economy_tickets = Ticket.query.filter_by(idFlight=flight.flightCode, ticketClass='Economy').all()
-            business_tickets = Ticket.query.filter_by(idFlight=flight.flightCode, ticketClass='Business').all()
-            first_class_tickets = Ticket.query.filter_by(idFlight=flight.flightCode, ticketClass='First Class').all()
+            economy_tickets = Ticket.query.filter_by(idFlight=flight.id, ticketClass='Economy').all()
+            business_tickets = Ticket.query.filter_by(idFlight=flight.id, ticketClass='Business').all()
+            first_class_tickets = Ticket.query.filter_by(idFlight=flight.id, ticketClass='First Class').all()
             
             # Calcola entrate per classe
             for ticket in economy_tickets:
@@ -335,7 +335,7 @@ def get_revenue_report():
         extra_revenue_by_type = {}
         
         # Per ogni biglietto associato ai voli della compagnia
-        tickets = Ticket.query.filter(Ticket.idFlight.in_(flight_codes)).all()
+        tickets = Ticket.query.filter(Ticket.idFlight.in_(flight_ids)).all()
         for ticket in tickets:
             # Recupera gli extra acquistati con il biglietto
             ticket_extras = TicketExtra.query.filter_by(idTicket=ticket.id).all()

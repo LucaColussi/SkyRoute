@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Airplane, Airline, Flight, AirplaneConfiguration, Seat
+from database import db, Airplane, Airline, Flight, AirplaneConfiguration, Seat, BookedSeat, Ticket
 from .blueprint import routes_bp, create_preflight_response
 
 @routes_bp.route('/airline/airplanes', methods=['GET'])
@@ -315,4 +315,111 @@ def handle_airline_airplane_preflight(registration):
 
 @routes_bp.route('/airline/airplanes/with-config', methods=['OPTIONS'])
 def handle_add_airplane_with_config_preflight():
+    return create_preflight_response()
+
+@routes_bp.route('/public/airplane/<string:registration>/seats', methods=['GET'])
+def get_airplane_seats(registration):
+    try:
+        flight_id = request.args.get('flightId')
+        print(f"DEBUG - get_airplane_seats - Parametri: registration={registration}, flightId={flight_id}")
+        
+        # Verifica che l'aereo esista
+        airplane = Airplane.query.filter_by(registration=registration).first()
+        if not airplane:
+            print(f"DEBUG - get_airplane_seats - Aereo non trovato: {registration}")
+            return jsonify({'error': 'Aereo non trovato'}), 404
+        
+        print(f"DEBUG - get_airplane_seats - Aereo trovato: {airplane.registration}, model: {airplane.model}")
+        
+        # Ottieni tutti i posti dell'aereo
+        seats = Seat.query.filter_by(idAirplane=registration).all()
+        print(f"DEBUG - get_airplane_seats - Trovati {len(seats)} posti per l'aereo")
+        
+        # Ottieni la configurazione dell'aereo
+        config = AirplaneConfiguration.query.filter_by(idAirplane=registration).first()
+        if not config:
+            print(f"DEBUG - get_airplane_seats - Configurazione dell'aereo non trovata")
+        
+        # Se è stato specificato un volo, verifica quali posti sono già prenotati
+        booked_seats_ids = []
+        if flight_id:
+            print(f"DEBUG - get_airplane_seats - Cercando i biglietti per il volo ID {flight_id}")
+            # Trova tutti i biglietti per questo volo
+            tickets = Ticket.query.filter_by(idFlight=flight_id).all()
+            print(f"DEBUG - get_airplane_seats - Trovati {len(tickets)} biglietti per il volo ID {flight_id}")
+            
+            # Per ogni biglietto, trova i posti prenotati
+            for ticket in tickets:
+                print(f"DEBUG - get_airplane_seats - Elaborando il biglietto ID: {ticket.id}")
+                booked = BookedSeat.query.filter_by(idTicket=ticket.id).all()
+                for bs in booked:
+                    booked_seats_ids.append(bs.idSeat)
+            
+            print(f"DEBUG - get_airplane_seats - Posti prenotati: {booked_seats_ids}")
+        
+        seats_data = []
+        for seat in seats:
+            # Determina il prezzo in base alla classe del posto
+            price = 0
+            if config:
+                if seat.seatClass == 'first':
+                    price = float(config.firstClassPrice)
+                elif seat.seatClass == 'business':
+                    price = float(config.businessClassPrice)
+                elif seat.seatClass == 'economy':
+                    price = float(config.economyClassPrice)
+            
+            # Determina se il posto è prenotato per questo volo
+            is_booked = seat.id in booked_seats_ids
+            
+            seats_data.append({
+                'id': seat.id,
+                'rowNumber': seat.rowNumber,
+                'seatLetter': seat.seatLetter,
+                'hasMoreSpace': seat.hasMoreSpace,
+                'seatClass': seat.seatClass,
+                'price': price,
+                'isBooked': is_booked
+            })
+        
+        # Organizza i posti per riga per facilitare la visualizzazione
+        organized_seats = {}
+        for seat in seats_data:
+            row = seat['rowNumber']
+            if row not in organized_seats:
+                organized_seats[row] = []
+            organized_seats[row].append(seat)
+            
+        # Per ogni riga, ordina i posti per lettera
+        for row in organized_seats:
+            organized_seats[row].sort(key=lambda x: x['seatLetter'])
+        
+        # Ottieni la configurazione dell'aereo
+        config_data = None
+        if config:
+            config_data = {
+                'totalRows': config.totalRows,
+                'seatsPerRow': config.seatsPerRow,
+                'firstClassRows': config.firstClassRows,
+                'businessClassRows': config.businessClassRows,
+                'economyClassRows': config.economyClassRows,
+                'firstClassPrice': float(config.firstClassPrice),
+                'businessClassPrice': float(config.businessClassPrice),
+                'economyClassPrice': float(config.economyClassPrice)
+            }
+        
+        print(f"DEBUG - get_airplane_seats - Ritorno successo con {len(seats_data)} posti")
+        return jsonify({
+            'seats': seats_data,
+            'organizedByRow': organized_seats,
+            'configuration': config_data
+        }), 200
+    except Exception as e:
+        print(f"DEBUG - get_airplane_seats - ERRORE: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'Errore nel recupero dei posti: ' + str(e)}), 500
+
+@routes_bp.route('/public/airplane/<string:registration>/seats', methods=['OPTIONS'])
+def handle_airplane_seats_preflight(registration):
     return create_preflight_response()

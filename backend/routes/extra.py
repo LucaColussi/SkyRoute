@@ -275,8 +275,8 @@ def get_flight_extras(flight_code):
         # Verifica che il volo appartenga alla compagnia
         airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
         if not airplane or airplane.idAirline != airline.id:
-            return jsonify({'error': 'Non sei autorizzato a visualizzare gli extra di questo volo'}), 403
-        
+            return jsonify({'error': 'Non sei autorizzato a visualizzare questo volo'}), 403
+            
         # Recupera informazioni sulla rotta
         route = Route.query.get(flight.idRoute)
         if not route:
@@ -287,7 +287,7 @@ def get_flight_extras(flight_code):
         arrivalCity = City.query.get(route.arrivalCity)
         
         # Recupera gli extra già associati al volo
-        flight_extras_query = FlightExtra.query.filter_by(idFlight=flight_code).all()
+        flight_extras_query = FlightExtra.query.filter_by(idFlight=flight.id).all()
         
         flight_extras_ids = [fe.idExtra for fe in flight_extras_query]
         flight_extras = Extra.query.filter(Extra.id.in_(flight_extras_ids)).all()
@@ -381,12 +381,12 @@ def add_flight_extra(flight_code):
             return jsonify({'error': 'Extra non trovato'}), 404
             
         # Verifica se l'extra è già associato al volo
-        if FlightExtra.query.filter_by(idFlight=flight_code, idExtra=data['idExtra']).first():
+        if FlightExtra.query.filter_by(idFlight=flight.id, idExtra=data['idExtra']).first():
             return jsonify({'error': 'Extra già associato al volo'}), 400
             
         # Crea l'associazione tra volo ed extra
         new_flight_extra = FlightExtra(
-            idFlight=flight_code,
+            idFlight=flight.id,
             idExtra=data['idExtra']
         )
         
@@ -434,13 +434,13 @@ def delete_flight_extra(flight_code, extra_id):
             return jsonify({'error': 'Non sei autorizzato a rimuovere extra da questo volo'}), 403
             
         # Recupera l'associazione tra volo ed extra
-        flight_extra = FlightExtra.query.filter_by(idFlight=flight_code, idExtra=extra_id).first()
+        flight_extra = FlightExtra.query.filter_by(idFlight=flight.id, idExtra=extra_id).first()
         if not flight_extra:
             return jsonify({'error': 'Extra non associato al volo'}), 404
             
         # Verifica se ci sono biglietti che hanno acquistato questo extra
         ticket_extras = TicketExtra.query.join(Ticket).filter(
-            Ticket.idFlight == flight_code,
+            Ticket.idFlight == flight.id,
             TicketExtra.idExtra == extra_id
         ).all()
         
