@@ -77,7 +77,8 @@ export class TicketComponent implements OnInit {
     this.route.queryParams.subscribe(params => {
       // Volo diretto
       if (params['flightId']) {
-        this.flightService.getFlightDetails(params['flightId']).subscribe({
+        const flightId = Number(params['flightId']);
+        this.flightService.getFlightDetails(flightId).subscribe({
           next: (flight) => {
             if (flight) {
               this.updateFlightDataFromFlight(flight);
@@ -95,9 +96,11 @@ export class TicketComponent implements OnInit {
       } 
       // Volo con scalo
       else if (params['firstFlightId'] && params['secondFlightId']) {
+        const firstFlightId = Number(params['firstFlightId']);
+        const secondFlightId = Number(params['secondFlightId']);
         this.flightService.getStopoverFlightDetails(
-          params['firstFlightId'], 
-          params['secondFlightId']
+          firstFlightId, 
+          secondFlightId
         ).subscribe({
           next: (stopover) => {
             if (stopover) {
@@ -248,5 +251,25 @@ export class TicketComponent implements OnInit {
   // Metodo per ottenere la parte intera del prezzo
   get priceWhole(): string {
     return this.flightData.price.toFixed(2).split('.')[0];
+  }
+
+  // Metodo per la navigazione alla pagina dei posti
+  navigateToSeats(): void {
+    // Salva i dati del volo selezionato nel localStorage
+    // Questi dati verranno utilizzati dalla pagina seats
+    localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
+    
+    // Salva i dati dei passeggeri
+    localStorage.setItem('passengers', JSON.stringify(this.passengers));
+    
+    // Se il volo ha un ID, salvarlo nel localStorage
+    this.route.queryParams.subscribe(params => {
+      if (params['flightId']) {
+        localStorage.setItem('selectedFlightId', params['flightId']);
+      } else if (params['firstFlightId']) {
+        // Nel caso di voli con scalo, utilizziamo l'ID del primo volo
+        localStorage.setItem('selectedFlightId', params['firstFlightId']);
+      }
+    });
   }
 }

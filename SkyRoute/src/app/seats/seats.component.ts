@@ -2,11 +2,22 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
+import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { environment } from '../../environments/environment';
+
+interface Passenger {
+  type: string;
+  index: number;
+  salutation: string;
+  firstName: string;
+  lastName: string;
+}
 
 @Component({
   selector: 'app-seats',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, HttpClientModule, FormsModule],
   templateUrl: './seats.component.html',
   styleUrls: ['./seats.component.css']
 })
@@ -22,17 +33,69 @@ export class SeatsComponent implements OnInit {
     arrival: 'Parigi',
     departureDate: '5 Maggio 2025'
   };
+  
+  // Passeggeri recuperati dal localStorage
+  passengers: Passenger[] = [];
+  
+  loading = true;
+  error: string | null = null;
 
-  constructor(private router: Router) {}
+  constructor(
+    public router: Router,
+    private http: HttpClient
+  ) {}
   
   ngOnInit(): void {
-    // Recupera info volo se disponibile
-    const storedFlightCode = localStorage.getItem('selectedFlightCode');
-    if (!storedFlightCode) {
-      // In un'app reale, dovremmo reindirizzare alla selezione volo
-      // ma per ora usiamo i dati di esempio
-      localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
+    // Recupera l'ID del volo dal localStorage
+    const flightId = localStorage.getItem('selectedFlightId');
+    const flightCode = localStorage.getItem('selectedFlightCode');
+    
+    // Recupera i passeggeri dal localStorage
+    const savedPassengersString = localStorage.getItem('passengers');
+    if (savedPassengersString) {
+      try {
+        this.passengers = JSON.parse(savedPassengersString);
+      } catch (error) {
+        console.error('Errore nel parsing dei passeggeri:', error);
+        this.error = 'Errore nel recupero dei dati dei passeggeri';
+      }
     }
+    
+    if (flightId) {
+      // Carica i dettagli del volo dall'API utilizzando l'ID
+      this.loadFlightDetails(Number(flightId));
+    } else if (flightCode) {
+      // Se non c'è l'ID ma c'è il codice del volo, usa quello
+      // In un caso reale, potremmo caricare anche i dettagli da qui
+      this.flightData.flightCode = flightCode;
+      this.loading = false;
+    } else {
+      // Non ci sono dati del volo nel localStorage
+      console.warn('Nessun dato di volo trovato nel localStorage');
+      this.error = 'Nessun volo selezionato';
+      this.loading = false;
+    }
+  }
+  
+  loadFlightDetails(flightId: number): void {
+    this.http.get<any>(`${environment.apiUrl}/public/flights/id/${flightId}`).subscribe({
+      next: (flight) => {
+        this.flightData = {
+          id: flight.id,
+          flightCode: flight.flightCode,
+          airline: flight.airline?.name || 'Compagnia sconosciuta',
+          departure: flight.departureCity,
+          arrival: flight.arrivalCity,
+          departureDate: new Date(flight.departureRealTime).toLocaleDateString('it-IT')
+        };
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Errore nel caricamento dei dettagli del volo:', err);
+        this.error = 'Impossibile caricare i dettagli del volo';
+        this.loading = false;
+      }
+    });
   }
 
   selectOption(option: 'best' | 'random'): void {
@@ -42,6 +105,8 @@ export class SeatsComponent implements OnInit {
   navigateToSeatSelection(): void {
     // Assicuriamoci che il codice del volo sia salvato
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
+    localStorage.setItem('selectedFlightId', this.flightData.id.toString());
+    
     this.router.navigate(['/seats-selection']);
   }
 
@@ -51,6 +116,7 @@ export class SeatsComponent implements OnInit {
       localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
       localStorage.setItem('selectedFlightId', this.flightData.id.toString());
     }
+    
     // Redirect alla pagina di selezione posti
     this.router.navigate(['/seats-selection']);
   }
@@ -59,6 +125,7 @@ export class SeatsComponent implements OnInit {
     // Salva il flightCode nel localStorage e l'ID del volo
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     localStorage.setItem('selectedFlightId', this.flightData.id.toString());
+    
     // Redirect alla pagina di prenotazione
     this.router.navigate(['/booking']);
   }

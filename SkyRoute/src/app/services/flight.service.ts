@@ -172,25 +172,25 @@ export class FlightService {
   }
 
   // Metodo per ottenere i dettagli di un volo specifico
-  getFlightDetails(flightCode: string): Observable<Flight | null> {
+  getFlightDetails(flightId: number): Observable<Flight | null> {
     // Prima proviamo a cercare dal backend
-    return this.http.get<Flight>(`${this.apiUrl}/public/flights/${flightCode}`).pipe(
+    return this.http.get<Flight>(`${this.apiUrl}/public/flights/id/${flightId}`).pipe(
       catchError(error => {
         console.error('Errore nel recupero del volo dal backend:', error);
         // Se il backend fallisce, proviamo con i dati locali
         return this.getFlights().pipe(
-          map(flights => flights.find(flight => flight.flightCode === flightCode) || null)
+          map(flights => flights.find(flight => flight.id === flightId) || null)
         );
       })
     );
   }
   
   // Metodo per ottenere i dettagli di un volo con scalo
-  getStopoverFlightDetails(firstFlightCode: string, secondFlightCode: string): Observable<FlightWithStopover | null> {
+  getStopoverFlightDetails(firstFlightId: number, secondFlightId: number): Observable<FlightWithStopover | null> {
     // Ottieni entrambi i voli
     return forkJoin({
-      firstFlight: this.getFlightDetails(firstFlightCode),
-      secondFlight: this.getFlightDetails(secondFlightCode)
+      firstFlight: this.getFlightDetails(firstFlightId),
+      secondFlight: this.getFlightDetails(secondFlightId)
     }).pipe(
       map(result => {
         const { firstFlight, secondFlight } = result;
@@ -312,6 +312,7 @@ export class FlightService {
   private getFallbackFlights(): Observable<Flight[]> {
     return of([
       {
+        id: 1,
         flightCode: 'AI123',
         departureRealTime: '2023-05-07T08:45:00',
         arrivalRealTime: '2023-05-07T13:20:00',
@@ -324,6 +325,7 @@ export class FlightService {
         }
       },
       {
+        id: 2,
         flightCode: 'RY456',
         departureRealTime: '2023-05-07T10:00:00',
         arrivalRealTime: '2023-05-07T16:10:00',
@@ -336,6 +338,7 @@ export class FlightService {
         }
       },
       {
+        id: 3,
         flightCode: 'EW789',
         departureRealTime: '2023-05-07T14:20:00',
         arrivalRealTime: '2023-05-07T18:45:00',
@@ -348,6 +351,7 @@ export class FlightService {
         }
       },
       {
+        id: 4,
         flightCode: 'GA456',
         departureRealTime: '2023-05-07T11:30:00',
         arrivalRealTime: '2023-05-07T15:45:00',
@@ -361,6 +365,7 @@ export class FlightService {
       },
       // Aggiungiamo voli di esempio con possibili scali
       {
+        id: 5,
         flightCode: 'LH234',
         departureRealTime: '2023-05-07T09:00:00',
         arrivalRealTime: '2023-05-07T11:00:00',
@@ -373,6 +378,7 @@ export class FlightService {
         }
       },
       {
+        id: 6,
         flightCode: 'IB567',
         departureRealTime: '2023-05-07T14:00:00', // 3 ore dopo l'arrivo a Roma
         arrivalRealTime: '2023-05-07T15:30:00',
@@ -385,6 +391,7 @@ export class FlightService {
         }
       },
       {
+        id: 7,
         flightCode: 'BA891',
         departureRealTime: '2023-05-07T09:30:00',
         arrivalRealTime: '2023-05-07T11:15:00',
@@ -397,6 +404,7 @@ export class FlightService {
         }
       },
       {
+        id: 8,
         flightCode: 'AZ345',
         departureRealTime: '2023-05-07T14:30:00', // 3+ ore dopo l'arrivo a Milano
         arrivalRealTime: '2023-05-07T16:00:00',

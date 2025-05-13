@@ -112,8 +112,8 @@ export class AirlineDashboardComponent implements OnInit {
       departureRealTime: ['', Validators.required],
       arrivalRealTime: ['', Validators.required],
       economyPrice: ['', [Validators.required, Validators.min(0)]],
-      businessPrice: ['', Validators.min(0)],
-      firstClassPrice: ['', Validators.min(0)]
+      businessPrice: ['', [Validators.required, Validators.min(0)]],
+      firstClassPrice: ['', [Validators.required, Validators.min(0)]]
     });
     
     this.routeForm = this.fb.group({
@@ -505,15 +505,18 @@ export class AirlineDashboardComponent implements OnInit {
       }
       
       // Convertiamo i campi numerici per assicurarci che siano numeri
-      flightData.economyPrice = parseFloat(flightData.economyPrice);
+      flightData.economyPrice = parseFloat(flightData.economyPrice || '0');
       
-      if (flightData.businessPrice) {
-        flightData.businessPrice = parseFloat(flightData.businessPrice);
-      }
+      // Assicuriamoci che businessPrice e firstClassPrice siano sempre impostati
+      // anche se sono vuoti nel form
+      flightData.businessPrice = parseFloat(flightData.businessPrice || '0');
+      flightData.firstClassPrice = parseFloat(flightData.firstClassPrice || '0');
       
-      if (flightData.firstClassPrice) {
-        flightData.firstClassPrice = parseFloat(flightData.firstClassPrice);
-      }
+      // DEBUG: Stampiamo i prezzi prima di inviarli
+      console.log('Prezzi del volo prima dell\'invio:');
+      console.log('Economy Price:', flightData.economyPrice, typeof flightData.economyPrice);
+      console.log('Business Price:', flightData.businessPrice, typeof flightData.businessPrice);
+      console.log('First Class Price:', flightData.firstClassPrice, typeof flightData.firstClassPrice);
       
       // Convertire idRoute a intero
       flightData.idRoute = parseInt(flightData.idRoute, 10);
@@ -525,7 +528,8 @@ export class AirlineDashboardComponent implements OnInit {
           console.log('Volo aggiunto:', response);
           this.loadFlights();
           this.toggleAddFlightForm();
-          // Potremmo aggiungere un messaggio di successo
+          // Aggiungiamo un messaggio di successo con dettagli sui prezzi
+          alert(`Volo ${response.flight.flightCode} aggiunto con successo!\n\nPrezzi salvati:\n- Economy: €${response.flight.economyPrice}\n- Business: €${response.flight.businessPrice}\n- First Class: €${response.flight.firstClassPrice}`);
         },
         error: (error) => {
           console.error('Errore nell\'aggiunta del volo:', error);

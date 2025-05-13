@@ -140,6 +140,7 @@ def get_public_flights():
                 airline = Airline.query.get(airplane.idAirline)
             
             flights_data.append({
+                'id': flight.id,
                 'flightCode': flight.flightCode,
                 'departureRealTime': flight.departureRealTime.isoformat(),
                 'arrivalRealTime': flight.arrivalRealTime.isoformat(),
@@ -270,6 +271,21 @@ def add_airline_flight():
                 print(f"  businessPrice: {data['businessPrice']}, tipo: {type(data['businessPrice'])}")
             if 'firstClassPrice' in data:
                 print(f"  firstClassPrice: {data['firstClassPrice']}, tipo: {type(data['firstClassPrice'])}")
+            
+            # Verifica dettagliata dei prezzi
+            print(f"DEBUG - add_airline_flight: Dettagli prezzi:")
+            print(f"  economyPrice presente: {'economyPrice' in data}")
+            print(f"  businessPrice presente: {'businessPrice' in data}")
+            print(f"  firstClassPrice presente: {'firstClassPrice' in data}")
+            
+            # Controllo dei valori di prezzo nulli
+            economy_price = data.get('economyPrice')
+            business_price = data.get('businessPrice')
+            first_class_price = data.get('firstClassPrice')
+            
+            print(f"  economyPrice value: {economy_price}")
+            print(f"  businessPrice value: {business_price}")
+            print(f"  firstClassPrice value: {first_class_price}")
         except Exception as e:
             print(f"DEBUG - add_airline_flight: Errore nel parsing dei dati: {str(e)}")
             
@@ -294,10 +310,23 @@ def add_airline_flight():
                 businessPrice=data.get('businessPrice')
             )
             
+            # Debug dopo la creazione del volo
+            print(f"DEBUG - add_airline_flight: Prezzi salvati nell'oggetto Flight:")
+            print(f"  economyPrice: {new_flight.economyPrice}")
+            print(f"  businessPrice: {new_flight.businessPrice}")
+            print(f"  firstClassPrice: {new_flight.firstClassPrice}")
+            
             # Salvataggio nel database
             db.session.add(new_flight)
             db.session.commit()
             print(f"DEBUG - add_airline_flight: Volo creato con successo")
+            
+            # Verifico i dati dopo il commit
+            flight_saved = Flight.query.filter_by(flightCode=data['flightCode']).first()
+            print(f"DEBUG - add_airline_flight: Prezzi dopo il commit:")
+            print(f"  economyPrice: {flight_saved.economyPrice}")
+            print(f"  businessPrice: {flight_saved.businessPrice}")
+            print(f"  firstClassPrice: {flight_saved.firstClassPrice}")
             
             # NON aggiungiamo automaticamente extra al volo
             # La compagnia aerea dovrà scegliere quali extra associare
@@ -566,4 +595,50 @@ def get_flight_airplane_details(flight_code):
 
 @routes_bp.route('/public/flights/<string:flight_code>/airplane', methods=['OPTIONS'])
 def handle_flight_airplane_details_preflight(flight_code):
+    return create_preflight_response()
+
+@routes_bp.route('/public/flights/id/<int:flight_id>', methods=['GET'])
+def get_public_flight_details_by_id(flight_id):
+    try:
+        # Cerca il volo per ID
+        flight = Flight.query.get(flight_id)
+        
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Recupera informazioni sulla rotta
+        route = Route.query.get(flight.idRoute)
+        departure_city = City.query.get(route.departureCity)
+        arrival_city = City.query.get(route.arrivalCity)
+        
+        # Recupera informazioni sull'aereo e sulla compagnia aerea
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        airline = None
+        if airplane:
+            airline = Airline.query.get(airplane.idAirline)
+        
+        flight_data = {
+            'id': flight.id,
+            'flightCode': flight.flightCode,
+            'departureRealTime': flight.departureRealTime.isoformat(),
+            'arrivalRealTime': flight.arrivalRealTime.isoformat(),
+            'departureTime': flight.departureTime.isoformat() if flight.departureTime else None,
+            'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
+            'departureCity': departure_city.name,
+            'arrivalCity': arrival_city.name,
+            'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
+            'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
+            'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,
+            'airline': {
+                'name': airline.name if airline else 'Sconosciuta',
+                'iataCode': airline.iataCode if airline else 'XX'
+            } if airline else None
+        }
+        
+        return jsonify(flight_data), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero del volo: ' + str(e)}), 500
+
+@routes_bp.route('/public/flights/id/<int:flight_id>', methods=['OPTIONS'])
+def handle_public_flight_details_by_id_preflight(flight_id):
     return create_preflight_response()

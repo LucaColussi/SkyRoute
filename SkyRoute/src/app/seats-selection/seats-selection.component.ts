@@ -15,6 +15,16 @@ interface Seat {
   selected: boolean;
   booked: boolean;
   price: number;
+  assignedPassenger?: Passenger; // Passeggero assegnato al posto
+}
+
+interface Passenger {
+  type: string;
+  index: number;
+  salutation: string;
+  firstName: string;
+  lastName: string;
+  assignedSeatId?: number; // ID del posto assegnato al passeggero
 }
 
 interface AirplaneConfiguration {
@@ -53,13 +63,19 @@ interface Flight {
 })
 export class SeatsSelectionComponent implements OnInit {
   seats: Seat[] = [];
-  selectedSeats: Seat[] = [];
+  passengers: Passenger[] = []; // Lista dei passeggeri
+  
+  // Passeggero attualmente selezionato per l'assegnazione del posto
+  selectedPassengerIndex: number = 1;
   
   airplaneConfig: AirplaneConfiguration | null = null;
   flight: Flight | null = null;
   airplaneRegistration: string = '';
   flightCode: string = '';
   flightId: number | null = null;
+  
+  // Numero massimo di posti selezionabili (default a 1 passeggero)
+  maxSelectableSeats: number = 1;
   
   // Lettere per i posti a sedere
   seatLetters: string[] = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -91,6 +107,20 @@ export class SeatsSelectionComponent implements OnInit {
     this.flightCode = this.route.snapshot.queryParams['flightCode'] || localStorage.getItem('selectedFlightCode') || '';
     this.flightId = parseInt(localStorage.getItem('selectedFlightId') || '0', 10);
     
+    // Carica i passeggeri dal localStorage
+    const savedPassengersString = localStorage.getItem('passengers');
+    if (savedPassengersString) {
+      try {
+        this.passengers = JSON.parse(savedPassengersString);
+        console.log('Passeggeri caricati:', this.passengers);
+      } catch (error) {
+        console.error('Errore nel parsing dei passeggeri:', error);
+        this.error = 'Errore nel recupero dei dati dei passeggeri';
+      }
+    } else {
+      this.error = 'Nessun passeggero trovato. Torna alla pagina precedente.';
+    }
+    
     if (!this.flightCode && !this.flightId) {
       this.error = 'Nessun volo selezionato';
       this.loading = false;
@@ -102,10 +132,16 @@ export class SeatsSelectionComponent implements OnInit {
   }
   
   loadFlightDetails(): void {
-    this.http.get<Flight>(`${environment.apiUrl}/public/flights/${this.flightCode}`).subscribe({
+    // Utilizziamo l'ID del volo se disponibile, altrimenti il codice del volo
+    const endpoint = this.flightId && this.flightId > 0 
+      ? `${environment.apiUrl}/public/flights/id/${this.flightId}`
+      : `${environment.apiUrl}/public/flights/${this.flightCode}`;
+    
+    this.http.get<Flight>(endpoint).subscribe({
       next: (flight) => {
         this.flight = flight;
         this.flightId = flight.id;
+        this.flightCode = flight.flightCode;
         
         // Aggiorna le informazioni del volo visualizzate
         this.flightInfo = {
@@ -170,27 +206,84 @@ export class SeatsSelectionComponent implements OnInit {
     });
   }
   
+  // Seleziona il passeggero corrente per l'assegnazione del posto
+  selectPassenger(index: number): void {
+    this.selectedPassengerIndex = index;
+  }
+  
+  // Verifica se un passeggero ha già un posto assegnato
+  hasAssignedSeat(passengerId: number): boolean {
+    return this.passengers.some(p => p.index === passengerId && p.assignedSeatId !== undefined);
+  }
+  
+  // Ottieni l'etichetta del posto assegnato a un passeggero
+  getAssignedSeatLabel(passengerId: number): string {
+    const passenger = this.passengers.find(p => p.index === passengerId);
+    if (passenger && passenger.assignedSeatId) {
+      const seat = this.seats.find(s => s.id === passenger.assignedSeatId);
+      if (seat) {
+        return `${seat.rowNumber}${seat.seatLetter}`;
+      }
+    }
+    return 'Nessun posto';
+  }
+  
   toggleSeatSelection(seat: Seat): void {
     if (seat.booked) {
       return; // Non si possono selezionare posti già prenotati
     }
     
-    seat.selected = !seat.selected;
+    // Se il posto è già assegnato a questo passeggero, deselezionalo
+    const currentPassenger = this.passengers.find(p => p.index === this.selectedPassengerIndex);
+    if (!currentPassenger) {
+      return;
+    }
     
-    if (seat.selected) {
-      this.selectedSeats.push(seat);
-    } else {
-      const index = this.selectedSeats.findIndex(s => s.id === seat.id);
-      if (index !== -1) {
-        this.selectedSeats.splice(index, 1);
+    if (seat.selected && seat.assignedPassenger && seat.assignedPassenger.index === currentPassenger.index) {
+      // Deseleziona il posto
+      seat.selected = false;
+      seat.assignedPassenger = undefined;
+      currentPassenger.assignedSeatId = undefined;
+    } 
+    // Se il posto è assegnato a un altro passeggero, mostro un avviso
+    else if (seat.selected && seat.assignedPassenger) {
+      alert(`Questo posto è già assegnato a ${seat.assignedPassenger.salutation} ${seat.assignedPassenger.firstName} ${seat.assignedPassenger.lastName}`);
+      return;
+    }
+    // Se il passeggero ha già un posto assegnato, deseleziono quello precedente e seleziono il nuovo
+    else if (currentPassenger.assignedSeatId) {
+      // Trova il posto precedentemente assegnato e deselezionalo
+      const oldSeat = this.seats.find(s => s.id === currentPassenger.assignedSeatId);
+      if (oldSeat) {
+        oldSeat.selected = false;
+        oldSeat.assignedPassenger = undefined;
       }
+      
+      // Seleziona il nuovo posto
+      seat.selected = true;
+      seat.assignedPassenger = currentPassenger;
+      currentPassenger.assignedSeatId = seat.id;
+    }
+    // Altrimenti seleziona semplicemente il posto
+    else {
+      seat.selected = true;
+      seat.assignedPassenger = currentPassenger;
+      currentPassenger.assignedSeatId = seat.id;
     }
     
     this.calculateTotalPrice();
   }
   
+  isSeatAssignedToCurrentPassenger(seat: Seat): boolean {
+    return seat.selected && 
+           seat.assignedPassenger !== undefined && 
+           seat.assignedPassenger.index === this.selectedPassengerIndex;
+  }
+  
   calculateTotalPrice(): void {
-    this.totalPrice = this.selectedSeats.reduce((total, seat) => total + seat.price, 0);
+    this.totalPrice = this.seats
+      .filter(seat => seat.selected)
+      .reduce((total, seat) => total + seat.price, 0);
   }
   
   getRowsForClass(seatClass: 'first' | 'business' | 'economy'): number[] {
@@ -207,14 +300,33 @@ export class SeatsSelectionComponent implements OnInit {
       .sort((a, b) => a.seatLetter.localeCompare(b.seatLetter));
   }
   
+  // Verifica se tutti i passeggeri hanno un posto assegnato
+  allPassengersHaveSeats(): boolean {
+    return this.passengers.every(p => p.assignedSeatId !== undefined);
+  }
+  
   confirmSelection(): void {
-    if (this.selectedSeats.length === 0) {
-      alert('Seleziona almeno un posto prima di continuare');
+    // Verifica se tutti i passeggeri hanno un posto assegnato
+    if (!this.allPassengersHaveSeats()) {
+      const unassigned = this.passengers.filter(p => p.assignedSeatId === undefined).length;
+      alert(`Attenzione: ${unassigned} passeggeri non hanno ancora un posto assegnato. Assegna un posto a tutti i passeggeri prima di continuare.`);
       return;
     }
     
+    // Prepara i dati dei posti selezionati includendo i passeggeri assegnati
+    const selectedSeatsWithPassengers = this.seats
+      .filter(seat => seat.selected)
+      .map(seat => {
+        return {
+          ...seat,
+          passengerName: seat.assignedPassenger ? 
+            `${seat.assignedPassenger.salutation} ${seat.assignedPassenger.firstName} ${seat.assignedPassenger.lastName}` : 
+            'Nessun passeggero'
+        };
+      });
+    
     // Salva i posti selezionati nel localStorage per usarli nella prossima pagina
-    localStorage.setItem('selectedSeats', JSON.stringify(this.selectedSeats));
+    localStorage.setItem('selectedSeats', JSON.stringify(selectedSeatsWithPassengers));
     localStorage.setItem('seatsPrice', this.totalPrice.toString());
     
     // Redirect alla prossima pagina del flusso (ad es. bagagli)

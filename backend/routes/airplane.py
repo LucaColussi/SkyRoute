@@ -361,7 +361,20 @@ def get_airplane_seats(registration):
         for seat in seats:
             # Determina il prezzo in base alla classe del posto
             price = 0
-            if config:
+            
+            # Se abbiamo l'ID del volo, prendiamo i prezzi da lì
+            if flight_id:
+                flight = Flight.query.get(flight_id)
+                if flight:
+                    if seat.seatClass == 'first':
+                        price = float(flight.firstClassPrice) if flight.firstClassPrice else 0
+                    elif seat.seatClass == 'business':
+                        price = float(flight.businessPrice) if flight.businessPrice else 0
+                    elif seat.seatClass == 'economy':
+                        price = float(flight.economyPrice) if flight.economyPrice else 0
+                    print(f"DEBUG - get_airplane_seats - Prezzo per posto {seat.rowNumber}{seat.seatLetter} ({seat.seatClass}): {price}€ dal volo ID={flight_id}")
+            # Se non c'è ID del volo o non è stato trovato, usiamo i prezzi della configurazione dell'aereo
+            elif config:
                 if seat.seatClass == 'first':
                     price = float(config.firstClassPrice)
                 elif seat.seatClass == 'business':
