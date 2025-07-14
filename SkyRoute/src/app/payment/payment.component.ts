@@ -323,6 +323,7 @@ export class PaymentComponent implements OnInit {
     }
     
     console.log('Payment data:', paymentData);
+    console.log('Passengers with seat assignments:', this.passengers);
     console.log('API URL:', `${environment.apiUrl}/tickets/purchase`);
     
     // Chiama l'API per processare il pagamento
@@ -342,9 +343,9 @@ export class PaymentComponent implements OnInit {
         localStorage.removeItem('baseTicketPrice');
         // Non rimuoviamo airlineExtras e airportExtras perché servono per calcolare i prezzi nel ticket component
         
-        // Naviga alla pagina del biglietto dopo 2 secondi
+        // Naviga alla pagina utente dopo 2 secondi
         setTimeout(() => {
-          this.router.navigate(['/ticket']);
+          this.router.navigate(['/user-page']);
         }, 2000);
       },
       error: (err) => {

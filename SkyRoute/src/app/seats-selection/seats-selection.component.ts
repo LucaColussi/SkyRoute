@@ -329,6 +329,9 @@ export class SeatsSelectionComponent implements OnInit {
     localStorage.setItem('selectedSeats', JSON.stringify(selectedSeatsWithPassengers));
     localStorage.setItem('seatsPrice', this.totalPrice.toString());
     
+    // IMPORTANTE: Salva anche i passeggeri aggiornati con i posti assegnati
+    localStorage.setItem('passengers', JSON.stringify(this.passengers));
+    
     // Redirect alla prossima pagina del flusso (ad es. bagagli)
     this.router.navigate(['/luggages']);
   }

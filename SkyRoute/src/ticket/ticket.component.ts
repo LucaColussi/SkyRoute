@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
-import { FlightService, Flight, FlightWithStopover } from '../services/flight.service';
+import { FlightService, Flight, FlightWithStopover } from '../app/services/flight.service';
 
 type CategoryKey = 'adult' | 'child' | 'infant';
 
