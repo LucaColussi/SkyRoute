@@ -95,16 +95,63 @@ export class AuthService {
   }
 
   getUserTickets(): Observable<any[]> {
+    console.log('🎫 AuthService.getUserTickets() chiamato');
+    console.log('🎫 URL API:', `${this.apiUrl}/get/tickets`);
+    
     // Il token JWT è già incluso nell'header tramite l'interceptor
     return this.http.get<any>(`${this.apiUrl}/get/tickets`).pipe(
       map(response => {
+        console.log('🎫 RISPOSTA RAW dal backend (AuthService):', response);
+        console.log('🎫 Tipo di risposta:', typeof response);
+        
         // Estrai l'array dei biglietti dalla risposta
         const tickets = response.tickets || [];
-        // Ora i dati arrivano completi dal backend, non serve più aggiungere informazioni dummy
-        return tickets;
+        console.log('🎫 Biglietti estratti dalla risposta:', tickets);
+        console.log('🎫 Numero di biglietti estratti:', tickets.length);
+        
+        // Aggiungi informazioni mancanti sui voli
+        const processedTickets = tickets.map((ticket: any) => {
+          console.log('🎫 Processando biglietto:', ticket);
+          
+          // Aggiungi informazioni dummy sulla compagnia aerea e l'aereo
+          // Dal momento che il backend potrebbe non fornire questi dati
+          return {
+            ...ticket,
+            // Aggiungi informazioni sul volo se non già presenti
+            flight: {
+              flightCode: ticket.flight?.flightCode || 'N/A',
+              departureRealTime: ticket.flight?.departureRealTime,
+              arrivalRealTime: ticket.flight?.arrivalRealTime,
+              // Informazioni sulla compagnia aerea
+              airline: {
+                name: this.getAirlineNameFromCode(ticket.flight?.flightCode?.substring(0, 2) || 'XX'),
+                iataCode: ticket.flight?.flightCode?.substring(0, 2) || 'XX'
+              },
+              // Informazioni sull'aereo
+              airplane: {
+                registration: 'Informazione richiedibile',
+                model: this.getAirplaneModelFromFlightCode(ticket.flight?.flightCode || ''),
+                hasWifi: true
+              }
+            },
+            // Se il posto non ha un ID, assegna un valore fittizio
+            seat: ticket.seat ? {
+              ...ticket.seat,
+              id: ticket.seat.id || Math.floor(Math.random() * 1000)
+            } : null
+          };
+        });
+        
+        console.log('🎫 Biglietti dopo elaborazione (AuthService):', processedTickets);
+        console.log('🎫 Numero finale di biglietti (AuthService):', processedTickets.length);
+        
+        return processedTickets;
       }),
       catchError(error => {
-        console.error('Errore durante il recupero dei biglietti:', error);
+        console.error('💥 ERRORE durante il recupero dei biglietti (AuthService):', error);
+        console.error('💥 Status code:', error.status);
+        console.error('💥 Messaggio:', error.message);
+        console.error('💥 Errore completo:', JSON.stringify(error, null, 2));
         // Ritorna un array vuoto in caso di errore
         return of([]);
       })
