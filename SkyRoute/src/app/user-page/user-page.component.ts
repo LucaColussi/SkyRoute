@@ -42,20 +42,18 @@ interface Ticket {
   flightCode: string;
   purchaseDate: string;
   ticketClass: string;
-  price: number; // Prezzo base del volo
-  departure: string; // Nome della città di partenza
-  arrival: string; // Nome della città di arrivo
+  departure: string;
+  arrival: string;
   departureRealTime: string;
   arrivalRealTime: string;
+  price: number;
   status: string;
   extras: Extra[];
-  totalExtrasPrice: number;
   seat: {
     id: number;
     rowNumber: number;
     seatLetter: string;
     hasMoreSpace: boolean;
-    seatClass: string;
   };
   flight: Flight;
 }
@@ -117,15 +115,57 @@ export class UserPageComponent implements OnInit {
     // Recupera i biglietti dell'utente con tutte le informazioni correlate
     this.authService.getUserTickets().subscribe({
       next: (tickets) => {
-        console.log('DEBUG - Tickets received:', tickets);
-        this.tickets = tickets;
-        // Log dei posti per debug
-        tickets.forEach((ticket: any, index: number) => {
-          console.log(`DEBUG - Ticket ${index + 1}:`, {
-            id: ticket.id,
-            flightCode: ticket.flightCode,
-            seat: ticket.seat
-          });
+        // Aggiungo i dati mancanti per flight e airline se non sono presenti
+        this.tickets = tickets.map(ticket => {
+          // Assicuriamoci che flight esista
+          if (!ticket.flight) {
+            ticket.flight = {
+              flightCode: ticket.flightCode,
+              departureRealTime: ticket.departureRealTime,
+              arrivalRealTime: ticket.arrivalRealTime,
+              airline: {
+                name: 'Informazione non disponibile',
+                iataCode: '--'
+              },
+              airplane: {
+                registration: 'Informazione non disponibile',
+                model: 'Informazione non disponibile',
+                hasWifi: false
+              }
+            };
+          } else {
+            // Assicuriamoci che airline e airplane esistano
+            if (!ticket.flight.airline) {
+              ticket.flight.airline = {
+                name: 'Informazione non disponibile',
+                iataCode: '--'
+              };
+            }
+            if (!ticket.flight.airplane) {
+              ticket.flight.airplane = {
+                registration: 'Informazione non disponibile',
+                model: 'Informazione non disponibile',
+                hasWifi: false
+              };
+            }
+          }
+          
+          // Assicuriamoci che seat esista
+          if (!ticket.seat) {
+            ticket.seat = {
+              id: 0,
+              rowNumber: 0,
+              seatLetter: '-',
+              hasMoreSpace: false
+            };
+          }
+          
+          // Assicuriamoci che extras esista
+          if (!ticket.extras || !Array.isArray(ticket.extras)) {
+            ticket.extras = [];
+          }
+          
+          return ticket;
         });
         this.loading = false;
       },
@@ -171,9 +211,8 @@ export class UserPageComponent implements OnInit {
   }
 
   getTotalPrice(ticket: Ticket): number {
-    const basePrice = ticket.price || 0;
-    const extrasTotal = ticket.totalExtrasPrice || 0;
-    return basePrice + extrasTotal;
+    const extrasTotal = ticket.extras.reduce((sum, extra) => sum + extra.price, 0);
+    return ticket.price + extrasTotal;
   }
 
   getClassColor(ticketClass: string): string {

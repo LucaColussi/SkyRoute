@@ -1,0 +1,250 @@
+<body class="bg-gray-200 min-h-screen text-gray-800 flex flex-col">
+
+<!-- NAVBAR -->
+<nav class="sticky top-0 z-50 bg-gray-900 text-white">
+  <div class="container mx-auto px-4 flex items-center justify-between py-4">
+    <a routerLink="/" class="text-3xl font-bold hover:text-blue-300 transition">SkyRoute</a>
+    <div class="hidden md:flex items-center space-x-6">
+      <a routerLink="/home" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Home</a>
+      <a routerLink="/user-page" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Profile</a>
+    </div>
+  </div>
+</nav>
+
+<!-- CONTENUTO CONDIZIONALE -->
+<div *ngIf="showPurchasedTickets; else originalForm">
+  <!-- BIGLIETTI ACQUISTATI -->
+  <div class="flex items-center justify-center py-4">
+    <img src="/assets/icons/check_verde_transparent.png" alt="Completato" class="w-15 h-15 object-contain" />
+    <span class="ml-3 text-green-600 font-semibold text-lg">Pagamento completato con successo!</span>
+  </div>
+
+  <!-- RIEPILOGO BIGLIETTI -->
+  <div class="max-w-6xl mx-auto mt-8 px-6">
+    <h1 class="text-3xl font-bold text-gray-800 text-center mb-8">I Tuoi Biglietti</h1>
+    
+    <div class="space-y-6">
+      <div *ngFor="let ticket of purchasedTickets; let i = index" class="bg-white rounded-2xl shadow-xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center space-x-4">
+            <div class="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">
+              {{ i + 1 }}
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold text-gray-800">
+                {{ ticket.passenger.firstName }} {{ ticket.passenger.lastName }}
+              </h3>
+              <p class="text-gray-600">{{ ticket.ticketClass }}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm text-gray-500">Biglietto #{{ ticket.id }}</div>
+            <div class="text-lg font-bold text-gray-800">€{{ getTicketBasePrice(ticket) + getTicketExtrasPrice(ticket) }}</div>
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+          <div>
+            <p class="text-sm text-gray-500">Volo</p>
+            <p class="font-medium">{{ ticket.flightId }}</p>
+          </div>
+          <div *ngIf="ticket.seatId">
+            <p class="text-sm text-gray-500">Posto</p>
+            <p class="font-medium">{{ ticket.seatId }}</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Data acquisto</p>
+            <p class="font-medium">{{ ticket.purchaseDate | date:'dd/MM/yyyy HH:mm' }}</p>
+          </div>
+        </div>
+        
+        <div *ngIf="ticket.selectedExtras && ticket.selectedExtras.length > 0" class="mt-4">
+          <p class="text-sm text-gray-500 mb-2">Extra selezionati:</p>
+          <div class="flex flex-wrap gap-2">
+            <span *ngFor="let extraId of ticket.selectedExtras" 
+                  class="px-3 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+              Extra {{ extraId }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- PREZZO TOTALE -->
+    <div class="bg-blue-600 text-white rounded-2xl p-6 mt-8">
+      <div class="flex justify-between items-center">
+        <h3 class="text-xl font-semibold">Prezzo Totale</h3>
+        <div class="text-3xl font-bold">€{{ totalPrice.toFixed(2) }}</div>
+      </div>
+    </div>
+    
+    <!-- PULSANTI AZIONE -->
+    <div class="flex justify-center space-x-4 mt-8 mb-12">
+      <button (click)="goHome()" 
+              class="px-8 py-3 bg-gray-600 text-white font-semibold rounded-lg hover:bg-gray-700 transition-colors">
+        Torna alla Home
+      </button>
+      <button routerLink="/user-page" 
+              class="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+        Visualizza Profilo
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TEMPLATE ORIGINALE -->
+<ng-template #originalForm>
+  <div class="flex items-center justify-center py-4">
+    <img src="/assets/icons/passeggero_blu_transparent.png" alt="Passeggero" class="w-15 h-15 object-contain" />
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+    <img src="/assets/icons/posti_grigio_transparent.png" alt="Posti" class="w-8 h-8 object-contain" />
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+    <img src="/assets/icons/bagagli_grigio_transparent.png" alt="Bagagli" class="w-8 h-8 object-contain" />
+  </div>
+  
+  <!-- VOLO CARD -->
+  <div class="sticky top-16 z-40 px-6">
+    <div class="flex justify-center items-start">
+      <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260">
+        <!-- Stato di caricamento -->
+        <div *ngIf="loading" class="flex items-center justify-center p-4">
+          <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
+          <p class="ml-2 text-gray-600">Caricamento dati del volo...</p>
+        </div>
+        
+        <!-- Messaggio di errore -->
+        <div *ngIf="error" class="text-center p-4 text-red-600">
+          <p>{{ error }}</p>
+          <p class="text-sm mt-2">Tornare alla pagina precedente e riprovare</p>
+        </div>
+        
+        <!-- Dati del volo -->
+        <div *ngIf="!loading && !error" class="flex items-center justify-between">
+          <div class="text-2xl font-semibold text-gray-800">{{ flightData.airlineName }}</div>
+          <div class="text-center">
+            <p class="text-xl font-bold flex items-center justify-center">
+              {{ flightData.departureCity }} ✈ {{ flightData.arrivalCity }}
+              <span *ngIf="flightData.stopoverCity" class="ml-2 text-sm text-gray-500">(via {{ flightData.stopoverCity }})</span>
+            </p>
+            <p class="text-gray-500 mt-1">{{ flightData.departureTime }} • {{ flightData.arrivalTime }}</p>
+            <p *ngIf="flightData.flightCode" class="text-sm text-gray-500">Volo: {{ flightData.flightCode }}</p>
+          </div>
+          <div class="flex items-center justify-end">
+            <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
+              <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
+              <div class="flex items-baseline">
+                <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ priceWhole }}</span>
+                <span class="text-xl font-medium text-gray-900">,{{ priceCents }}€</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    
+  <!-- CONTROLLI CATEGORIE -->
+  <div class="flex justify-center mt-6 px-6 space-x-6">
+    <ng-container *ngFor="let cat of categoryKeys">
+      <div class="bg-white rounded-2xl shadow p-4 flex flex-col items-center w-40">
+        <div class="font-bold uppercase">{{ categories[cat].label }}</div>
+        <div class="text-gray-500 text-sm mb-2">{{ categories[cat].subtitle }}</div>
+        <div class="flex items-center space-x-4">
+          <button
+            (click)="decrement(cat)"
+            class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xl">–</button>
+          <div class="text-lg font-semibold">{{ counts[cat] }}</div>
+          <button
+            (click)="increment(cat)"
+            class="w-8 h-8 rounded-full border-2 border-blue-300 flex items-center justify-center text-xl">＋</button>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- SCHEDE PASSEGGERO -->
+  <div class="flex flex-col items-center mt-4 px-6 space-y-4">
+    <div
+      *ngFor="let p of passengers; let i = index"
+      class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-5xl"
+    >
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center space-x-4">
+          <div class="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center text-gray-500">
+            P{{ p.index }}
+          </div>
+          <div class="text-lg font-bold">
+            Passeggero {{ p.index }}
+          </div>
+        </div>
+        <div class="text-gray-400 italic">{{ p.type }}</div>
+      </div>
+
+      <!-- form interno (Sig./Sig.ra, Nome, Cognome) -->
+      <div class="flex space-x-4 mb-4">
+        <button
+          (click)="selectSalutation(p, 'Sig.')"
+          [ngClass]="{
+            'bg-blue-900 text-white': p.salutation === 'Sig.',
+            'bg-gray-100 text-gray-800': p.salutation !== 'Sig.'
+          }"
+          class="px-4 py-2 border border-gray-900 rounded-l-lg transition"
+        >
+          Sig.
+        </button>
+        <button
+          (click)="selectSalutation(p, 'Sig.ra')"
+          [ngClass]="{
+            'bg-blue-900 text-white': p.salutation === 'Sig.ra',
+            'bg-gray-100 text-gray-800': p.salutation !== 'Sig.ra'
+          }"
+          class="px-4 py-2 border border-gray-900 rounded-r-lg transition"
+        >
+          Sig.ra
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <input
+          [(ngModel)]="p.firstName"
+          name="firstName{{p.index}}"
+          type="text"
+          placeholder="Nome"
+          class="border border-gray-300 rounded-lg px-4 py-2 w-full placeholder-gray-400"
+        />
+        <input
+          [(ngModel)]="p.lastName"
+          name="lastName{{p.index}}"
+          type="text"
+          placeholder="Cognome"
+          class="border border-gray-300 rounded-lg px-4 py-2 w-full placeholder-gray-400"
+        />
+      </div>
+    </div>
+
+    <!-- BOTTONE CONTINUA -->
+    <div class="w-full max-w-5xl flex justify-end mt-4">
+         <button
+           routerLink="/seats"
+           [disabled]="!allFieldsValid"
+           [ngClass]="{
+             'opacity-50 cursor-not-allowed': !allFieldsValid,
+             'hover:bg-blue-700':               allFieldsValid
+           }"
+           class="bg-blue-900 text-white font-semibold uppercase px-6 py-3 rounded-lg transition"
+           (click)="navigateToSeats()"
+         >
+           Continua
+         </button>
+    </div>
+  </div>
+
+  <div class="py-5"></div>
+</ng-template>
+
+</body>
+  
