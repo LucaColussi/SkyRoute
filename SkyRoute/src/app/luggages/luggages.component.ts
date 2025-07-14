@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { FormsModule } from '@angular/forms';
 
@@ -32,7 +32,6 @@ interface Extra {
   imports: [
     CommonModule,
     RouterLink,
-    HttpClientModule,
     FormsModule
   ],
   templateUrl: './luggages.component.html',

@@ -36,14 +36,24 @@ def get_extra_price(extra_id, flight_id=None):
     return 0.00
 
 @routes_bp.route('/tickets/purchase', methods=['POST'])
+@jwt_required()
 def purchase_tickets():
     try:
+        print("=== TICKET PURCHASE DEBUG ===")
+        print(f"Request headers: {dict(request.headers)}")
+        print(f"Authorization header: {request.headers.get('Authorization', 'MISSING')}")
+        
+        current_user_email = get_jwt_identity()
+        print(f"Current user email from JWT: {current_user_email}")
+        
         data = request.get_json()
+        print(f"Request data: {data}")
         
         # Validazione dei dati richiesti
         required_fields = ['flightId', 'passengers', 'paymentDetails']
         for field in required_fields:
             if field not in data:
+                print(f"Missing required field: {field}")
                 return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
         
         flight_id = data['flightId']
@@ -74,22 +84,14 @@ def purchase_tickets():
         
         # Crea i biglietti per ogni passeggero
         for passenger_data in passengers_data:
-            # Cerca il passeggero nel database per email (se registrato)
-            # Altrimenti crea un passeggero temporaneo
-            passenger_email = f"temp_{passenger_data['firstName'].lower()}_{passenger_data['lastName'].lower()}@skyroute.com"
-            passenger = Passenger.query.filter_by(email=passenger_email).first()
+            # Ottieni l'email dell'utente autenticato dal token JWT
+            current_user_email = get_jwt_identity()
+            
+            # Trova il passeggero dall'email dell'utente autenticato
+            passenger = Passenger.query.filter_by(email=current_user_email).first()
             
             if not passenger:
-                # Crea un passeggero temporaneo
-                passenger = Passenger(
-                    firstName=passenger_data['firstName'],
-                    lastName=passenger_data['lastName'],
-                    email=passenger_email,
-                    passwordHash='temp_passenger',  # Password temporanea
-                    birthDate=datetime.strptime('1990-01-01', '%Y-%m-%d').date()  # Data di nascita predefinita
-                )
-                db.session.add(passenger)
-                db.session.flush()  # Per ottenere l'ID
+                return jsonify({'error': 'Utente non trovato. Effettua il login.'}), 404
             
             # Determina la classe del biglietto
             ticket_class = passenger_data.get('type', 'Economy')
@@ -143,8 +145,8 @@ def purchase_tickets():
             ticket_data = {
                 'id': ticket.id,
                 'passenger': {
-                    'firstName': passenger.firstName,
-                    'lastName': passenger.lastName,
+                    'firstName': passenger_data['firstName'],
+                    'lastName': passenger_data['lastName'],
                     'email': passenger.email
                 },
                 'ticketClass': ticket.ticketClass,
@@ -205,8 +207,8 @@ def get_passenger_tickets(passenger_id):
                 if seat:
                     seat_info = {
                         'id': seat.id,
-                        'row': seat.row,
-                        'column': seat.column,
+                        'row': seat.rowNumber,
+                        'column': seat.seatLetter,
                         'class': seat.seatClass
                     }
             
@@ -230,8 +232,8 @@ def get_passenger_tickets(passenger_id):
                 'flight': {
                     'id': flight.id,
                     'flightCode': flight.flightCode,
-                    'departureScheduledTime': flight.departureScheduledTime.isoformat() if flight.departureScheduledTime else None,
-                    'arrivalScheduledTime': flight.arrivalScheduledTime.isoformat() if flight.arrivalScheduledTime else None
+                    'departureRealTime': flight.departureRealTime.isoformat() if flight.departureRealTime else None,
+                    'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None
                 } if flight else None,
                 'seat': seat_info,
                 'extras': extras_data
@@ -283,8 +285,8 @@ def get_ticket_details(ticket_id):
             if seat:
                 seat_info = {
                     'id': seat.id,
-                    'row': seat.row,
-                    'column': seat.column,
+                    'row': seat.rowNumber,
+                    'column': seat.seatLetter,
                     'class': seat.seatClass
                 }
         
@@ -317,8 +319,8 @@ def get_ticket_details(ticket_id):
             'flight': {
                 'id': flight.id,
                 'flightCode': flight.flightCode,
-                'departureScheduledTime': flight.departureScheduledTime.isoformat() if flight.departureScheduledTime else None,
-                'arrivalScheduledTime': flight.arrivalScheduledTime.isoformat() if flight.arrivalScheduledTime else None
+                'departureRealTime': flight.departureRealTime.isoformat() if flight.departureRealTime else None,
+                'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None
             } if flight else None,
             'seat': seat_info,
             'extras': extras_data,
@@ -332,4 +334,89 @@ def get_ticket_details(ticket_id):
 
 @routes_bp.route('/tickets/<int:ticket_id>', methods=['OPTIONS'])
 def handle_ticket_details_preflight(ticket_id):
+    return create_preflight_response()
+
+@routes_bp.route('/get/tickets', methods=['GET'])
+@jwt_required()
+def get_user_tickets():
+    """
+    Recupera tutti i biglietti dell'utente autenticato
+    """
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+        
+        # Trova il passeggero dall'email
+        passenger = Passenger.query.filter_by(email=current_user_email).first()
+        if not passenger:
+            return jsonify({'error': 'Passeggero non trovato'}), 404
+        
+        # Recupera tutti i biglietti del passeggero
+        tickets = Ticket.query.filter_by(idPassenger=passenger.id).all()
+        
+        tickets_data = []
+        for ticket in tickets:
+            # Recupera i dati del volo
+            flight = Flight.query.get(ticket.idFlight)
+            
+            # Recupera il posto prenotato
+            booked_seat = BookedSeat.query.filter_by(idTicket=ticket.id).first()
+            seat_info = None
+            if booked_seat:
+                seat = Seat.query.get(booked_seat.idSeat)
+                if seat:
+                    seat_info = {
+                        'id': seat.id,
+                        'row': seat.rowNumber,
+                        'column': seat.seatLetter,
+                        'class': seat.seatClass
+                    }
+            
+            # Recupera gli extra del biglietto
+            ticket_extras = TicketExtra.query.filter_by(idTicket=ticket.id).all()
+            extras_data = []
+            total_extras_price = 0
+            for ticket_extra in ticket_extras:
+                extra = Extra.query.get(ticket_extra.idExtra)
+                if extra:
+                    extra_price = float(ticket_extra.price) if ticket_extra.price else 0.00
+                    total_extras_price += extra_price
+                    extras_data.append({
+                        'id': extra.id,
+                        'name': extra.name,
+                        'description': extra.description,
+                        'price': extra_price
+                    })
+            
+            ticket_data = {
+                'id': ticket.id,
+                'purchaseDate': ticket.purchaseDate.isoformat(),
+                'ticketClass': ticket.ticketClass,
+                'flight': {
+                    'id': flight.id,
+                    'flightCode': flight.flightCode,
+                    'departureRealTime': flight.departureRealTime.isoformat() if flight.departureRealTime else None,
+                    'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None
+                } if flight else None,
+                'seat': seat_info,
+                'extras': extras_data,
+                'totalExtrasPrice': total_extras_price
+            }
+            tickets_data.append(ticket_data)
+        
+        return jsonify({
+            'passenger': {
+                'id': passenger.id,
+                'firstName': passenger.firstName,
+                'lastName': passenger.lastName,
+                'email': passenger.email
+            },
+            'tickets': tickets_data
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero dei biglietti: ' + str(e)}), 500
+
+@routes_bp.route('/get/tickets', methods=['OPTIONS'])
+def handle_get_tickets_preflight():
     return create_preflight_response()

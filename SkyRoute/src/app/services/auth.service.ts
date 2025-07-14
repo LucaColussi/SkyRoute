@@ -96,8 +96,10 @@ export class AuthService {
 
   getUserTickets(): Observable<any[]> {
     // Il token JWT è già incluso nell'header tramite l'interceptor
-    return this.http.get<any[]>(`${this.apiUrl}/get/tickets`).pipe(
-      map(tickets => {
+    return this.http.get<any>(`${this.apiUrl}/get/tickets`).pipe(
+      map(response => {
+        // Estrai l'array dei biglietti dalla risposta
+        const tickets = response.tickets || [];
         // Aggiungi informazioni mancanti sui voli
         return tickets.map((ticket: any) => {
           // Aggiungi informazioni dummy sulla compagnia aerea e l'aereo
@@ -106,18 +108,18 @@ export class AuthService {
             ...ticket,
             // Aggiungi informazioni sul volo se non già presenti
             flight: {
-              flightCode: ticket.flightCode,
-              departureRealTime: ticket.departureRealTime,
-              arrivalRealTime: ticket.arrivalRealTime,
+              flightCode: ticket.flight?.flightCode || 'N/A',
+              departureRealTime: ticket.flight?.departureRealTime,
+              arrivalRealTime: ticket.flight?.arrivalRealTime,
               // Informazioni sulla compagnia aerea
               airline: {
-                name: this.getAirlineNameFromCode(ticket.flightCode.substring(0, 2)),
-                iataCode: ticket.flightCode.substring(0, 2)
+                name: this.getAirlineNameFromCode(ticket.flight?.flightCode?.substring(0, 2) || 'XX'),
+                iataCode: ticket.flight?.flightCode?.substring(0, 2) || 'XX'
               },
               // Informazioni sull'aereo
               airplane: {
                 registration: 'Informazione richiedibile',
-                model: this.getAirplaneModelFromFlightCode(ticket.flightCode),
+                model: this.getAirplaneModelFromFlightCode(ticket.flight?.flightCode || ''),
                 hasWifi: true
               }
             },

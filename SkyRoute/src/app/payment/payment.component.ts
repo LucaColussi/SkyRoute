@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { FormsModule } from '@angular/forms';
 
@@ -45,7 +45,6 @@ interface PaymentForm {
   imports: [
     CommonModule,
     RouterLink,
-    HttpClientModule,
     FormsModule
   ],
   templateUrl: './payment.component.html',
@@ -266,8 +265,27 @@ export class PaymentComponent implements OnInit {
     return true;
   }
   
+  testJwtToken(): void {
+    console.log('=== TESTING JWT TOKEN ===');
+    
+    // Test chiamata autenticata
+    this.http.get(`${environment.apiUrl}/verify-token`).subscribe({
+      next: (response: any) => {
+        console.log('JWT Token test SUCCESS:', response);
+      },
+      error: (error: any) => {
+        console.error('JWT Token test FAILED:', error);
+        console.error('Error status:', error.status);
+        console.error('Error message:', error.message);
+      }
+    });
+  }
+  
   processPayment(): void {
     this.error = null;
+    
+    // Test JWT prima di procedere con il pagamento
+    this.testJwtToken();
     
     if (!this.validateForm()) {
       return;
@@ -287,6 +305,26 @@ export class PaymentComponent implements OnInit {
       billingAddress: this.paymentForm.billingAddress
     };
     
+    // Debug: controlla il token nel localStorage
+    const currentUserStr = localStorage.getItem('currentUser');
+    console.log('=== PAYMENT DEBUG ===');
+    console.log('Current user in localStorage:', currentUserStr);
+    if (currentUserStr) {
+      try {
+        const currentUser = JSON.parse(currentUserStr);
+        console.log('Parsed user:', currentUser);
+        console.log('Token exists:', !!currentUser.access_token);
+        console.log('Token preview:', currentUser.access_token ? currentUser.access_token.substring(0, 50) + '...' : 'NO TOKEN');
+      } catch (e) {
+        console.error('Errore nel parsing del currentUser:', e);
+      }
+    } else {
+      console.error('NO currentUser in localStorage');
+    }
+    
+    console.log('Payment data:', paymentData);
+    console.log('API URL:', `${environment.apiUrl}/tickets/purchase`);
+    
     // Chiama l'API per processare il pagamento
     this.http.post(`${environment.apiUrl}/tickets/purchase`, paymentData).subscribe({
       next: (response: any) => {
@@ -295,14 +333,14 @@ export class PaymentComponent implements OnInit {
         
         // Salva i dati del biglietto nel localStorage
         localStorage.setItem('purchasedTickets', JSON.stringify(response.tickets));
+        localStorage.setItem('totalAmount', response.totalAmount.toString());
         
         // Pulisce i dati temporanei
         localStorage.removeItem('passengers');
         localStorage.removeItem('selectedFlightId');
         localStorage.removeItem('selectedFlightCode');
         localStorage.removeItem('baseTicketPrice');
-        localStorage.removeItem('airlineExtras');
-        localStorage.removeItem('airportExtras');
+        // Non rimuoviamo airlineExtras e airportExtras perché servono per calcolare i prezzi nel ticket component
         
         // Naviga alla pagina del biglietto dopo 2 secondi
         setTimeout(() => {

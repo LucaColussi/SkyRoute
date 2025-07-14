@@ -2,7 +2,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, ActivatedRoute } from '@angular/router';
+import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { FlightService, Flight, FlightWithStopover } from '../services/flight.service';
 
 type CategoryKey = 'adult' | 'child' | 'infant';
@@ -59,15 +59,27 @@ export class TicketComponent implements OnInit {
   
   loading = false;
   error = '';
+  
+  // Nuove proprietà per gestire i biglietti acquistati
+  showPurchasedTickets = false;
+  purchasedTickets: any[] = [];
+  totalPrice = 0;
 
   constructor(
     private route: ActivatedRoute,
-    private flightService: FlightService
+    private flightService: FlightService,
+    private router: Router
   ) {}
 
   ngOnInit() {
-    this.regeneratePassengers();
-    this.loadFlightData();
+    // Controlla se ci sono biglietti acquistati nel localStorage
+    const purchasedTickets = localStorage.getItem('purchasedTickets');
+    if (purchasedTickets) {
+      this.loadPurchasedTickets();
+    } else {
+      this.regeneratePassengers();
+      this.loadFlightData();
+    }
   }
   
   private loadFlightData() {
@@ -271,5 +283,106 @@ export class TicketComponent implements OnInit {
         localStorage.setItem('selectedFlightId', params['firstFlightId']);
       }
     });
+  }
+  
+  // Nuovo metodo per gestire i biglietti acquistati
+  loadPurchasedTickets(): void {
+    try {
+      const purchasedTicketsData = localStorage.getItem('purchasedTickets');
+      if (purchasedTicketsData) {
+        this.purchasedTickets = JSON.parse(purchasedTicketsData);
+        this.showPurchasedTickets = true;
+        
+        // Calcola il prezzo totale utilizzando i metodi esistenti
+        this.totalPrice = this.purchasedTickets.reduce((total, ticket) => {
+          const basePrice = this.getTicketBasePrice(ticket);
+          const extrasPrice = this.getTicketExtrasPrice(ticket);
+          return total + basePrice + extrasPrice;
+        }, 0);
+        
+        // Recupera anche il prezzo totale direttamente dal localStorage se disponibile
+        const totalAmount = localStorage.getItem('totalAmount');
+        if (totalAmount) {
+          this.totalPrice = parseFloat(totalAmount);
+        }
+        
+        console.log('Biglietti caricati:', this.purchasedTickets);
+        console.log('Prezzo totale:', this.totalPrice);
+        
+        this.loading = false;
+      }
+    } catch (error) {
+      console.error('Errore nel caricamento dei biglietti acquistati:', error);
+      this.error = 'Errore nel caricamento dei biglietti acquistati';
+      this.loading = false;
+    }
+  }
+  
+  // Metodo per ottenere il prezzo base del biglietto
+  getTicketBasePrice(ticket: any): number {
+    // Durante il processo di acquisto, il payload includeva il prezzo totale
+    // che viene diviso tra i passeggeri
+    const basePrice = localStorage.getItem('baseTicketPrice');
+    if (basePrice) {
+      return parseFloat(basePrice);
+    }
+    
+    // Fallback: prezzo predefinito per classe
+    if (ticket.ticketClass === 'Business') {
+      return 250;
+    } else if (ticket.ticketClass === 'First Class') {
+      return 500;
+    } else {
+      return 100; // Economy
+    }
+  }
+  
+  // Metodo per ottenere il prezzo degli extra del biglietto
+  getTicketExtrasPrice(ticket: any): number {
+    if (!ticket.selectedExtras || ticket.selectedExtras.length === 0) {
+      return 0;
+    }
+    
+    try {
+      // Recupera gli extra dal localStorage se disponibili
+      const airlineExtras = localStorage.getItem('airlineExtras');
+      const airportExtras = localStorage.getItem('airportExtras');
+      
+      let totalExtrasPrice = 0;
+      
+      if (airlineExtras) {
+        const airlineExtrasData = JSON.parse(airlineExtras);
+        ticket.selectedExtras.forEach((extraId: number) => {
+          const extra = airlineExtrasData.find((e: any) => e.id === extraId);
+          if (extra) {
+            totalExtrasPrice += extra.price;
+          }
+        });
+      }
+      
+      if (airportExtras) {
+        const airportExtrasData = JSON.parse(airportExtras);
+        ticket.selectedExtras.forEach((extraId: number) => {
+          const extra = airportExtrasData.find((e: any) => e.id === extraId);
+          if (extra) {
+            totalExtrasPrice += extra.price;
+          }
+        });
+      }
+      
+      return totalExtrasPrice;
+    } catch (error) {
+      console.error('Errore nel calcolo del prezzo degli extra:', error);
+      // Fallback: prezzo fisso per extra
+      return ticket.selectedExtras.length * 25;
+    }
+  }
+  
+  // Metodo per tornare alla home
+  goHome(): void {
+    // Pulisce i dati del localStorage
+    localStorage.removeItem('purchasedTickets');
+    // Naviga alla home
+    this.router.navigate(['/home']);
   }
 }

@@ -20,8 +20,47 @@ app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', 'super-secret-ke
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
 jwt = JWTManager(app)
 
+# Debug JWT
+@jwt.unauthorized_loader
+def unauthorized_callback(callback):
+    print(f"=== JWT UNAUTHORIZED ===")
+    print(f"Callback: {callback}")
+    print(f"Request headers: {dict(request.headers)}")
+    return jsonify({'error': 'Token JWT mancante o non valido'}), 401
+
+@jwt.invalid_token_loader
+def invalid_token_callback(callback):
+    print(f"=== JWT INVALID TOKEN ===")
+    print(f"Callback: {callback}")
+    print(f"Request headers: {dict(request.headers)}")
+    return jsonify({'error': 'Token JWT non valido'}), 401
+
+@jwt.expired_token_loader
+def expired_token_callback(jwt_header, jwt_payload):
+    print(f"=== JWT EXPIRED TOKEN ===")
+    print(f"JWT Header: {jwt_header}")
+    print(f"JWT Payload: {jwt_payload}")
+    return jsonify({'error': 'Token JWT scaduto'}), 401
+
 # Configurazione CORS con supporto per le credenziali
-CORS(app, supports_credentials=True, resources={r"/*": {"origins": "http://localhost:4200"}})
+CORS(app, supports_credentials=True, resources={
+    r"/*": {
+        "origins": ["http://localhost:4200", "http://localhost:5001", "http://host.docker.internal:4200", "http://127.0.0.1:4200"],
+        "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        "allow_headers": ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"]
+    }
+})
+
+# Aggiungi un middleware per loggare tutte le richieste
+@app.before_request
+def log_request_info():
+    print(f'=== REQUEST DEBUG ===')
+    print(f'Request URL: {request.url}')
+    print(f'Request method: {request.method}')
+    print(f'Request headers: {dict(request.headers)}')
+    print(f'Authorization header: {request.headers.get("Authorization", "MISSING")}')
+    print(f'Origin: {request.headers.get("Origin", "MISSING")}')
+    print('========================')
 
 # Registra il blueprint per le routes
 app.register_blueprint(routes_bp)
@@ -235,118 +274,12 @@ def get_user():
     except Exception as e:
         return jsonify({'error': 'Errore durante il recupero dei dati: ' + str(e)}), 500
 
-@app.route('/get/tickets', methods=['GET'])
-@jwt_required()
-def get_user_tickets():
-    try:
-        # Ottieni l'email dall'identità del token JWT
-        current_user_email = get_jwt_identity()
-            
-        passenger = Passenger.query.filter_by(email=current_user_email).first()
-        if not passenger:
-            return jsonify({'error': 'Utente non trovato'}), 404
-            
-        # Recupera i biglietti dell'utente
-        # Correggo l'alias della tabella City per evitare l'errore cartesiano e missing FROM-clause
-        departure_city = db.aliased(City)
-        arrival_city = db.aliased(City)
-        
-        tickets_query = db.session.query(
-            Ticket, Flight, Route, 
-            departure_city.name.label('departureCity'), 
-            arrival_city.name.label('arrivalCity')
-        ).join(
-            Flight, Ticket.idFlight == Flight.flightCode
-        ).join(
-            Route, Flight.idRoute == Route.id
-        ).join(
-            departure_city, Route.departureCity == departure_city.id
-        ).join(
-            arrival_city, Route.arrivalCity == arrival_city.id
-        ).filter(
-            Ticket.idPassenger == passenger.id
-        ).all()
-        
-        tickets_data = []
-        for ticket, flight, route, departureCity, arrivalCity in tickets_query:
-            # Recupera gli extra per il biglietto
-            ticket_extras = db.session.query(
-                Extra
-            ).join(
-                TicketExtra, Extra.id == TicketExtra.idExtra
-            ).filter(
-                TicketExtra.idTicket == ticket.id
-            ).all()
-            
-            extras_data = [{'id': extra.id, 'name': extra.name, 'description': extra.description, 'price': float(extra.price)} for extra in ticket_extras]
-            
-            # Recupera il posto prenotato
-            booked_seat = db.session.query(
-                Seat
-            ).join(
-                BookedSeat, Seat.id == BookedSeat.idSeat
-            ).filter(
-                BookedSeat.idTicket == ticket.id
-            ).first()
-            
-            seat_data = {}
-            if booked_seat:
-                seat_data = {
-                    'id': booked_seat.id,
-                    'rowNumber': booked_seat.rowNumber,
-                    'seatLetter': booked_seat.seatLetter,
-                    'hasMoreSpace': booked_seat.hasMoreSpace
-                }
-            else:
-                seat_data = {
-                    'id': 0,
-                    'rowNumber': 0,
-                    'seatLetter': '',
-                    'hasMoreSpace': False
-                }
-            
-            ticket_data = {
-                'id': ticket.id,
-                'flightCode': flight.flightCode,
-                'purchaseDate': ticket.purchaseDate.isoformat(),
-                'ticketClass': ticket.ticketClass,
-                'departure': departureCity,
-                'arrival': arrivalCity,
-                'departureRealTime': flight.departureRealTime.isoformat(),
-                'arrivalRealTime': flight.arrivalRealTime.isoformat(),
-                'status': 'completed' if flight.arrivalRealTime < datetime.now() else 'upcoming',
-                'extras': extras_data,
-                'seat': seat_data
-            }
-            
-            # Aggiungi prezzi in base alla classe del biglietto
-            if ticket.ticketClass == 'Economy':
-                ticket_data['price'] = float(flight.economyPrice) if flight.economyPrice else 0.0
-            elif ticket.ticketClass == 'Business':
-                ticket_data['price'] = float(flight.businessPrice) if flight.businessPrice else 0.0
-            elif ticket.ticketClass == 'First Class':
-                ticket_data['price'] = float(flight.firstClassPrice) if flight.firstClassPrice else 0.0
-            else:
-                ticket_data['price'] = 0.0
-                
-            tickets_data.append(ticket_data)
-        
-        return jsonify(tickets_data), 200
-    except Exception as e:
-        print(f"Errore nel recupero dei biglietti: {str(e)}")
-        return jsonify({'error': 'Errore durante il recupero dei biglietti: ' + str(e)}), 500
-
 @app.route('/')
 def hello():
     return "Backend Flask funziona! Connessione al DB: " + str(db.engine.pool.status())
 
 @app.route('/get/user', methods=['OPTIONS'])
 def handle_user_preflight():
-    response = jsonify({'message': 'preflight accepted'})
-    return response, 200
-
-@app.route('/get/tickets', methods=['OPTIONS'])
-def handle_tickets_preflight():
     response = jsonify({'message': 'preflight accepted'})
     return response, 200
 
