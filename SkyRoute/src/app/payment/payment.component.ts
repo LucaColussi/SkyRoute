@@ -305,6 +305,18 @@ export class PaymentComponent implements OnInit {
       billingAddress: this.paymentForm.billingAddress
     };
     
+    // Debug: stampa i dati dei passeggeri per verificare assignedSeatId
+    console.log('=== PAYMENT DEBUG ===');
+    console.log('Passengers data being sent:', this.passengers);
+    console.log('Passengers with seat assignments:');
+    this.passengers.forEach((passenger, index) => {
+      console.log(`Passenger ${index}:`, {
+        name: `${passenger.firstName} ${passenger.lastName}`,
+        assignedSeatId: passenger.assignedSeatId,
+        type: passenger.type
+      });
+    });
+    
     // Debug: controlla il token nel localStorage
     const currentUserStr = localStorage.getItem('currentUser');
     console.log('=== PAYMENT DEBUG ===');
