@@ -1,0 +1,323 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink, Router } from '@angular/router';
+import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { environment } from '../../environments/environment';
+import { FormsModule } from '@angular/forms';
+
+interface Passenger {
+  type: string;
+  index: number;
+  salutation: string;
+  firstName: string;
+  lastName: string;
+  assignedSeatId?: number;
+  selectedExtras: {
+    [key: string]: boolean;
+  };
+}
+
+interface Extra {
+  id: number;
+  name: string;
+  description: string;
+  type: string;
+  price: number;
+  airportType?: 'departure' | 'arrival';
+}
+
+interface PaymentForm {
+  cardNumber: string;
+  expiryDate: string;
+  cvv: string;
+  cardHolderName: string;
+  billingAddress: {
+    street: string;
+    city: string;
+    postalCode: string;
+    country: string;
+  };
+}
+
+@Component({
+  selector: 'app-payment',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    HttpClientModule,
+    FormsModule
+  ],
+  templateUrl: './payment.component.html',
+  styleUrls: ['./payment.component.css'],
+})
+export class PaymentComponent implements OnInit {
+  // Passeggeri e dati del volo
+  passengers: Passenger[] = [];
+  flightData = {
+    airlineName: 'Ryanair Airlines',
+    departureCity: 'Roma',
+    arrivalCity: 'Parigi',
+    departureTime: '5 Maggio 2025',
+    arrivalTime: '10 Maggio 2025',
+    flightCode: '',
+    flightId: 0,
+    departureAirportId: 1,
+    arrivalAirportId: 2
+  };
+  
+  // Extra della compagnia aerea e dell'aeroporto
+  airlineExtras: Extra[] = [];
+  airportExtras: Extra[] = [];
+  
+  // Form di pagamento
+  paymentForm: PaymentForm = {
+    cardNumber: '',
+    expiryDate: '',
+    cvv: '',
+    cardHolderName: '',
+    billingAddress: {
+      street: '',
+      city: '',
+      postalCode: '',
+      country: 'Italia'
+    }
+  };
+  
+  // Stato del componente
+  loading = false;
+  error: string | null = null;
+  successMessage: string | null = null;
+  
+  // Prezzi
+  baseTicketPrice: number = 0;
+  totalExtrasPrice: number = 0;
+  totalPrice: number = 0;
+
+  constructor(
+    private http: HttpClient,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.loadPassengersFromLocalStorage();
+    this.loadFlightData();
+    this.loadExtrasData();
+    this.calculateTotalPrice();
+  }
+  
+  loadPassengersFromLocalStorage(): void {
+    const passengersString = localStorage.getItem('passengers');
+    if (passengersString) {
+      try {
+        this.passengers = JSON.parse(passengersString);
+      } catch (error) {
+        console.error('Errore nel parsing dei passeggeri:', error);
+        this.error = 'Errore nel recupero dei dati dei passeggeri';
+      }
+    } else {
+      this.error = 'Nessun passeggero trovato. Tornare alla pagina precedente.';
+    }
+  }
+  
+  loadFlightData(): void {
+    const flightId = localStorage.getItem('selectedFlightId');
+    const flightCode = localStorage.getItem('selectedFlightCode');
+    const basePrice = localStorage.getItem('baseTicketPrice');
+    
+    if (flightId) {
+      this.flightData.flightId = parseInt(flightId, 10);
+    }
+    
+    if (flightCode) {
+      this.flightData.flightCode = flightCode;
+    }
+    
+    if (basePrice) {
+      this.baseTicketPrice = parseFloat(basePrice);
+    }
+  }
+  
+  loadExtrasData(): void {
+    // Carica gli extra dal localStorage se disponibili
+    const airlineExtrasString = localStorage.getItem('airlineExtras');
+    const airportExtrasString = localStorage.getItem('airportExtras');
+    
+    if (airlineExtrasString) {
+      try {
+        this.airlineExtras = JSON.parse(airlineExtrasString);
+      } catch (error) {
+        console.error('Errore nel parsing degli extra della compagnia:', error);
+      }
+    }
+    
+    if (airportExtrasString) {
+      try {
+        this.airportExtras = JSON.parse(airportExtrasString);
+      } catch (error) {
+        console.error('Errore nel parsing degli extra dell\'aeroporto:', error);
+      }
+    }
+  }
+  
+  calculateTotalPrice(): void {
+    // Calcola il prezzo base per tutti i passeggeri
+    const totalBasePrice = this.baseTicketPrice * this.passengers.length;
+    
+    // Calcola il prezzo totale degli extra
+    this.totalExtrasPrice = this.passengers.reduce((total, passenger) => {
+      return total + this.getPassengerExtrasTotal(passenger);
+    }, 0);
+    
+    this.totalPrice = totalBasePrice + this.totalExtrasPrice;
+  }
+  
+  getPassengerExtrasTotal(passenger: Passenger): number {
+    if (!passenger.selectedExtras) return 0;
+    
+    return this.getSelectedExtrasIds(passenger)
+      .reduce((total, extraId) => total + this.getExtraPrice(extraId), 0);
+  }
+  
+  getSelectedExtrasIds(passenger: Passenger): number[] {
+    if (!passenger.selectedExtras) return [];
+    
+    return Object.keys(passenger.selectedExtras)
+      .filter(extraId => passenger.selectedExtras[extraId])
+      .map(extraId => parseInt(extraId, 10));
+  }
+  
+  getExtraPrice(extraId: number): number {
+    const airlineExtra = this.airlineExtras.find(e => e.id === extraId);
+    if (airlineExtra) return airlineExtra.price;
+    
+    const airportExtra = this.airportExtras.find(e => e.id === extraId);
+    if (airportExtra) return airportExtra.price;
+    
+    return 0;
+  }
+  
+  getExtraName(extraId: number): string {
+    const airlineExtra = this.airlineExtras.find(e => e.id === extraId);
+    if (airlineExtra) return airlineExtra.name;
+    
+    const airportExtra = this.airportExtras.find(e => e.id === extraId);
+    if (airportExtra) return airportExtra.name;
+    
+    return 'Extra non trovato';
+  }
+  
+  formatCardNumber(): void {
+    // Rimuove tutti i caratteri non numerici
+    let value = this.paymentForm.cardNumber.replace(/\D/g, '');
+    
+    // Limita a 16 cifre
+    value = value.substring(0, 16);
+    
+    // Aggiunge spazi ogni 4 cifre
+    value = value.replace(/(\d{4})(?=\d)/g, '$1 ');
+    
+    this.paymentForm.cardNumber = value;
+  }
+  
+  formatExpiryDate(): void {
+    let value = this.paymentForm.expiryDate.replace(/\D/g, '');
+    
+    if (value.length >= 2) {
+      value = value.substring(0, 2) + '/' + value.substring(2, 4);
+    }
+    
+    this.paymentForm.expiryDate = value;
+  }
+  
+  formatCVV(): void {
+    this.paymentForm.cvv = this.paymentForm.cvv.replace(/\D/g, '').substring(0, 3);
+  }
+  
+  validateForm(): boolean {
+    // Validazione base del form
+    if (!this.paymentForm.cardNumber.replace(/\s/g, '') || this.paymentForm.cardNumber.replace(/\s/g, '').length !== 16) {
+      this.error = 'Numero di carta non valido';
+      return false;
+    }
+    
+    if (!this.paymentForm.expiryDate || this.paymentForm.expiryDate.length !== 5) {
+      this.error = 'Data di scadenza non valida';
+      return false;
+    }
+    
+    if (!this.paymentForm.cvv || this.paymentForm.cvv.length !== 3) {
+      this.error = 'CVV non valido';
+      return false;
+    }
+    
+    if (!this.paymentForm.cardHolderName.trim()) {
+      this.error = 'Nome del titolare della carta richiesto';
+      return false;
+    }
+    
+    if (!this.paymentForm.billingAddress.street.trim() || 
+        !this.paymentForm.billingAddress.city.trim() || 
+        !this.paymentForm.billingAddress.postalCode.trim()) {
+      this.error = 'Indirizzo di fatturazione incompleto';
+      return false;
+    }
+    
+    return true;
+  }
+  
+  processPayment(): void {
+    this.error = null;
+    
+    if (!this.validateForm()) {
+      return;
+    }
+    
+    this.loading = true;
+    
+    // Prepara i dati per il backend
+    const paymentData = {
+      flightId: this.flightData.flightId,
+      passengers: this.passengers,
+      paymentDetails: {
+        cardNumber: this.paymentForm.cardNumber.replace(/\s/g, ''),
+        cardHolderName: this.paymentForm.cardHolderName,
+        totalAmount: this.totalPrice
+      },
+      billingAddress: this.paymentForm.billingAddress
+    };
+    
+    // Chiama l'API per processare il pagamento
+    this.http.post(`${environment.apiUrl}/tickets/purchase`, paymentData).subscribe({
+      next: (response: any) => {
+        this.loading = false;
+        this.successMessage = 'Pagamento completato con successo!';
+        
+        // Salva i dati del biglietto nel localStorage
+        localStorage.setItem('purchasedTickets', JSON.stringify(response.tickets));
+        
+        // Pulisce i dati temporanei
+        localStorage.removeItem('passengers');
+        localStorage.removeItem('selectedFlightId');
+        localStorage.removeItem('selectedFlightCode');
+        localStorage.removeItem('baseTicketPrice');
+        localStorage.removeItem('airlineExtras');
+        localStorage.removeItem('airportExtras');
+        
+        // Naviga alla pagina del biglietto dopo 2 secondi
+        setTimeout(() => {
+          this.router.navigate(['/ticket']);
+        }, 2000);
+      },
+      error: (err) => {
+        this.loading = false;
+        console.error('Errore nel processamento del pagamento:', err);
+        this.error = 'Errore nel processamento del pagamento. Riprova.';
+      }
+    });
+  }
+  
+  goBack(): void {
+    this.router.navigate(['/luggages']);
+  }
+}

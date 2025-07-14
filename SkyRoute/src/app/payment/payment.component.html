@@ -1,0 +1,318 @@
+<body class="bg-gray-200 text-gray-800">
+<!-- NAVBAR -->
+<nav class="sticky top-0 z-50 bg-gray-900 text-white">
+  <div class="container mx-auto px-4 flex items-center justify-between py-4">
+    <a routerLink="/" class="text-3xl font-bold hover:text-blue-300 transition">SkyRoute</a>
+    <div class="hidden md:flex items-center space-x-6">
+      <a routerLink="/home" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Home</a>
+      <a routerLink="/user-page" class="text-sm font-medium uppercase text-gray-200 hover:text-blue-400">Profile</a>
+    </div>
+  </div>
+</nav>
+
+<!-- STEP ICON BAR -->
+<div class="flex items-center justify-center py-4">
+  <img src="/assets/icons/passeggero_grigio_transparent.png" alt="Passeggero" class="w-8 h-8 object-contain" />
+  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+  </svg>
+  <img src="/assets/icons/posti_grigio_transparent.png" alt="Posti" class="w-8 h-8 object-contain" />
+  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+  </svg>
+  <img src="/assets/icons/bagagli_grigio_transparent.png" alt="Bagagli" class="w-8 h-8 object-contain" />
+  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+  </svg>
+  <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+  </svg>
+</div>
+
+<!-- VOLO CARD -->
+<div class="sticky top-16 z-40 px-6">
+  <div class="flex justify-center items-start">
+    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
+      <div class="text-2xl font-semibold text-gray-800">{{ flightData.airlineName }}</div>
+      <div class="text-center">
+        <p class="text-xl font-bold flex items-center justify-center">{{ flightData.departureCity }} ✈ {{ flightData.arrivalCity }}</p>
+        <p class="text-gray-500 mt-1">{{ flightData.departureTime }} • {{ flightData.arrivalTime }}</p>
+      </div>
+      <div class="flex items-center justify-end">
+        <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
+          <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
+          <div class="flex items-baseline">
+            <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ totalPrice | number:'1.2-2' }}</span>
+            <span class="text-xl font-medium text-gray-900">€</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="container mx-auto px-6 py-8">
+  <!-- ERROR MESSAGE -->
+  <div *ngIf="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6 fade-in">
+    <div class="flex">
+      <div class="py-1">
+        <svg class="fill-current h-6 w-6 text-red-500 mr-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+          <path d="M2.93 17.07A10 10 0 1 1 17.07 2.93 10 10 0 0 1 2.93 17.07zm12.73-1.41A8 8 0 1 0 4.34 4.34a8 8 0 0 0 11.32 11.32zM9 11V9h2v6H9v-4zm0-6h2v2H9V5z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="font-bold">Errore!</p>
+        <p class="text-sm">{{ error }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS MESSAGE -->
+  <div *ngIf="successMessage" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-6 fade-in">
+    <div class="flex">
+      <div class="py-1">
+        <svg class="fill-current h-6 w-6 text-green-500 mr-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+          <path d="M2.93 17.07A10 10 0 1 1 17.07 2.93 10 10 0 0 1 2.93 17.07zm12.73-1.41A8 8 0 1 0 4.34 4.34a8 8 0 0 0 11.32 11.32zM6.7 9.29L9 11.6l4.3-4.3 1.4 1.42L9 14.4l-3.7-3.7 1.4-1.41z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="font-bold">Successo!</p>
+        <p class="text-sm">{{ successMessage }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT FORM GRID -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <!-- PAYMENT FORM -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-2xl shadow-xl p-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">Dettagli di Pagamento</h2>
+        
+        <!-- CARD INFORMATION -->
+        <div class="mb-8">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Informazioni Carta</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- CARD NUMBER -->
+            <div class="md:col-span-2">
+              <label for="cardNumber" class="block text-sm font-medium text-gray-700 mb-2">
+                Numero Carta
+              </label>
+              <input
+                type="text"
+                id="cardNumber"
+                [(ngModel)]="paymentForm.cardNumber"
+                (input)="formatCardNumber()"
+                placeholder="1234 5678 9012 3456"
+                maxlength="19"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent card-input"
+                required
+              />
+              <div class="card-logos">
+                <div class="visa-logo card-logo"></div>
+                <div class="mastercard-logo card-logo"></div>
+              </div>
+            </div>
+            
+            <!-- EXPIRY DATE -->
+            <div>
+              <label for="expiryDate" class="block text-sm font-medium text-gray-700 mb-2">
+                Data Scadenza
+              </label>
+              <input
+                type="text"
+                id="expiryDate"
+                [(ngModel)]="paymentForm.expiryDate"
+                (input)="formatExpiryDate()"
+                placeholder="MM/AA"
+                maxlength="5"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <!-- CVV -->
+            <div>
+              <label for="cvv" class="block text-sm font-medium text-gray-700 mb-2">
+                CVV
+              </label>
+              <input
+                type="text"
+                id="cvv"
+                [(ngModel)]="paymentForm.cvv"
+                (input)="formatCVV()"
+                placeholder="123"
+                maxlength="3"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <!-- CARD HOLDER NAME -->
+            <div class="md:col-span-2">
+              <label for="cardHolderName" class="block text-sm font-medium text-gray-700 mb-2">
+                Nome Titolare Carta
+              </label>
+              <input
+                type="text"
+                id="cardHolderName"
+                [(ngModel)]="paymentForm.cardHolderName"
+                placeholder="Nome come appare sulla carta"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase"
+                required
+              />
+            </div>
+          </div>
+        </div>
+        
+        <!-- BILLING ADDRESS -->
+        <div class="mb-8">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Indirizzo di Fatturazione</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- STREET -->
+            <div class="md:col-span-2">
+              <label for="street" class="block text-sm font-medium text-gray-700 mb-2">
+                Indirizzo
+              </label>
+              <input
+                type="text"
+                id="street"
+                [(ngModel)]="paymentForm.billingAddress.street"
+                placeholder="Via, numero civico"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <!-- CITY -->
+            <div>
+              <label for="city" class="block text-sm font-medium text-gray-700 mb-2">
+                Città
+              </label>
+              <input
+                type="text"
+                id="city"
+                [(ngModel)]="paymentForm.billingAddress.city"
+                placeholder="Città"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <!-- POSTAL CODE -->
+            <div>
+              <label for="postalCode" class="block text-sm font-medium text-gray-700 mb-2">
+                CAP
+              </label>
+              <input
+                type="text"
+                id="postalCode"
+                [(ngModel)]="paymentForm.billingAddress.postalCode"
+                placeholder="12345"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <!-- COUNTRY -->
+            <div class="md:col-span-2">
+              <label for="country" class="block text-sm font-medium text-gray-700 mb-2">
+                Paese
+              </label>
+              <select
+                id="country"
+                [(ngModel)]="paymentForm.billingAddress.country"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              >
+                <option value="Italia">Italia</option>
+                <option value="Francia">Francia</option>
+                <option value="Germania">Germania</option>
+                <option value="Spagna">Spagna</option>
+                <option value="Regno Unito">Regno Unito</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- PAYMENT SUMMARY -->
+    <div class="lg:col-span-1">
+      <div class="bg-white rounded-2xl shadow-xl p-6 sticky top-32">
+        <h3 class="text-xl font-bold text-gray-900 mb-6">Riepilogo Ordine</h3>
+        
+        <!-- PASSENGERS -->
+        <div class="mb-6">
+          <h4 class="text-lg font-semibold text-gray-800 mb-3">Passeggeri ({{ passengers.length }})</h4>
+          <div *ngFor="let passenger of passengers; let i = index" class="border-b border-gray-200 pb-3 mb-3 last:border-b-0 last:mb-0">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="font-medium text-gray-900">
+                  {{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}
+                </p>
+                <p class="text-sm text-gray-600">{{ passenger.type }}</p>
+                
+                <!-- SELECTED EXTRAS -->
+                <div *ngIf="getSelectedExtrasIds(passenger).length > 0" class="mt-2">
+                  <p class="text-xs text-gray-500 font-medium">Extra selezionati:</p>
+                  <div *ngFor="let extraId of getSelectedExtrasIds(passenger)" class="text-xs text-gray-600">
+                    • {{ getExtraName(extraId) }} (+{{ getExtraPrice(extraId) | number:'1.2-2' }}€)
+                  </div>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="font-semibold text-gray-900">
+                  {{ (baseTicketPrice + getPassengerExtrasTotal(passenger)) | number:'1.2-2' }}€
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- PRICE BREAKDOWN -->
+        <div class="border-t border-gray-200 pt-4">
+          <div class="flex justify-between mb-2">
+            <span class="text-gray-600">Biglietti ({{ passengers.length }})</span>
+            <span class="text-gray-900">{{ (baseTicketPrice * passengers.length) | number:'1.2-2' }}€</span>
+          </div>
+          <div class="flex justify-between mb-2">
+            <span class="text-gray-600">Extra</span>
+            <span class="text-gray-900">{{ totalExtrasPrice | number:'1.2-2' }}€</span>
+          </div>
+          <div class="border-t border-gray-200 pt-2 mt-2">
+            <div class="flex justify-between">
+              <span class="text-lg font-bold text-gray-900">Totale</span>
+              <span class="text-lg font-bold text-gray-900">{{ totalPrice | number:'1.2-2' }}€</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- ACTION BUTTONS -->
+  <div class="flex justify-between mt-8">
+    <button
+      (click)="goBack()"
+      class="px-6 py-3 bg-gray-500 text-white font-semibold rounded-lg hover:bg-gray-600 transition-colors"
+      [disabled]="loading"
+    >
+      Indietro
+    </button>
+    
+    <button
+      (click)="processPayment()"
+      class="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+      [disabled]="loading"
+    >
+      <div *ngIf="loading" class="loading-spinner mr-2"></div>
+      {{ loading ? 'Elaborazione...' : 'Conferma Pagamento' }}
+    </button>
+  </div>
+</div>
+</body>

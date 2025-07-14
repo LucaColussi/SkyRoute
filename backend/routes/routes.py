@@ -10,6 +10,7 @@ from . import city
 from . import flight
 from . import route
 from . import extra  # Ora questo modulo è stato convertito
+from . import ticket
 
 # Esporta il blueprint principale
 from .blueprint import routes_bp 

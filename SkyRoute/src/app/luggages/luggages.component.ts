@@ -329,6 +329,11 @@ export class LuggagesComponent implements OnInit {
     // Salva i passeggeri con gli extra selezionati
     this.savePassengersToLocalStorage();
     
+    // Salva gli extra nel localStorage per la pagina di pagamento
+    localStorage.setItem('airlineExtras', JSON.stringify(this.airlineExtras));
+    localStorage.setItem('airportExtras', JSON.stringify(this.airportExtras));
+    localStorage.setItem('baseTicketPrice', this.totalPrice.toString());
+    
     // Naviga alla prossima pagina
     this.router.navigate(['/payment']);
   }
