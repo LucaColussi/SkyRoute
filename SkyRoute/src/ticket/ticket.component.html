@@ -11,89 +11,8 @@
   </div>
 </nav>
 
-<!-- CONTENUTO CONDIZIONALE -->
-<div *ngIf="showPurchasedTickets; else originalForm">
-  <!-- BIGLIETTI ACQUISTATI -->
-  <div class="flex items-center justify-center py-4">
-    <img src="/assets/icons/check_verde_transparent.png" alt="Completato" class="w-15 h-15 object-contain" />
-    <span class="ml-3 text-green-600 font-semibold text-lg">Pagamento completato con successo!</span>
-  </div>
-
-  <!-- RIEPILOGO BIGLIETTI -->
-  <div class="max-w-6xl mx-auto mt-8 px-6">
-    <h1 class="text-3xl font-bold text-gray-800 text-center mb-8">I Tuoi Biglietti</h1>
-    
-    <div class="space-y-6">
-      <div *ngFor="let ticket of purchasedTickets; let i = index" class="bg-white rounded-2xl shadow-xl p-6">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center space-x-4">
-            <div class="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">
-              {{ i + 1 }}
-            </div>
-            <div>
-              <h3 class="text-lg font-semibold text-gray-800">
-                {{ ticket.passenger.firstName }} {{ ticket.passenger.lastName }}
-              </h3>
-              <p class="text-gray-600">{{ ticket.ticketClass }}</p>
-            </div>
-          </div>
-          <div class="text-right">
-            <div class="text-sm text-gray-500">Biglietto #{{ ticket.id }}</div>
-            <div class="text-lg font-bold text-gray-800">€{{ getTicketBasePrice(ticket) + getTicketExtrasPrice(ticket) }}</div>
-          </div>
-        </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-          <div>
-            <p class="text-sm text-gray-500">Volo</p>
-            <p class="font-medium">{{ ticket.flightId }}</p>
-          </div>
-          <div *ngIf="ticket.seatId">
-            <p class="text-sm text-gray-500">Posto</p>
-            <p class="font-medium">{{ ticket.seatId }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-gray-500">Data acquisto</p>
-            <p class="font-medium">{{ ticket.purchaseDate | date:'dd/MM/yyyy HH:mm' }}</p>
-          </div>
-        </div>
-        
-        <div *ngIf="ticket.selectedExtras && ticket.selectedExtras.length > 0" class="mt-4">
-          <p class="text-sm text-gray-500 mb-2">Extra selezionati:</p>
-          <div class="flex flex-wrap gap-2">
-            <span *ngFor="let extraId of ticket.selectedExtras" 
-                  class="px-3 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
-              Extra {{ extraId }}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-    
-    <!-- PREZZO TOTALE -->
-    <div class="bg-blue-600 text-white rounded-2xl p-6 mt-8">
-      <div class="flex justify-between items-center">
-        <h3 class="text-xl font-semibold">Prezzo Totale</h3>
-        <div class="text-3xl font-bold">€{{ totalPrice.toFixed(2) }}</div>
-      </div>
-    </div>
-    
-    <!-- PULSANTI AZIONE -->
-    <div class="flex justify-center space-x-4 mt-8 mb-12">
-      <button (click)="goHome()" 
-              class="px-8 py-3 bg-gray-600 text-white font-semibold rounded-lg hover:bg-gray-700 transition-colors">
-        Torna alla Home
-      </button>
-      <button routerLink="/user-page" 
-              class="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
-        Visualizza Profilo
-      </button>
-    </div>
-  </div>
-</div>
-
 <!-- TEMPLATE ORIGINALE -->
-<ng-template #originalForm>
+<div class="template-content">
   <div class="flex items-center justify-center py-4">
     <img src="/assets/icons/passeggero_blu_transparent.png" alt="Passeggero" class="w-15 h-15 object-contain" />
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -244,7 +163,7 @@
   </div>
 
   <div class="py-5"></div>
-</ng-template>
+</div>
 
 </body>
   
