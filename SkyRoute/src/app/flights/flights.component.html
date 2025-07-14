@@ -202,7 +202,7 @@
                 <p><strong>Durata:</strong> {{ calculateFlightDuration(flight) }}</p>
                 <p><strong>Prezzo:</strong> €{{ flight.economyPrice }}</p>
              </div>
-             <a [routerLink]="['/ticket']" [queryParams]="{
+             <a [routerLink]="['/seats']" [queryParams]="{
                 flightId: flight.id
              }" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 inline-block text-center">
               Seleziona
@@ -275,7 +275,7 @@
               </div>
             </div>
             
-            <a [routerLink]="['/ticket']" [queryParams]="{
+            <a [routerLink]="['/seats']" [queryParams]="{
               firstFlightId: stopover.firstFlight.id,
               secondFlightId: stopover.secondFlight.id,
               isStopover: true

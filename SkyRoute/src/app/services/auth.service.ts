@@ -100,36 +100,8 @@ export class AuthService {
       map(response => {
         // Estrai l'array dei biglietti dalla risposta
         const tickets = response.tickets || [];
-        // Aggiungi informazioni mancanti sui voli
-        return tickets.map((ticket: any) => {
-          // Aggiungi informazioni dummy sulla compagnia aerea e l'aereo
-          // Dal momento che il backend potrebbe non fornire questi dati
-          return {
-            ...ticket,
-            // Aggiungi informazioni sul volo se non già presenti
-            flight: {
-              flightCode: ticket.flight?.flightCode || 'N/A',
-              departureRealTime: ticket.flight?.departureRealTime,
-              arrivalRealTime: ticket.flight?.arrivalRealTime,
-              // Informazioni sulla compagnia aerea
-              airline: {
-                name: this.getAirlineNameFromCode(ticket.flight?.flightCode?.substring(0, 2) || 'XX'),
-                iataCode: ticket.flight?.flightCode?.substring(0, 2) || 'XX'
-              },
-              // Informazioni sull'aereo
-              airplane: {
-                registration: 'Informazione richiedibile',
-                model: this.getAirplaneModelFromFlightCode(ticket.flight?.flightCode || ''),
-                hasWifi: true
-              }
-            },
-            // Se il posto non ha un ID, assegna un valore fittizio
-            seat: ticket.seat ? {
-              ...ticket.seat,
-              id: ticket.seat.id || Math.floor(Math.random() * 1000)
-            } : null
-          };
-        });
+        // Ora i dati arrivano completi dal backend, non serve più aggiungere informazioni dummy
+        return tickets;
       }),
       catchError(error => {
         console.error('Errore durante il recupero dei biglietti:', error);

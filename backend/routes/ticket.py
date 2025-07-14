@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra
+from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, Route, City, Airplane, Airline
 from datetime import datetime
 from .blueprint import routes_bp, create_preflight_response
 
@@ -84,6 +84,8 @@ def purchase_tickets():
         
         # Crea i biglietti per ogni passeggero
         for passenger_data in passengers_data:
+            print(f"DEBUG PURCHASE - Processing passenger data: {passenger_data}")
+            
             # Ottieni l'email dell'utente autenticato dal token JWT
             current_user_email = get_jwt_identity()
             
@@ -98,6 +100,8 @@ def purchase_tickets():
             if ticket_class not in ['Economy', 'Business', 'First Class']:
                 ticket_class = 'Economy'
             
+            print(f"DEBUG PURCHASE - Creating ticket for passenger {passenger.id}, class: {ticket_class}")
+            
             # Crea il biglietto
             ticket = Ticket(
                 purchaseDate=datetime.now(),
@@ -108,13 +112,21 @@ def purchase_tickets():
             db.session.add(ticket)
             db.session.flush()  # Per ottenere l'ID del biglietto
             
+            print(f"DEBUG PURCHASE - Created ticket with ID: {ticket.id}")
+            
             # Assegna il posto se specificato
+            assigned_seat_id = passenger_data.get('assignedSeatId')
+            print(f"DEBUG PURCHASE - assignedSeatId from data: {assigned_seat_id}")
+            print(f"DEBUG PURCHASE - passenger_data keys: {list(passenger_data.keys())}")
+            
             if 'assignedSeatId' in passenger_data and passenger_data['assignedSeatId']:
                 seat_id = passenger_data['assignedSeatId']
+                print(f"DEBUG PURCHASE - Attempting to book seat ID: {seat_id}")
                 
                 # Verifica che il posto non sia già prenotato
                 existing_booking = BookedSeat.query.filter_by(idSeat=seat_id).first()
                 if existing_booking:
+                    print(f"DEBUG PURCHASE - Seat {seat_id} already booked!")
                     db.session.rollback()
                     return jsonify({'error': f'Il posto {seat_id} è già prenotato'}), 400
                 
@@ -124,6 +136,9 @@ def purchase_tickets():
                     idTicket=ticket.id
                 )
                 db.session.add(booked_seat)
+                print(f"DEBUG PURCHASE - Successfully booked seat {seat_id} for ticket {ticket.id}")
+            else:
+                print("DEBUG PURCHASE - No seat assigned - assignedSeatId not provided or empty")
             
             # Aggiungi gli extra selezionati
             if 'selectedExtras' in passenger_data and passenger_data['selectedExtras']:
@@ -356,21 +371,77 @@ def get_user_tickets():
         
         tickets_data = []
         for ticket in tickets:
-            # Recupera i dati del volo
+            # Recupera i dati del volo con relazioni
             flight = Flight.query.get(ticket.idFlight)
+            flight_data = None
+            price = 0.0
+            departure_city = None
+            arrival_city = None
+            
+            if flight:
+                # Recupera la rotta e le città
+                route = Route.query.get(flight.idRoute) if flight.idRoute else None
+                if route:
+                    departure_city = City.query.get(route.departureCity)
+                    arrival_city = City.query.get(route.arrivalCity)
+                
+                # Recupera l'aereo e la compagnia aerea
+                airplane = Airplane.query.get(flight.idAirplane) if flight.idAirplane else None
+                airline = None
+                if airplane:
+                    airline = Airline.query.get(airplane.idAirline)
+                
+                # Calcola il prezzo base in base alla classe
+                ticket_class_lower = ticket.ticketClass.lower()
+                if ticket_class_lower == 'economy':
+                    price = float(flight.economyPrice) if flight.economyPrice else 0.0
+                elif ticket_class_lower == 'business':
+                    price = float(flight.businessPrice) if flight.businessPrice else 0.0
+                elif ticket_class_lower in ['first', 'first class']:
+                    price = float(flight.firstClassPrice) if flight.firstClassPrice else 0.0
+                
+                flight_data = {
+                    'id': flight.id,
+                    'flightCode': flight.flightCode,
+                    'departureRealTime': flight.departureRealTime.isoformat() if flight.departureRealTime else None,
+                    'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None,
+                    'economyPrice': float(flight.economyPrice) if flight.economyPrice else 0.0,
+                    'businessPrice': float(flight.businessPrice) if flight.businessPrice else 0.0,
+                    'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else 0.0,
+                    'airplane': {
+                        'registration': airplane.registration,
+                        'model': airplane.model,
+                        'hasWifi': airplane.hasWifi
+                    } if airplane else None,
+                    'airline': {
+                        'id': airline.id,
+                        'name': airline.name,
+                        'iataCode': airline.iataCode,
+                        'icaoCode': airline.icaoCode
+                    } if airline else None
+                }
             
             # Recupera il posto prenotato
             booked_seat = BookedSeat.query.filter_by(idTicket=ticket.id).first()
+            print(f"DEBUG - Ticket ID: {ticket.id}, BookedSeat: {booked_seat}")
             seat_info = None
             if booked_seat:
+                print(f"DEBUG - BookedSeat found: idSeat={booked_seat.idSeat}")
                 seat = Seat.query.get(booked_seat.idSeat)
+                print(f"DEBUG - Seat query result: {seat}")
                 if seat:
                     seat_info = {
                         'id': seat.id,
-                        'row': seat.rowNumber,
-                        'column': seat.seatLetter,
-                        'class': seat.seatClass
+                        'rowNumber': seat.rowNumber,
+                        'seatLetter': seat.seatLetter,
+                        'hasMoreSpace': seat.hasMoreSpace,
+                        'seatClass': seat.seatClass
                     }
+                    print(f"DEBUG - Seat info created: {seat_info}")
+                else:
+                    print(f"DEBUG - No seat found for ID: {booked_seat.idSeat}")
+            else:
+                print(f"DEBUG - No booked seat found for ticket: {ticket.id}")
             
             # Recupera gli extra del biglietto
             ticket_extras = TicketExtra.query.filter_by(idTicket=ticket.id).all()
@@ -390,14 +461,16 @@ def get_user_tickets():
             
             ticket_data = {
                 'id': ticket.id,
+                'flightCode': flight.flightCode if flight else None,
                 'purchaseDate': ticket.purchaseDate.isoformat(),
                 'ticketClass': ticket.ticketClass,
-                'flight': {
-                    'id': flight.id,
-                    'flightCode': flight.flightCode,
-                    'departureRealTime': flight.departureRealTime.isoformat() if flight.departureRealTime else None,
-                    'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None
-                } if flight else None,
+                'price': price,
+                'departure': departure_city.name if departure_city else 'Non disponibile',
+                'arrival': arrival_city.name if arrival_city else 'Non disponibile', 
+                'departureRealTime': flight.departureRealTime.isoformat() if flight and flight.departureRealTime else None,
+                'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight and flight.arrivalRealTime else None,
+                'status': 'upcoming',  # Calcola lo stato basandosi sulla data
+                'flight': flight_data,
                 'seat': seat_info,
                 'extras': extras_data,
                 'totalExtrasPrice': total_extras_price
