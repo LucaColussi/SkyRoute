@@ -85,6 +85,9 @@
                             <div>
                                 <p class="text-lg font-semibold text-gray-800">Volo {{ticket.flightCode || 'N/A'}}</p>
                                 <p class="text-gray-600">{{ticket.departure || 'Non specificato'}} → {{ticket.arrival || 'Non specificato'}}</p>
+                                <p class="text-blue-600 font-medium text-sm">
+                                    Passeggero: {{ticket.passengerFirstName}} {{ticket.passengerLastName}}
+                                </p>
                                 <p [class]="getClassColor(ticket.ticketClass)" class="text-sm font-semibold">
                                     Classe {{ticket.ticketClass}}
                                 </p>
@@ -148,6 +151,10 @@
                             <div>
                                 <p class="text-gray-600">Codice Volo</p>
                                 <p class="font-medium text-gray-800">{{selectedTicket.flightCode || 'N/A'}}</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-600">Passeggero</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.passengerFirstName}} {{selectedTicket.passengerLastName}}</p>
                             </div>
                             <div>
                                 <p class="text-gray-600">Classe</p>

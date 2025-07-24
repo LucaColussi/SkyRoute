@@ -102,12 +102,21 @@ def purchase_tickets():
             
             print(f"DEBUG PURCHASE - Creating ticket for passenger {passenger.id}, class: {ticket_class}")
             
+            # Ottieni i nomi del passeggero dai dati inviati
+            passenger_first_name = passenger_data.get('firstName', '')
+            passenger_last_name = passenger_data.get('lastName', '')
+            
+            if not passenger_first_name or not passenger_last_name:
+                return jsonify({'error': 'Nome e cognome del passeggero sono obbligatori'}), 400
+            
             # Crea il biglietto
             ticket = Ticket(
                 purchaseDate=datetime.now(),
                 ticketClass=ticket_class,
                 idPassenger=passenger.id,
-                idFlight=flight_id
+                idFlight=flight_id,
+                passengerFirstName=passenger_first_name,
+                passengerLastName=passenger_last_name
             )
             db.session.add(ticket)
             db.session.flush()  # Per ottenere l'ID del biglietto
@@ -473,7 +482,9 @@ def get_user_tickets():
                 'flight': flight_data,
                 'seat': seat_info,
                 'extras': extras_data,
-                'totalExtrasPrice': total_extras_price
+                'totalExtrasPrice': total_extras_price,
+                'passengerFirstName': ticket.passengerFirstName,  # Nome del passeggero che viaggia
+                'passengerLastName': ticket.passengerLastName      # Cognome del passeggero che viaggia
             }
             tickets_data.append(ticket_data)
         

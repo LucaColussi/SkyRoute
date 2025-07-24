@@ -161,9 +161,11 @@ class Ticket(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     purchaseDate = db.Column(db.DateTime, nullable=False)
     ticketClass = db.Column(db.String(50), nullable=False)
-    idPassenger = db.Column(db.Integer, db.ForeignKey('Passenger.id'), nullable=False)
+    idPassenger = db.Column(db.Integer, db.ForeignKey('Passenger.id'), nullable=False)  # Chi ha acquistato
     idFlight = db.Column(db.Integer, db.ForeignKey('Flight.id'), nullable=False)
     idBooking = db.Column(db.Integer, db.ForeignKey('Booking.id'))
+    passengerFirstName = db.Column(db.String(255), nullable=False)  # Nome del passeggero che viaggia
+    passengerLastName = db.Column(db.String(255), nullable=False)   # Cognome del passeggero che viaggia
     # Relazioni
     extras = db.relationship('Extra', secondary='TicketExtra', backref='tickets')
     

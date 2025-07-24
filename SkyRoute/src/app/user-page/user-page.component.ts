@@ -48,6 +48,8 @@ interface Ticket {
   arrivalRealTime: string;
   price: number;
   status: string;
+  passengerFirstName: string;  // Nome del passeggero che viaggia
+  passengerLastName: string;   // Cognome del passeggero che viaggia
   extras: Extra[];
   seat: {
     id: number;
@@ -171,6 +173,8 @@ export class UserPageComponent implements OnInit {
             purchaseDate: ticket.purchaseDate || ticket.purchase_date || ticket.created_at || ticket.bookingDate,
             departureRealTime: ticket.departureRealTime || ticket.departure_time || ticket.departureTime,
             arrivalRealTime: ticket.arrivalRealTime || ticket.arrival_time || ticket.arrivalTime,
+            passengerFirstName: ticket.passengerFirstName || ticket.passenger_first_name || '',
+            passengerLastName: ticket.passengerLastName || ticket.passenger_last_name || '',
             seat: ticket.seat || ticket.seatInfo || ticket.seat_info,
             flight: ticket.flight || ticket.flightInfo || ticket.flight_info,
             extras: ticket.extras || ticket.services || ticket.additional_services || []
