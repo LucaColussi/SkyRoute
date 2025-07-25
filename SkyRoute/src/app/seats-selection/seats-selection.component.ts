@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
+import { PriceService } from '../services/price.service';
 
 interface Seat {
   id: number;
@@ -99,7 +100,8 @@ export class SeatsSelectionComponent implements OnInit {
   constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private http: HttpClient
+    private http: HttpClient,
+    private priceService: PriceService
   ) {}
   
   ngOnInit(): void {
@@ -325,9 +327,11 @@ export class SeatsSelectionComponent implements OnInit {
         };
       });
     
+    // Inizializza il breakdown dei prezzi basato sui posti selezionati
+    this.priceService.initializePriceBreakdownFromSeats(selectedSeatsWithPassengers);
+    
     // Salva i posti selezionati nel localStorage per usarli nella prossima pagina
     localStorage.setItem('selectedSeats', JSON.stringify(selectedSeatsWithPassengers));
-    localStorage.setItem('seatsPrice', this.totalPrice.toString());
     
     // IMPORTANTE: Salva anche i passeggeri aggiornati con i posti assegnati
     localStorage.setItem('passengers', JSON.stringify(this.passengers));

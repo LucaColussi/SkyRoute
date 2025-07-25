@@ -4,6 +4,7 @@ import { RouterLink, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { FormsModule } from '@angular/forms';
+import { PriceService } from '../services/price.service';
 
 interface Passenger {
   type: string;
@@ -69,7 +70,8 @@ export class LuggagesComponent implements OnInit {
 
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private priceService: PriceService
   ) {}
 
   ngOnInit(): void {
@@ -287,16 +289,9 @@ export class LuggagesComponent implements OnInit {
   
   // Calcola il prezzo totale
   calculateTotalPrice(): void {
-    let total = 0;
+    let extrasTotal = 0;
     
-    // Aggiungiamo il prezzo base del volo
-    total += 135.68; // Da sostituire con il prezzo reale dal backend
-    
-    // Aggiungiamo il prezzo dei posti selezionati
-    const seatsPrice = parseFloat(localStorage.getItem('seatsPrice') || '0');
-    total += seatsPrice;
-    
-    // Aggiungiamo il prezzo degli extra selezionati per ogni passeggero
+    // Calcola il prezzo degli extra selezionati per ogni passeggero
     for (const passenger of this.passengers) {
       if (passenger.selectedExtras) {
         for (const extraId in passenger.selectedExtras) {
@@ -306,16 +301,20 @@ export class LuggagesComponent implements OnInit {
             const airportExtra = this.airportExtras.find(e => e.id === parseInt(extraId));
             
             if (airlineExtra) {
-              total += airlineExtra.price;
+              extrasTotal += airlineExtra.price;
             } else if (airportExtra) {
-              total += airportExtra.price;
+              extrasTotal += airportExtra.price;
             }
           }
         }
       }
     }
     
-    this.totalPrice = total;
+    // Aggiorna il prezzo degli extra nel servizio
+    this.priceService.updateExtrasPrice(extrasTotal);
+    
+    // Ottieni il prezzo totale dal servizio (include biglietti, posti e extra)
+    this.totalPrice = this.priceService.getTotalPriceUpToNow();
   }
   
   // Salva i passeggeri nel localStorage
@@ -381,6 +380,40 @@ export class LuggagesComponent implements OnInit {
     return this.passengers.reduce((total, passenger) => {
       return total + this.getPassengerExtrasTotal(passenger);
     }, 0);
+  }
+
+  // Ottiene il breakdown dei prezzi dal PriceService
+  getPriceBreakdown() {
+    return this.priceService.getPriceBreakdown();
+  }
+
+  // Ottiene il prezzo base dei biglietti
+  getBaseTicketsTotal(): string {
+    const breakdown = this.getPriceBreakdown();
+    if (breakdown) {
+      const total = breakdown.basePrice * breakdown.passengerCount;
+      return total.toFixed(2);
+    }
+    return '0.00';
+  }
+
+  // Ottiene il prezzo dei posti
+  getSeatsPrice(): number {
+    const breakdown = this.getPriceBreakdown();
+    return breakdown ? breakdown.seatsPrice : 0;
+  }
+
+  // Ottiene il nome della classe per il display
+  getClassDisplayName(): string {
+    const breakdown = this.getPriceBreakdown();
+    if (!breakdown) return 'Economy';
+    
+    switch (breakdown.ticketClass) {
+      case 'economy': return 'Economy';
+      case 'business': return 'Business';
+      case 'first': return 'First Class';
+      default: return 'Economy';
+    }
   }
 }
 

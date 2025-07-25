@@ -4,6 +4,7 @@ import { RouterLink, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { FormsModule } from '@angular/forms';
+import { PriceService } from '../services/price.service';
 
 interface Passenger {
   type: string;
@@ -95,7 +96,8 @@ export class PaymentComponent implements OnInit {
 
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private priceService: PriceService
   ) {}
 
   ngOnInit(): void {
@@ -160,15 +162,20 @@ export class PaymentComponent implements OnInit {
   }
   
   calculateTotalPrice(): void {
-    // Calcola il prezzo base per tutti i passeggeri
-    const totalBasePrice = this.baseTicketPrice * this.passengers.length;
-    
-    // Calcola il prezzo totale degli extra
-    this.totalExtrasPrice = this.passengers.reduce((total, passenger) => {
-      return total + this.getPassengerExtrasTotal(passenger);
-    }, 0);
-    
-    this.totalPrice = totalBasePrice + this.totalExtrasPrice;
+    // Usa il PriceService per ottenere il prezzo totale corretto
+    const breakdown = this.priceService.getPriceBreakdown();
+    if (breakdown) {
+      this.baseTicketPrice = breakdown.basePrice;
+      this.totalExtrasPrice = breakdown.extrasPrice;
+      this.totalPrice = breakdown.totalPrice;
+    } else {
+      // Fallback per compatibilità
+      const totalBasePrice = this.baseTicketPrice * this.passengers.length;
+      this.totalExtrasPrice = this.passengers.reduce((total, passenger) => {
+        return total + this.getPassengerExtrasTotal(passenger);
+      }, 0);
+      this.totalPrice = totalBasePrice + this.totalExtrasPrice;
+    }
   }
   
   getPassengerExtrasTotal(passenger: Passenger): number {

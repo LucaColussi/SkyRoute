@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FlightService, Flight, Airline, FlightFilters, FlightWithStopover } from '../services/flight.service';
+import { PriceService } from '../services/price.service';
 
 @Component({
   selector: 'app-flights',
@@ -27,7 +28,7 @@ export class FlightsComponent implements OnInit {
   loading = true;
   error = '';
   
-  constructor(private flightService: FlightService) {}
+  constructor(private flightService: FlightService, private priceService: PriceService) {}
   
   ngOnInit(): void {
     this.getFlights();
@@ -254,6 +255,17 @@ export class FlightsComponent implements OnInit {
     if (text.trim().startsWith('-')) {
       event.preventDefault();
     }
+  }
+
+  // Metodo per selezionare un volo diretto
+  selectFlight(flight: Flight): void {
+    this.priceService.saveSelectedFlight(flight);
+  }
+
+  // Metodo per selezionare un volo con scalo
+  selectStopoverFlight(stopover: FlightWithStopover): void {
+    // Per i voli con scalo, usiamo il primo volo come base
+    this.priceService.saveSelectedFlight(stopover.firstFlight);
   }
 }
 
