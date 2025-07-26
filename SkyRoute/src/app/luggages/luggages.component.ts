@@ -7,7 +7,8 @@ import { FormsModule } from '@angular/forms';
 import { PriceService } from '../services/price.service';
 
 interface Passenger {
-  type: string;
+  type: string; // Tipo di passeggero (Adulto, Bambino, Neonato)
+  ticketClass: string; // Classe del biglietto (Economy, Business, First Class)
   index: number;
   salutation: string;
   firstName: string;
@@ -92,9 +93,10 @@ export class LuggagesComponent implements OnInit {
       try {
         const passengersData = JSON.parse(passengersString);
         
-        // Aggiungiamo l'oggetto selectedExtras a ciascun passeggero
+        // Aggiungiamo il campo ticketClass (sarà stato impostato dalla selezione posti) e selectedExtras a ciascun passeggero
         this.passengers = passengersData.map((p: any) => ({
           ...p,
+          ticketClass: p.ticketClass || 'Economy', // Default se manca (per passeggeri senza posto selezionato)
           selectedExtras: p.selectedExtras || {}
         }));
         

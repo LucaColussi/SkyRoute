@@ -47,7 +47,16 @@ def purchase_tickets():
         print(f"Current user email from JWT: {current_user_email}")
         
         data = request.get_json()
+        print(f"=== FULL REQUEST DATA ===")
         print(f"Request data: {data}")
+        print(f"Request data type: {type(data)}")
+        if 'passengers' in data:
+            print(f"Number of passengers: {len(data['passengers'])}")
+            for i, passenger in enumerate(data['passengers']):
+                print(f"Passenger {i}: {passenger}")
+                if 'type' in passenger:
+                    print(f"  - type field: '{passenger['type']}' (type: {type(passenger['type'])})")
+        print("=========================")
         
         # Validazione dei dati richiesti
         required_fields = ['flightId', 'passengers', 'paymentDetails']
@@ -83,8 +92,11 @@ def purchase_tickets():
             return jsonify({'error': 'Nome del titolare della carta richiesto'}), 400
         
         # Crea i biglietti per ogni passeggero
-        for passenger_data in passengers_data:
+        for i, passenger_data in enumerate(passengers_data):
+            print(f"\n=== PROCESSING PASSENGER {i} ===")
             print(f"DEBUG PURCHASE - Processing passenger data: {passenger_data}")
+            print(f"DEBUG PURCHASE - passenger_data type: {type(passenger_data)}")
+            print(f"DEBUG PURCHASE - passenger_data keys: {list(passenger_data.keys())}")
             
             # Ottieni l'email dell'utente autenticato dal token JWT
             current_user_email = get_jwt_identity()
@@ -96,9 +108,32 @@ def purchase_tickets():
                 return jsonify({'error': 'Utente non trovato. Effettua il login.'}), 404
             
             # Determina la classe del biglietto
-            ticket_class = passenger_data.get('type', 'Economy')
-            if ticket_class not in ['Economy', 'Business', 'First Class']:
+            print(f"DEBUG PURCHASE - Looking for 'ticketClass' field in passenger_data...")
+            if 'ticketClass' in passenger_data:
+                print(f"DEBUG PURCHASE - 'ticketClass' field found!")
+            else:
+                print(f"DEBUG PURCHASE - 'ticketClass' field NOT found!")
+                print(f"DEBUG PURCHASE - Available keys: {list(passenger_data.keys())}")
+                # Fallback al campo 'type' per compatibilità
+                if 'type' in passenger_data:
+                    print(f"DEBUG PURCHASE - Using 'type' field as fallback")
+            
+            # Prima prova con ticketClass, poi fallback a type per compatibilità
+            original_ticket_class = passenger_data.get('ticketClass', passenger_data.get('type', 'Economy'))
+            print(f"DEBUG PURCHASE - Original ticket class from request: '{original_ticket_class}' (type: {type(original_ticket_class)})")
+            
+            # Normalizza la classe del biglietto per garantire coerenza
+            if original_ticket_class.lower() == 'economy':
                 ticket_class = 'Economy'
+            elif original_ticket_class.lower() == 'business':
+                ticket_class = 'Business'
+            elif original_ticket_class.lower() in ['first', 'first class', 'firstclass']:
+                ticket_class = 'First Class'
+            else:
+                ticket_class = 'Economy'  # Default per valori non riconosciuti
+                print(f"DEBUG PURCHASE - WARNING: Unrecognized class '{original_ticket_class}', defaulting to Economy")
+            
+            print(f"DEBUG PURCHASE - Normalized ticket class: '{ticket_class}'")
             
             print(f"DEBUG PURCHASE - Creating ticket for passenger {passenger.id}, class: {ticket_class}")
             
@@ -110,6 +145,14 @@ def purchase_tickets():
                 return jsonify({'error': 'Nome e cognome del passeggero sono obbligatori'}), 400
             
             # Crea il biglietto
+            print(f"DEBUG PURCHASE - About to create ticket object with:")
+            print(f"  - purchaseDate: {datetime.now()}")
+            print(f"  - ticketClass: '{ticket_class}'")
+            print(f"  - idPassenger: {passenger.id}")
+            print(f"  - idFlight: {flight_id}")
+            print(f"  - passengerFirstName: '{passenger_first_name}'")
+            print(f"  - passengerLastName: '{passenger_last_name}'")
+            
             ticket = Ticket(
                 purchaseDate=datetime.now(),
                 ticketClass=ticket_class,
@@ -122,6 +165,7 @@ def purchase_tickets():
             db.session.flush()  # Per ottenere l'ID del biglietto
             
             print(f"DEBUG PURCHASE - Created ticket with ID: {ticket.id}")
+            print(f"DEBUG PURCHASE - Ticket object ticketClass after creation: '{ticket.ticketClass}'")
             
             # Assegna il posto se specificato
             assigned_seat_id = passenger_data.get('assignedSeatId')
@@ -183,6 +227,16 @@ def purchase_tickets():
         
         # Commit di tutte le operazioni
         db.session.commit()
+        
+        print(f"\n=== POST-COMMIT VERIFICATION ===")
+        # Verifichiamo che i biglietti siano stati salvati correttamente
+        for created_ticket in created_tickets:
+            saved_ticket = Ticket.query.get(created_ticket['id'])
+            if saved_ticket:
+                print(f"Ticket {saved_ticket.id} saved with class: '{saved_ticket.ticketClass}'")
+            else:
+                print(f"ERROR: Ticket {created_ticket['id']} not found after commit!")
+        print("================================")
         
         return jsonify({
             'message': 'Biglietti acquistati con successo',
@@ -378,6 +432,12 @@ def get_user_tickets():
         # Recupera tutti i biglietti del passeggero
         tickets = Ticket.query.filter_by(idPassenger=passenger.id).all()
         
+        print(f"\n=== GET_USER_TICKETS DEBUG ===")
+        print(f"Found {len(tickets)} tickets for passenger {passenger.id}")
+        for ticket in tickets:
+            print(f"Ticket {ticket.id}: class='{ticket.ticketClass}' (type: {type(ticket.ticketClass)})")
+        print("==============================")
+        
         tickets_data = []
         for ticket in tickets:
             # Recupera i dati del volo con relazioni
@@ -402,12 +462,21 @@ def get_user_tickets():
                 
                 # Calcola il prezzo base in base alla classe
                 ticket_class_lower = ticket.ticketClass.lower()
+                print(f"DEBUG GET_TICKETS - Processing ticket {ticket.id}:")
+                print(f"  - Original class: '{ticket.ticketClass}'")
+                print(f"  - Lowercase class: '{ticket_class_lower}'")
+                
                 if ticket_class_lower == 'economy':
                     price = float(flight.economyPrice) if flight.economyPrice else 0.0
+                    print(f"  - Matched 'economy', price: {price}")
                 elif ticket_class_lower == 'business':
                     price = float(flight.businessPrice) if flight.businessPrice else 0.0
-                elif ticket_class_lower in ['first', 'first class']:
+                    print(f"  - Matched 'business', price: {price}")
+                elif ticket_class_lower in ['first class', 'first']:
                     price = float(flight.firstClassPrice) if flight.firstClassPrice else 0.0
+                    print(f"  - Matched 'first class', price: {price}")
+                else:
+                    print(f"  - No match found for class '{ticket_class_lower}', price remains 0")
                 
                 flight_data = {
                     'id': flight.id,
@@ -486,6 +555,8 @@ def get_user_tickets():
                 'passengerFirstName': ticket.passengerFirstName,  # Nome del passeggero che viaggia
                 'passengerLastName': ticket.passengerLastName      # Cognome del passeggero che viaggia
             }
+            
+            print(f"DEBUG GET_TICKETS - Ticket {ticket.id}: class='{ticket.ticketClass}', price={price}")
             tickets_data.append(ticket_data)
         
         return jsonify({

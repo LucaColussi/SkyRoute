@@ -8,7 +8,8 @@ import { FlightService, Flight, FlightWithStopover } from '../app/services/fligh
 type CategoryKey = 'adult' | 'child' | 'infant';
 
 interface Passenger {
-  type: string;
+  type: string; // Tipo di passeggero (Adulto, Bambino, Neonato)
+  ticketClass: string; // Classe del biglietto (Economy, Business, First Class)
   index: number;
   salutation: string;
   firstName: string;
@@ -276,6 +277,7 @@ export class TicketComponent implements OnInit {
   
         const newPassenger = {
           type: typeLabel,
+          ticketClass: prev?.ticketClass || 'Economy', // Mantiene la classe precedente o default
           index: globalIndex,
           salutation: prev ? prev.salutation : '',
           firstName:  prev ? prev.firstName  : '',
@@ -333,12 +335,25 @@ export class TicketComponent implements OnInit {
 
   // Metodo per la navigazione alla pagina dei posti
   navigateToSeats(): void {
+    // Log dei passeggeri prima del salvataggio
+    console.log('🚀 Navigazione a /seats - Salvando passeggeri:');
+    this.passengers.forEach((p, index) => {
+      console.log(`Passeggero ${index + 1}:`, {
+        type: p.type,
+        ticketClass: p.ticketClass,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        salutation: p.salutation
+      });
+    });
+    
     // Salva i dati del volo selezionato nel localStorage
     // Questi dati verranno utilizzati dalla pagina seats
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     
     // Salva i dati dei passeggeri
     localStorage.setItem('passengers', JSON.stringify(this.passengers));
+    console.log('💾 Passeggeri salvati nel localStorage');
     
     // Se il volo ha un ID, salvarlo nel localStorage
     this.route.queryParams.subscribe(params => {

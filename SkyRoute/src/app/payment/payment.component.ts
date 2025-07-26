@@ -7,7 +7,8 @@ import { FormsModule } from '@angular/forms';
 import { PriceService } from '../services/price.service';
 
 interface Passenger {
-  type: string;
+  type: string; // Tipo di passeggero (Adulto, Bambino, Neonato)
+  ticketClass: string; // Classe del biglietto (Economy, Business, First Class)
   index: number;
   salutation: string;
   firstName: string;
@@ -111,7 +112,12 @@ export class PaymentComponent implements OnInit {
     const passengersString = localStorage.getItem('passengers');
     if (passengersString) {
       try {
-        this.passengers = JSON.parse(passengersString);
+        const passengersData = JSON.parse(passengersString);
+        // Assicuriamoci che ogni passeggero abbia il campo ticketClass
+        this.passengers = passengersData.map((p: any) => ({
+          ...p,
+          ticketClass: p.ticketClass || 'Economy' // Default se manca
+        }));
       } catch (error) {
         console.error('Errore nel parsing dei passeggeri:', error);
         this.error = 'Errore nel recupero dei dati dei passeggeri';
@@ -315,13 +321,21 @@ export class PaymentComponent implements OnInit {
     // Debug: stampa i dati dei passeggeri per verificare assignedSeatId
     console.log('=== PAYMENT DEBUG ===');
     console.log('Passengers data being sent:', this.passengers);
-    console.log('Passengers with seat assignments:');
+    console.log('=== DETAILED PASSENGER TYPE DEBUG ===');
     this.passengers.forEach((passenger, index) => {
       console.log(`Passenger ${index}:`, {
         name: `${passenger.firstName} ${passenger.lastName}`,
+        passengerType: passenger.type,
+        ticketClass: passenger.ticketClass,
+        ticketClassType: typeof passenger.ticketClass,
         assignedSeatId: passenger.assignedSeatId,
-        type: passenger.type
+        selectedExtras: passenger.selectedExtras,
+        fullObject: passenger
       });
+      console.log(`  - Passenger Type: '${passenger.type}'`);
+      console.log(`  - Ticket Class: '${passenger.ticketClass}'`);
+      console.log(`  - Ticket Class exists: ${passenger.hasOwnProperty('ticketClass')}`);
+      console.log(`  - All passenger keys:`, Object.keys(passenger));
     });
     
     // Debug: controlla il token nel localStorage

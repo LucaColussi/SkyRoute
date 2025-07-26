@@ -20,7 +20,8 @@ interface Seat {
 }
 
 interface Passenger {
-  type: string;
+  type: string; // Tipo di passeggero (Adulto, Bambino, Neonato)
+  ticketClass: string; // Classe del biglietto (Economy, Business, First Class)
   index: number;
   salutation: string;
   firstName: string;
@@ -113,7 +114,12 @@ export class SeatsSelectionComponent implements OnInit {
     const savedPassengersString = localStorage.getItem('passengers');
     if (savedPassengersString) {
       try {
-        this.passengers = JSON.parse(savedPassengersString);
+        const passengersData = JSON.parse(savedPassengersString);
+        // Assicuriamoci che ogni passeggero abbia il campo ticketClass
+        this.passengers = passengersData.map((p: any) => ({
+          ...p,
+          ticketClass: p.ticketClass || 'Economy' // Default se manca
+        }));
         console.log('Passeggeri caricati:', this.passengers);
       } catch (error) {
         console.error('Errore nel parsing dei passeggeri:', error);
@@ -246,6 +252,9 @@ export class SeatsSelectionComponent implements OnInit {
       seat.selected = false;
       seat.assignedPassenger = undefined;
       currentPassenger.assignedSeatId = undefined;
+      // Reset della classe del biglietto a Economy quando non c'è posto selezionato
+      currentPassenger.ticketClass = 'Economy';
+      console.log(`🎫 Reset classe biglietto a Economy per passeggero ${currentPassenger.index}`);
     } 
     // Se il posto è assegnato a un altro passeggero, mostro un avviso
     else if (seat.selected && seat.assignedPassenger) {
@@ -265,12 +274,16 @@ export class SeatsSelectionComponent implements OnInit {
       seat.selected = true;
       seat.assignedPassenger = currentPassenger;
       currentPassenger.assignedSeatId = seat.id;
+      // Imposta la classe del biglietto in base alla classe del posto
+      this.updatePassengerTicketClass(currentPassenger, seat);
     }
     // Altrimenti seleziona semplicemente il posto
     else {
       seat.selected = true;
       seat.assignedPassenger = currentPassenger;
       currentPassenger.assignedSeatId = seat.id;
+      // Imposta la classe del biglietto in base alla classe del posto
+      this.updatePassengerTicketClass(currentPassenger, seat);
     }
     
     this.calculateTotalPrice();
@@ -333,7 +346,11 @@ export class SeatsSelectionComponent implements OnInit {
     // Salva i posti selezionati nel localStorage per usarli nella prossima pagina
     localStorage.setItem('selectedSeats', JSON.stringify(selectedSeatsWithPassengers));
     
-    // IMPORTANTE: Salva anche i passeggeri aggiornati con i posti assegnati
+    // IMPORTANTE: Salva anche i passeggeri aggiornati con i posti assegnati e le classi dei biglietti
+    console.log('💾 Salvando passeggeri con classi biglietto aggiornate:');
+    this.passengers.forEach((p, index) => {
+      console.log(`Passeggero ${index + 1}: ${p.firstName} ${p.lastName} - Classe: ${p.ticketClass} - Posto: ${p.assignedSeatId || 'Nessuno'}`);
+    });
     localStorage.setItem('passengers', JSON.stringify(this.passengers));
     
     // Redirect alla prossima pagina del flusso (ad es. bagagli)
@@ -342,5 +359,30 @@ export class SeatsSelectionComponent implements OnInit {
   
   goBack(): void {
     this.router.navigate(['/seats']);
+  }
+  
+  // Metodo per aggiornare la classe del biglietto in base alla classe del posto selezionato
+  private updatePassengerTicketClass(passenger: Passenger, seat: Seat): void {
+    let ticketClass = 'Economy'; // Default
+    
+    // Mappa la classe del posto alla classe del biglietto
+    switch (seat.seatClass.toLowerCase()) {
+      case 'economy':
+        ticketClass = 'Economy';
+        break;
+      case 'business':
+        ticketClass = 'Business';
+        break;
+      case 'first':
+        ticketClass = 'First Class';
+        break;
+      default:
+        ticketClass = 'Economy';
+    }
+    
+    const previousClass = passenger.ticketClass;
+    passenger.ticketClass = ticketClass;
+    
+    console.log(`🎫 Aggiornata classe biglietto per passeggero ${passenger.index}: ${previousClass} -> ${ticketClass} (posto ${seat.rowNumber}${seat.seatLetter})`);
   }
 }
