@@ -144,6 +144,27 @@ def purchase_tickets():
             if not passenger_first_name or not passenger_last_name:
                 return jsonify({'error': 'Nome e cognome del passeggero sono obbligatori'}), 400
             
+            # Ottieni il prezzo della selezione manuale del posto, se applicabile
+            assigned_seat_id = passenger_data.get('assignedSeatId')
+            seat_selection_price = 0.00
+            is_seat_manually_selected = False
+            
+            if 'seatSelectionPrice' in passenger_data:
+                seat_selection_price = float(passenger_data.get('seatSelectionPrice', 0.00))
+            elif assigned_seat_id:
+                # Se c'è un posto assegnato ma non un prezzo specificato, usa il prezzo standard
+                seat_selection_price = 15.00
+            
+            # Determina se il posto è stato scelto manualmente
+            if 'isSeatManuallySelected' in passenger_data:
+                is_seat_manually_selected = bool(passenger_data.get('isSeatManuallySelected', False))
+            elif assigned_seat_id and seat_selection_price > 0:
+                # Se c'è un posto assegnato e un prezzo > 0, assume che sia stato scelto manualmente
+                is_seat_manually_selected = True
+            
+            print(f"DEBUG PURCHASE - Seat selection price: {seat_selection_price}")
+            print(f"DEBUG PURCHASE - Is seat manually selected: {is_seat_manually_selected}")
+            
             # Crea il biglietto
             print(f"DEBUG PURCHASE - About to create ticket object with:")
             print(f"  - purchaseDate: {datetime.now()}")
@@ -152,6 +173,8 @@ def purchase_tickets():
             print(f"  - idFlight: {flight_id}")
             print(f"  - passengerFirstName: '{passenger_first_name}'")
             print(f"  - passengerLastName: '{passenger_last_name}'")
+            print(f"  - seatSelectionPrice: {seat_selection_price}")
+            print(f"  - isSeatManuallySelected: {is_seat_manually_selected}")
             
             ticket = Ticket(
                 purchaseDate=datetime.now(),
@@ -159,7 +182,9 @@ def purchase_tickets():
                 idPassenger=passenger.id,
                 idFlight=flight_id,
                 passengerFirstName=passenger_first_name,
-                passengerLastName=passenger_last_name
+                passengerLastName=passenger_last_name,
+                seatSelectionPrice=seat_selection_price,
+                isSeatManuallySelected=is_seat_manually_selected
             )
             db.session.add(ticket)
             db.session.flush()  # Per ottenere l'ID del biglietto
@@ -168,7 +193,6 @@ def purchase_tickets():
             print(f"DEBUG PURCHASE - Ticket object ticketClass after creation: '{ticket.ticketClass}'")
             
             # Assegna il posto se specificato
-            assigned_seat_id = passenger_data.get('assignedSeatId')
             print(f"DEBUG PURCHASE - assignedSeatId from data: {assigned_seat_id}")
             print(f"DEBUG PURCHASE - passenger_data keys: {list(passenger_data.keys())}")
             
@@ -307,6 +331,8 @@ def get_passenger_tickets(passenger_id):
                 'id': ticket.id,
                 'purchaseDate': ticket.purchaseDate.isoformat(),
                 'ticketClass': ticket.ticketClass,
+                'seatSelectionPrice': float(ticket.seatSelectionPrice) if ticket.seatSelectionPrice else 0.00,
+                'isSeatManuallySelected': bool(ticket.isSeatManuallySelected) if hasattr(ticket, 'isSeatManuallySelected') else False,
                 'flight': {
                     'id': flight.id,
                     'flightCode': flight.flightCode,
@@ -388,6 +414,8 @@ def get_ticket_details(ticket_id):
             'id': ticket.id,
             'purchaseDate': ticket.purchaseDate.isoformat(),
             'ticketClass': ticket.ticketClass,
+            'seatSelectionPrice': float(ticket.seatSelectionPrice) if ticket.seatSelectionPrice else 0.00,
+            'isSeatManuallySelected': bool(ticket.isSeatManuallySelected) if hasattr(ticket, 'isSeatManuallySelected') else False,
             'passenger': {
                 'id': passenger.id,
                 'firstName': passenger.firstName,
@@ -543,6 +571,8 @@ def get_user_tickets():
                 'purchaseDate': ticket.purchaseDate.isoformat(),
                 'ticketClass': ticket.ticketClass,
                 'price': price,
+                'seatSelectionPrice': float(ticket.seatSelectionPrice) if ticket.seatSelectionPrice else 0.00,
+                'isSeatManuallySelected': bool(ticket.isSeatManuallySelected) if hasattr(ticket, 'isSeatManuallySelected') else False,
                 'departure': departure_city.name if departure_city else 'Non disponibile',
                 'arrival': arrival_city.name if arrival_city else 'Non disponibile', 
                 'departureRealTime': flight.departureRealTime.isoformat() if flight and flight.departureRealTime else None,

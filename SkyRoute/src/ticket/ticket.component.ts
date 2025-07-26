@@ -355,6 +355,11 @@ export class TicketComponent implements OnInit {
     localStorage.setItem('passengers', JSON.stringify(this.passengers));
     console.log('💾 Passeggeri salvati nel localStorage');
     
+    // Inizializza il prezzo della selezione del posto (sarà aggiornato se l'utente seleziona manualmente)
+    localStorage.setItem('seatSelectionPrice', '0.00');
+    localStorage.setItem('totalSeatSelectionPrice', '0.00');
+    localStorage.setItem('isSeatsManuallySelected', 'false');
+    
     // Se il volo ha un ID, salvarlo nel localStorage
     this.route.queryParams.subscribe(params => {
       if (params['flightId']) {
@@ -376,8 +381,9 @@ export class TicketComponent implements OnInit {
         // Calcola il prezzo totale utilizzando i metodi esistenti
         this.totalPrice = this.purchasedTickets.reduce((total, ticket) => {
           const basePrice = this.getTicketBasePrice(ticket);
+          const seatSelectionPrice = this.getTicketSeatSelectionPrice(ticket);
           const extrasPrice = this.getTicketExtrasPrice(ticket);
-          return total + basePrice + extrasPrice;
+          return total + basePrice + seatSelectionPrice + extrasPrice;
         }, 0);
         
         // Recupera anche il prezzo totale direttamente dal localStorage se disponibile
@@ -415,6 +421,22 @@ export class TicketComponent implements OnInit {
     } else {
       return 100; // Economy
     }
+  }
+  
+  // Nuovo metodo per ottenere il prezzo della selezione del posto
+  getTicketSeatSelectionPrice(ticket: any): number {
+    // Se il ticket ha direttamente il campo seatSelectionPrice, usalo
+    if (ticket.seatSelectionPrice !== undefined && ticket.seatSelectionPrice !== null) {
+      return parseFloat(ticket.seatSelectionPrice.toString());
+    }
+    
+    // Altrimenti prova a recuperare dal localStorage
+    const seatSelectionPrice = localStorage.getItem('seatSelectionPrice');
+    if (seatSelectionPrice) {
+      return parseFloat(seatSelectionPrice);
+    }
+    
+    return 0.00;
   }
   
   // Metodo per ottenere il prezzo degli extra del biglietto

@@ -97,6 +97,23 @@
                                 <p [class]="getStatusColor(ticket.status)" class="font-semibold status-badge">
                                     {{getStatusText(ticket.status)}}
                                 </p>
+                                <!-- Indicatore selezione posto -->
+                                @if (hasSeatSelection(ticket)) {
+                                    <div class="mt-1 flex items-center text-xs text-blue-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        Posto scelto
+                                    </div>
+                                } @else {
+                                    <div class="mt-1 flex items-center text-xs text-gray-500">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                        Posto automatico
+                                    </div>
+                                }
                             </div>
                         </div>
                         <div class="mt-2 flex justify-between">
@@ -105,7 +122,6 @@
                             </p>
                             <p class="text-gray-600">
                                 Posto: {{ticket.seat?.rowNumber || '-'}}{{ticket.seat?.seatLetter || '-'}}
-                                <br><small>DEBUG: {{ticket.seat | json}}</small>
                             </p>
                         </div>
                     </div>
@@ -176,6 +192,18 @@
                                 <p class="text-gray-600">Prezzo Base</p>
                                 <p class="font-medium text-gray-800">€{{(selectedTicket.price || 0).toFixed(2)}}</p>
                             </div>
+                            @if (selectedTicket.seatSelectionPrice && selectedTicket.seatSelectionPrice > 0) {
+                                <div>
+                                    <p class="text-gray-600 flex items-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        Selezione Posto Manuale
+                                    </p>
+                                    <p class="font-medium text-blue-600">+€{{selectedTicket.seatSelectionPrice.toFixed(2)}}</p>
+                                </div>
+                            }
                         </div>
                     </div>
 
@@ -227,6 +255,61 @@
                                 </p>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Selezione Posto -->
+                    <div class="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <h4 class="text-lg font-semibold mb-3 text-blue-800 flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            Selezione Posto
+                        </h4>
+                        
+                        @if (hasSeatSelection(selectedTicket)) {
+                            <!-- Posto selezionato manualmente -->
+                            <div class="bg-white rounded-lg p-3 border border-blue-300">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center">
+                                        <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded mr-3">
+                                            MANUALE
+                                        </span>
+                                        <p class="text-sm text-gray-600">Posto scelto manualmente</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-sm text-gray-500">Costo selezione</p>
+                                        <p class="font-bold text-blue-600">€{{selectedTicket.seatSelectionPrice?.toFixed(2) || '0.00'}}</p>
+                                    </div>
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    <p>Il posto {{selectedTicket.seat?.rowNumber || '-'}}{{selectedTicket.seat?.seatLetter || '-'}} è stato selezionato manualmente durante la prenotazione</p>
+                                </div>
+                            </div>
+                        } @else {
+                            <!-- Posto assegnato automaticamente -->
+                            <div class="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center">
+                                        <span class="bg-gray-100 text-gray-600 text-xs font-semibold px-2.5 py-0.5 rounded mr-3">
+                                            AUTOMATICO
+                                        </span>
+                                        <p class="text-sm text-gray-600">Posto assegnato automaticamente</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-sm text-gray-500">Costo selezione</p>
+                                        <p class="font-bold text-green-600">Gratuito</p>
+                                    </div>
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    @if (selectedTicket.seat) {
+                                        <p>Il posto {{selectedTicket.seat?.rowNumber || '-'}}{{selectedTicket.seat?.seatLetter || '-'}} è stato assegnato automaticamente dal sistema</p>
+                                    } @else {
+                                        <p>Posto non ancora assegnato o assegnazione al check-in</p>
+                                    }
+                                </div>
+                            </div>
+                        }
                     </div>
 
                     <!-- Aereo e Compagnia -->

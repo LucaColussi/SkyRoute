@@ -48,16 +48,19 @@ interface Ticket {
   arrivalRealTime: string;
   price: number;
   status: string;
-  passengerFirstName: string;  // Nome del passeggero che viaggia
-  passengerLastName: string;   // Cognome del passeggero che viaggia
-  extras: Extra[];
-  seat: {
+  passengerFirstName: string;
+  passengerLastName: string;
+  seat?: {
     id: number;
     rowNumber: number;
     seatLetter: string;
     hasMoreSpace: boolean;
+    seatClass: string;
   };
-  flight: Flight;
+  flight?: Flight;
+  extras: Extra[];
+  seatSelectionPrice?: number;
+  isSeatManuallySelected?: boolean;
 }
 
 @Component({
@@ -177,8 +180,19 @@ export class UserPageComponent implements OnInit {
             passengerLastName: ticket.passengerLastName || ticket.passenger_last_name || '',
             seat: ticket.seat || ticket.seatInfo || ticket.seat_info,
             flight: ticket.flight || ticket.flightInfo || ticket.flight_info,
-            extras: ticket.extras || ticket.services || ticket.additional_services || []
+            extras: ticket.extras || ticket.services || ticket.additional_services || [],
+            // ✅ AGGIUNTO: Proprietà per la selezione manuale del posto
+            isSeatManuallySelected: ticket.isSeatManuallySelected || false,
+            seatSelectionPrice: ticket.seatSelectionPrice || 0
           };
+          
+          console.log('🔧 BIGLIETTO MAPPATO CON SEAT SELECTION:', {
+            id: mappedTicket.id,
+            isSeatManuallySelected: mappedTicket.isSeatManuallySelected,
+            seatSelectionPrice: mappedTicket.seatSelectionPrice,
+            originalIsSeatManuallySelected: ticket.isSeatManuallySelected,
+            originalSeatSelectionPrice: ticket.seatSelectionPrice
+          });
           
           console.log('🔧 BIGLIETTO MAPPATO:', mappedTicket);
           
@@ -232,7 +246,13 @@ export class UserPageComponent implements OnInit {
             mappedTicket.extras = [];
           }
           
-          console.log('🏁 BIGLIETTO FINALE PROCESSATO:', mappedTicket);
+          console.log('🔧 BIGLIETTO FINALE PROCESSATO CON SEAT SELECTION:', {
+            id: mappedTicket.id,
+            flightCode: mappedTicket.flightCode,
+            seat: `${mappedTicket.seat?.rowNumber || '?'}${mappedTicket.seat?.seatLetter || '?'}`,
+            isSeatManuallySelected: mappedTicket.isSeatManuallySelected,
+            seatSelectionPrice: mappedTicket.seatSelectionPrice
+          });
           
           return mappedTicket;
         });
@@ -304,7 +324,8 @@ export class UserPageComponent implements OnInit {
 
   getTotalPrice(ticket: Ticket): number {
     const extrasTotal = ticket.extras.reduce((sum, extra) => sum + extra.price, 0);
-    return ticket.price + extrasTotal;
+    const seatSelectionPrice = (ticket as any).seatSelectionPrice || 0;
+    return ticket.price + extrasTotal + seatSelectionPrice;
   }
 
   getClassColor(ticketClass: string): string {
@@ -314,5 +335,32 @@ export class UserPageComponent implements OnInit {
       case 'First Class': return 'text-amber-600';
       default: return '';
     }
+  }
+
+  // Metodo per verificare se il posto è stato scelto manualmente
+  hasSeatSelection(ticket: Ticket): boolean {
+    // Prima controlla il flag specifico se è disponibile
+    if (ticket.isSeatManuallySelected !== undefined) {
+      return ticket.isSeatManuallySelected;
+    }
+    
+    // Fallback: se c'è un seatSelectionPrice > 0, probabilmente è stato scelto manualmente
+    return (ticket.seatSelectionPrice && ticket.seatSelectionPrice > 0) || false;
+  }
+
+  // Metodo per ottenere il testo descrittivo della selezione posto
+  getSeatSelectionText(ticket: Ticket): string {
+    if (this.hasSeatSelection(ticket)) {
+      return `Posto ${ticket.seat?.rowNumber || '-'}${ticket.seat?.seatLetter || '-'} selezionato manualmente`;
+    } else if (ticket.seat) {
+      return `Posto ${ticket.seat?.rowNumber || '-'}${ticket.seat?.seatLetter || '-'} assegnato automaticamente`;
+    } else {
+      return 'Posto non ancora assegnato';
+    }
+  }
+
+  // Metodo per ottenere l'icona della selezione posto
+  getSeatSelectionIcon(ticket: Ticket): string {
+    return this.hasSeatSelection(ticket) ? '🎯' : '🔄';
   }
 }

@@ -190,6 +190,8 @@ CREATE TABLE "Ticket" (
     "idBooking" INT,
     "passengerFirstName" VARCHAR(255) NOT NULL,
     "passengerLastName" VARCHAR(255) NOT NULL,
+    "seatSelectionPrice" DECIMAL(10, 2) DEFAULT 0.00,
+    "isSeatManuallySelected" BOOLEAN DEFAULT FALSE,
     FOREIGN KEY ("idPassenger") REFERENCES "Passenger"("id"),
     FOREIGN KEY ("idFlight") REFERENCES "Flight"("id"),
     FOREIGN KEY ("idBooking") REFERENCES "Booking"("id")
@@ -639,13 +641,13 @@ INSERT INTO "Booking" ("bookingDate", "idPassenger") VALUES
 (CURRENT_TIMESTAMP, 4);
 
 -- Inserimento biglietti (nota: i numeri ID corrispondono agli ID Flight corretti)
-INSERT INTO "Ticket" ("purchaseDate", "ticketClass", "idPassenger", "idFlight", "passengerFirstName", "passengerLastName", "idBooking") VALUES
-('2023-12-15 10:00:00+01', 'Economy', 1, 1, 'Mario', 'Rossi', NULL),
-('2023-12-16 12:00:00+01', 'Business', 2, 2, 'Luigi', 'Bianchi', NULL),
-('2023-12-17 16:00:00+00', 'First Class', 3, 3, 'Sophie', 'Martin', NULL),
-(CURRENT_TIMESTAMP, 'Economy', 4, 1, 'Professor', 'Test', 1),
-(CURRENT_TIMESTAMP, 'Business', 4, 2, 'Professor', 'Test', 1),
-(CURRENT_TIMESTAMP, 'First Class', 4, 3, 'Professor', 'Test', 1);
+INSERT INTO "Ticket" ("purchaseDate", "ticketClass", "idPassenger", "idFlight", "passengerFirstName", "passengerLastName", "idBooking", "seatSelectionPrice", "isSeatManuallySelected") VALUES
+('2023-12-15 10:00:00+01', 'Economy', 1, 1, 'Mario', 'Rossi', NULL, 15.00, TRUE),  -- Posto scelto manualmente
+('2023-12-16 12:00:00+01', 'Business', 2, 2, 'Luigi', 'Bianchi', NULL, 0.00, FALSE),  -- Posto automatico
+('2023-12-17 16:00:00+00', 'First Class', 3, 3, 'Sophie', 'Martin', NULL, 15.00, TRUE),  -- Posto scelto manualmente
+(CURRENT_TIMESTAMP, 'Economy', 4, 1, 'Professor', 'Test', 1, 0.00, FALSE),  -- Posto automatico
+(CURRENT_TIMESTAMP, 'Business', 4, 2, 'Professor', 'Test', 1, 15.00, TRUE),  -- Posto scelto manualmente
+(CURRENT_TIMESTAMP, 'First Class', 4, 3, 'Professor', 'Test', 1, 0.00, FALSE);  -- Posto automatico
 
 -- Inserimento posti prenotati - solo posto 1A sul volo Air Italia Roma-Milano (AI123)
 INSERT INTO "BookedSeat" ("idSeat", "idTicket") VALUES

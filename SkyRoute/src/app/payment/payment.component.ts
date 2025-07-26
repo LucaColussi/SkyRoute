@@ -307,9 +307,20 @@ export class PaymentComponent implements OnInit {
     this.loading = true;
     
     // Prepara i dati per il backend
+    const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
+    
+    console.log('✅ PAYMENT DEBUG - Preparando dati per backend:');
+    console.log('   - isSeatsManuallySelected da localStorage:', localStorage.getItem('isSeatsManuallySelected'));
+    console.log('   - seatSelectionPrice da localStorage:', localStorage.getItem('seatSelectionPrice'));
+    console.log('   - isSeatsManuallySelected boolean:', isSeatsManuallySelected);
+    
     const paymentData = {
       flightId: this.flightData.flightId,
-      passengers: this.passengers,
+      passengers: this.passengers.map(passenger => ({
+        ...passenger,
+        seatSelectionPrice: passenger.assignedSeatId ? parseFloat(localStorage.getItem('seatSelectionPrice') || '15.00') : 0.00,
+        isSeatManuallySelected: passenger.assignedSeatId && isSeatsManuallySelected
+      })),
       paymentDetails: {
         cardNumber: this.paymentForm.cardNumber.replace(/\s/g, ''),
         cardHolderName: this.paymentForm.cardHolderName,
@@ -317,6 +328,16 @@ export class PaymentComponent implements OnInit {
       },
       billingAddress: this.paymentForm.billingAddress
     };
+    
+    console.log('✅ PAYMENT DEBUG - Dati passeggeri mappati:');
+    paymentData.passengers.forEach((passenger, index) => {
+      console.log(`   Passeggero ${index + 1}:`, {
+        nome: `${passenger.firstName} ${passenger.lastName}`,
+        assignedSeatId: passenger.assignedSeatId,
+        seatSelectionPrice: passenger.seatSelectionPrice,
+        isSeatManuallySelected: passenger.isSeatManuallySelected
+      });
+    });
     
     // Debug: stampa i dati dei passeggeri per verificare assignedSeatId
     console.log('=== PAYMENT DEBUG ===');

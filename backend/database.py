@@ -166,6 +166,8 @@ class Ticket(db.Model):
     idBooking = db.Column(db.Integer, db.ForeignKey('Booking.id'))
     passengerFirstName = db.Column(db.String(255), nullable=False)  # Nome del passeggero che viaggia
     passengerLastName = db.Column(db.String(255), nullable=False)   # Cognome del passeggero che viaggia
+    seatSelectionPrice = db.Column(db.Numeric(10, 2), default=0.00)  # Prezzo per la selezione manuale del posto
+    isSeatManuallySelected = db.Column(db.Boolean, default=False)  # Flag per indicare se il posto è stato scelto manualmente
     # Relazioni
     extras = db.relationship('Extra', secondary='TicketExtra', backref='tickets')
     

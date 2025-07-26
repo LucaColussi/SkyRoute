@@ -107,6 +107,14 @@ export class SeatsComponent implements OnInit {
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     localStorage.setItem('selectedFlightId', this.flightData.id.toString());
     
+    // Imposta che i posti SARANNO scelti manualmente (selezione manuale)
+    localStorage.setItem('isSeatsManuallySelected', 'true');
+    localStorage.setItem('seatSelectionPrice', '15.00');
+    
+    console.log('🎯 SEATS DEBUG - navigateToSeatSelection():');
+    console.log('🎯 SEATS DEBUG - isSeatsManuallySelected impostato a:', localStorage.getItem('isSeatsManuallySelected'));
+    console.log('🎯 SEATS DEBUG - seatSelectionPrice impostato a:', localStorage.getItem('seatSelectionPrice'));
+    
     this.router.navigate(['/seats-selection']);
   }
 
@@ -117,6 +125,14 @@ export class SeatsComponent implements OnInit {
       localStorage.setItem('selectedFlightId', this.flightData.id.toString());
     }
     
+    // Imposta che i posti NON sono stati scelti manualmente (selezione automatica dei migliori)
+    localStorage.setItem('isSeatsManuallySelected', 'false');
+    localStorage.setItem('seatSelectionPrice', '0.00');
+    
+    console.log('🔄 SEATS DEBUG - selectBestSeats():');
+    console.log('🔄 SEATS DEBUG - isSeatsManuallySelected impostato a:', localStorage.getItem('isSeatsManuallySelected'));
+    console.log('🔄 SEATS DEBUG - seatSelectionPrice impostato a:', localStorage.getItem('seatSelectionPrice'));
+    
     // Redirect alla pagina di selezione posti
     this.router.navigate(['/seats-selection']);
   }
@@ -125,6 +141,10 @@ export class SeatsComponent implements OnInit {
     // Salva il flightCode nel localStorage e l'ID del volo
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     localStorage.setItem('selectedFlightId', this.flightData.id.toString());
+    
+    // Imposta che i posti NON sono stati scelti manualmente (assegnazione automatica)
+    localStorage.setItem('isSeatsManuallySelected', 'false');
+    localStorage.setItem('seatSelectionPrice', '0.00');
     
     // Redirect alla pagina di prenotazione
     this.router.navigate(['/booking']);

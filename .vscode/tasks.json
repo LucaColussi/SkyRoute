@@ -1,0 +1,12 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Riavvia Database",
+			"type": "shell",
+			"command": "cd /Users/tommasodeste/Airport && docker-compose down && docker-compose up -d",
+			"group": "build",
+			"isBackground": true
+		}
+	]
+}
