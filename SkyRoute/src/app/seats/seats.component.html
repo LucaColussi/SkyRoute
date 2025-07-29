@@ -97,31 +97,122 @@
   </button>
 </div>
 
-        <!-- Opzione 2 -->
+        <!-- Opzione 2: Assegnazione casuale -->
         <div
-          class="border rounded-2xl p-6 flex items-center justify-between cursor-pointer transition-transform"
+          class="border rounded-2xl p-6 transition-transform"
           [ngClass]="{
             'border-blue-800 bg-blue-50 scale-105': selectedOption === 'random',
             'border-gray-200': selectedOption !== 'random'
           }"
-          (click)="selectOption('random')"
         >
-          <div class="flex items-center space-x-4">
-            <div>
-              <div class="font-semibold text-lg text-gray-700">Assegnazione casuale del posto</div>
-              <div class="text-gray-500">Gratis.</div>
+          <div class="flex items-center justify-between cursor-pointer" (click)="selectOption('random')">
+            <div class="flex items-center space-x-4">
+              <div>
+                <div class="font-semibold text-lg text-gray-700">Assegnazione casuale del posto</div>
+                <div class="text-gray-500">Gratis.</div>
+              </div>
+            </div>
+            <button
+              class="w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+              [ngClass]="{
+                'border-blue-800 text-blue-800 bg-blue-100': selectedOption === 'random',
+                'border-blue-800 text-blue-800': selectedOption !== 'random'
+              }"
+            >
+              <span *ngIf="selectedOption === 'random'" class="text-2xl font-bold">✓</span>
+              <span *ngIf="selectedOption !== 'random'" class="text-2xl font-bold">+</span>
+            </button>
+          </div>
+          
+          <!-- Selezione classe (visibile solo se random è selezionato) -->
+          <div *ngIf="selectedOption === 'random'" class="mt-6 border-t pt-4">
+            <h4 class="font-semibold text-gray-700 mb-3">Scegli la classe da cui assegnare il posto:</h4>
+            <div class="space-y-3">
+              <!-- Economy -->
+              <div
+                class="flex items-center justify-between p-3 border rounded-lg cursor-pointer transition"
+                [ngClass]="{
+                  'border-blue-500 bg-blue-50': selectedRandomClass === 'economy',
+                  'border-gray-300 hover:border-gray-400': selectedRandomClass !== 'economy'
+                }"
+                (click)="selectRandomClass('economy')"
+              >
+                <div>
+                  <div class="font-medium">Economy</div>
+                  <div class="text-sm text-gray-500">Posti standard</div>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <div class="text-right">
+                    <div class="font-semibold text-gray-800">€{{ getClassPrice('economy').toFixed(2) }}</div>
+                    <div class="text-xs text-gray-500">per persona</div>
+                  </div>
+                  <div class="w-5 h-5 rounded-full border-2"
+                       [ngClass]="{
+                         'border-blue-500 bg-blue-500': selectedRandomClass === 'economy',
+                         'border-gray-300': selectedRandomClass !== 'economy'
+                       }">
+                    <div *ngIf="selectedRandomClass === 'economy'" class="w-full h-full rounded-full bg-white scale-50"></div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Business -->
+              <div
+                class="flex items-center justify-between p-3 border rounded-lg cursor-pointer transition"
+                [ngClass]="{
+                  'border-blue-500 bg-blue-50': selectedRandomClass === 'business',
+                  'border-gray-300 hover:border-gray-400': selectedRandomClass !== 'business'
+                }"
+                (click)="selectRandomClass('business')"
+              >
+                <div>
+                  <div class="font-medium">Business</div>
+                  <div class="text-sm text-gray-500">Posti con più spazio</div>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <div class="text-right">
+                    <div class="font-semibold text-gray-800">€{{ getClassPrice('business').toFixed(2) }}</div>
+                    <div class="text-xs text-gray-500">per persona</div>
+                  </div>
+                  <div class="w-5 h-5 rounded-full border-2"
+                       [ngClass]="{
+                         'border-blue-500 bg-blue-500': selectedRandomClass === 'business',
+                         'border-gray-300': selectedRandomClass !== 'business'
+                       }">
+                    <div *ngIf="selectedRandomClass === 'business'" class="w-full h-full rounded-full bg-white scale-50"></div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- First Class -->
+              <div
+                class="flex items-center justify-between p-3 border rounded-lg cursor-pointer transition"
+                [ngClass]="{
+                  'border-blue-500 bg-blue-50': selectedRandomClass === 'first',
+                  'border-gray-300 hover:border-gray-400': selectedRandomClass !== 'first'
+                }"
+                (click)="selectRandomClass('first')"
+              >
+                <div>
+                  <div class="font-medium">First Class</div>
+                  <div class="text-sm text-gray-500">Posti premium</div>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <div class="text-right">
+                    <div class="font-semibold text-gray-800">€{{ getClassPrice('first').toFixed(2) }}</div>
+                    <div class="text-xs text-gray-500">per persona</div>
+                  </div>
+                  <div class="w-5 h-5 rounded-full border-2"
+                       [ngClass]="{
+                         'border-blue-500 bg-blue-500': selectedRandomClass === 'first',
+                         'border-gray-300': selectedRandomClass !== 'first'
+                       }">
+                    <div *ngIf="selectedRandomClass === 'first'" class="w-full h-full rounded-full bg-white scale-50"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <button
-            class="w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
-            [ngClass]="{
-              'border-blue-800 text-blue-800 bg-blue-100': selectedOption === 'random',
-              'border-blue-800 text-blue-800': selectedOption !== 'random'
-            }"
-          >
-            <span *ngIf="selectedOption === 'random'" class="text-2xl font-bold">✓</span>
-            <span *ngIf="selectedOption !== 'random'" class="text-2xl font-bold">+</span>
-          </button>
         </div>
       </div>
 
@@ -131,7 +222,9 @@
 <!-- BOTTONE CONTINUA -->
 <div class="flex justify-center mt-4 px-6">
   <div class="w-full max-w-5xl flex justify-end">
+    <!-- Bottone per selezione manuale -->
     <button
+      *ngIf="selectedOption !== 'random'"
       routerLink="/luggages"
       [disabled]="!selectedOption"
       class="font-semibold uppercase px-6 py-3 rounded-lg transition
@@ -139,6 +232,18 @@
              disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       Continua
+    </button>
+    
+    <!-- Bottone per assegnazione casuale -->
+    <button
+      *ngIf="selectedOption === 'random'"
+      (click)="continueWithRandomSeats()"
+      [disabled]="!selectedRandomClass"
+      class="font-semibold uppercase px-6 py-3 rounded-lg transition
+             bg-blue-900 text-white hover:bg-blue-700
+             disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      Continua con assegnazione casuale
     </button>
   </div>
 </div>

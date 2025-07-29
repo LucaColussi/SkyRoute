@@ -76,15 +76,92 @@ export class LuggagesComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Recupera i passeggeri dal localStorage
     this.loadPassengersFromLocalStorage();
     
     // Recupera i dati del volo
     this.loadFlightData();
     
+    // Inizializza il prezzo base in base alla classe selezionata
+    this.initializeBasePricing();
+    
+    // Gestisci il prezzo dei posti in base al tipo di selezione
+    this.handleSeatPricing();
+    
     // Recupera gli extra della compagnia aerea e dell'aeroporto
     this.loadAirlineExtras();
     this.loadAirportExtras();
+  }
+  
+  // Nuova funzione per inizializzare il prezzo base
+  initializeBasePricing(): void {
+    if (this.passengers.length > 0) {
+      // Usa la classe del primo passeggero (dovrebbero essere tutti uguali per assegnazione casuale)
+      const firstPassengerClass = this.passengers[0].ticketClass?.toLowerCase() || 'economy';
+      
+      // Carica i dettagli del volo per ottenere i prezzi
+      const flightId = localStorage.getItem('selectedFlightId');
+      if (flightId) {
+        this.http.get<any>(`${environment.apiUrl}/public/flights/id/${parseInt(flightId)}`).subscribe({
+          next: (flight) => {
+            let basePrice = 0;
+            switch (firstPassengerClass) {
+              case 'economy':
+                basePrice = flight.economyPrice || 99.99;
+                break;
+              case 'business':
+                basePrice = flight.businessPrice || 199.99;
+                break;
+              case 'first':
+              case 'first class':
+                basePrice = flight.firstClassPrice || 399.99;
+                break;
+              default:
+                basePrice = flight.economyPrice || 99.99;
+            }
+            
+            console.log('💰 LUGGAGES DEBUG - initializeBasePricing():');
+            console.log('💰 LUGGAGES DEBUG - Classe selezionata:', firstPassengerClass);
+            console.log('💰 LUGGAGES DEBUG - Prezzo base per classe:', basePrice);
+            console.log('💰 LUGGAGES DEBUG - Numero passeggeri:', this.passengers.length);
+            
+            // Inizializza il PriceService con il prezzo corretto
+            this.priceService.initializePriceBreakdown(
+              basePrice,
+              firstPassengerClass as 'economy' | 'business' | 'first',
+              this.passengers.length
+            );
+            
+            this.calculateTotalPrice();
+          },
+          error: (err) => {
+            console.error('Errore nel caricamento del volo per i prezzi:', err);
+            // Fallback con prezzi di default
+            this.priceService.initializePriceBreakdown(99.99, 'economy', this.passengers.length);
+            this.calculateTotalPrice();
+          }
+        });
+      }
+    }
+  }
+  
+  // Nuova funzione per gestire il prezzo dei posti
+  handleSeatPricing(): void {
+    const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
+    const seatSelectionPrice = parseFloat(localStorage.getItem('seatSelectionPrice') || '0');
+    
+    console.log('💰 LUGGAGES DEBUG - handleSeatPricing():');
+    console.log('💰 LUGGAGES DEBUG - isSeatsManuallySelected:', isSeatsManuallySelected);
+    console.log('💰 LUGGAGES DEBUG - seatSelectionPrice:', seatSelectionPrice);
+    
+    if (isSeatsManuallySelected && seatSelectionPrice > 0) {
+      // Selezione manuale con costo
+      console.log('💰 LUGGAGES DEBUG - Applicando costo selezione manuale:', seatSelectionPrice * this.passengers.length);
+      this.priceService.updateSeatsPrice(seatSelectionPrice * this.passengers.length);
+    } else {
+      // Selezione automatica o gratuita
+      console.log('💰 LUGGAGES DEBUG - Azzerando costo posti (selezione automatica)');
+      this.priceService.updateSeatsPrice(0);
+    }
   }
   
   loadPassengersFromLocalStorage(): void {

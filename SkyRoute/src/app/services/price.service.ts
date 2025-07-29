@@ -48,6 +48,24 @@ export class PriceService {
     // Non inizializziamo il breakdown qui, lo faremo quando vengono selezionati i posti
   }
 
+  // Inizializza il breakdown dei prezzi con parametri specifici
+  initializePriceBreakdown(basePrice: number, ticketClass: 'economy' | 'business' | 'first', passengerCount: number): void {
+    const breakdown: PriceBreakdown = {
+      basePrice: basePrice,
+      ticketClass: ticketClass,
+      seatsPrice: 0, // Verrà aggiornato separatamente
+      extrasPrice: 0,
+      totalPrice: basePrice * passengerCount,
+      passengerCount: passengerCount
+    };
+
+    console.log('💰 PRICE SERVICE - initializePriceBreakdown:', breakdown);
+    this.savePriceBreakdown(breakdown);
+    
+    // Salva anche la classe selezionata
+    localStorage.setItem(PriceService.STORAGE_KEYS.SELECTED_CLASS, ticketClass);
+  }
+
   // Inizializza il breakdown dei prezzi basato sui posti selezionati
   initializePriceBreakdownFromSeats(selectedSeats: any[]): void {
     const flight = this.getSelectedFlight();

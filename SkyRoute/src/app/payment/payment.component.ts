@@ -105,7 +105,51 @@ export class PaymentComponent implements OnInit {
     this.loadPassengersFromLocalStorage();
     this.loadFlightData();
     this.loadExtrasData();
+    this.handleRandomSeatAssignment();
     this.calculateTotalPrice();
+  }
+  
+  // Nuova funzione per gestire l'assegnazione casuale dei posti
+  handleRandomSeatAssignment(): void {
+    const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
+    const selectedRandomClass = localStorage.getItem('selectedRandomClass');
+    
+    console.log('🎲 PAYMENT DEBUG - handleRandomSeatAssignment():');
+    console.log('🎲 PAYMENT DEBUG - isSeatsManuallySelected:', isSeatsManuallySelected);
+    console.log('🎲 PAYMENT DEBUG - selectedRandomClass:', selectedRandomClass);
+    
+    if (!isSeatsManuallySelected && selectedRandomClass) {
+      console.log('🎲 PAYMENT DEBUG - Assegnazione casuale richiesta per classe:', selectedRandomClass);
+      
+      // Aggiorna i passeggeri per l'assegnazione automatica
+      this.passengers.forEach((passenger, index) => {
+        // Imposta la classe del biglietto e l'assegnazione automatica
+        passenger.ticketClass = this.capitalizeFirstLetter(selectedRandomClass);
+        passenger.assignedSeatId = -1; // -1 indica assegnazione automatica
+        
+        console.log(`🎲 PAYMENT DEBUG - Passeggero ${index + 1}:`, {
+          nome: `${passenger.firstName} ${passenger.lastName}`,
+          ticketClass: passenger.ticketClass,
+          assignedSeatId: passenger.assignedSeatId,
+          isAutoAssignment: true
+        });
+      });
+      
+      // Aggiorna il localStorage con i passeggeri modificati
+      localStorage.setItem('passengers', JSON.stringify(this.passengers));
+      
+      // Pulisce il localStorage della classe selezionata
+      localStorage.removeItem('selectedRandomClass');
+    } else if (isSeatsManuallySelected) {
+      console.log('🎯 PAYMENT DEBUG - Selezione manuale dei posti confermata');
+    } else {
+      console.log('🔄 PAYMENT DEBUG - Nessuna selezione speciale di posti');
+    }
+  }
+  
+  // Utility function per capitalizzare la prima lettera
+  capitalizeFirstLetter(string: string): string {
+    return string.charAt(0).toUpperCase() + string.slice(1);
   }
   
   loadPassengersFromLocalStorage(): void {
@@ -318,8 +362,10 @@ export class PaymentComponent implements OnInit {
       flightId: this.flightData.flightId,
       passengers: this.passengers.map(passenger => ({
         ...passenger,
-        seatSelectionPrice: passenger.assignedSeatId ? parseFloat(localStorage.getItem('seatSelectionPrice') || '15.00') : 0.00,
-        isSeatManuallySelected: passenger.assignedSeatId && isSeatsManuallySelected
+        // Se assignedSeatId è -1, significa assegnazione automatica - il backend gestirà
+        assignedSeatId: passenger.assignedSeatId === -1 ? null : passenger.assignedSeatId,
+        seatSelectionPrice: passenger.assignedSeatId && passenger.assignedSeatId !== -1 ? parseFloat(localStorage.getItem('seatSelectionPrice') || '15.00') : 0.00,
+        isSeatManuallySelected: passenger.assignedSeatId && passenger.assignedSeatId !== -1 && isSeatsManuallySelected
       })),
       paymentDetails: {
         cardNumber: this.paymentForm.cardNumber.replace(/\s/g, ''),
@@ -331,11 +377,14 @@ export class PaymentComponent implements OnInit {
     
     console.log('✅ PAYMENT DEBUG - Dati passeggeri mappati:');
     paymentData.passengers.forEach((passenger, index) => {
+      const isAutoAssignment = passenger.assignedSeatId === null && !isSeatsManuallySelected;
       console.log(`   Passeggero ${index + 1}:`, {
         nome: `${passenger.firstName} ${passenger.lastName}`,
+        ticketClass: passenger.ticketClass,
         assignedSeatId: passenger.assignedSeatId,
         seatSelectionPrice: passenger.seatSelectionPrice,
-        isSeatManuallySelected: passenger.isSeatManuallySelected
+        isSeatManuallySelected: passenger.isSeatManuallySelected,
+        isAutoAssignment: isAutoAssignment
       });
     });
     

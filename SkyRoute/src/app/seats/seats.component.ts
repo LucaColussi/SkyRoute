@@ -24,6 +24,10 @@ interface Passenger {
 export class SeatsComponent implements OnInit {
   // 'best' for choosing best seats, 'random' for random assignment
   selectedOption: 'best' | 'random' | null = null;
+  
+  // Nuova proprietà per la classe selezionata per l'assegnazione casuale
+  selectedRandomClass: 'economy' | 'business' | 'first' | null = null;
+  
   // Dati di esempio del volo (da sostituire con dati reali)
   flightData = {
     id: 1, // ID fittizio per demo
@@ -31,7 +35,10 @@ export class SeatsComponent implements OnInit {
     airline: 'Ryanair Airlines',
     departure: 'Roma',
     arrival: 'Parigi',
-    departureDate: '5 Maggio 2025'
+    departureDate: '5 Maggio 2025',
+    economyPrice: 99.99,
+    businessPrice: 199.99,
+    firstClassPrice: 399.99
   };
   
   // Passeggeri recuperati dal localStorage
@@ -86,7 +93,10 @@ export class SeatsComponent implements OnInit {
           airline: flight.airline?.name || 'Compagnia sconosciuta',
           departure: flight.departureCity,
           arrival: flight.arrivalCity,
-          departureDate: new Date(flight.departureRealTime).toLocaleDateString('it-IT')
+          departureDate: new Date(flight.departureRealTime).toLocaleDateString('it-IT'),
+          economyPrice: flight.economyPrice || 99.99,
+          businessPrice: flight.businessPrice || 199.99,
+          firstClassPrice: flight.firstClassPrice || 399.99
         };
         this.loading = false;
       },
@@ -100,6 +110,68 @@ export class SeatsComponent implements OnInit {
 
   selectOption(option: 'best' | 'random'): void {
     this.selectedOption = option;
+    // Reset della classe selezionata quando si cambia opzione
+    if (option !== 'random') {
+      this.selectedRandomClass = null;
+    }
+  }
+  
+  // Nuova funzione per selezionare la classe per l'assegnazione casuale
+  selectRandomClass(className: 'economy' | 'business' | 'first'): void {
+    this.selectedRandomClass = className;
+  }
+  
+  // Nuova funzione per gestire il continua con assegnazione casuale
+  continueWithRandomSeats(): void {
+    if (this.selectedOption === 'random' && this.selectedRandomClass) {
+      // Salva il flightCode nel localStorage e l'ID del volo
+      localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
+      localStorage.setItem('selectedFlightId', this.flightData.id.toString());
+      
+      // Imposta che i posti NON sono stati scelti manualmente (assegnazione casuale)
+      localStorage.setItem('isSeatsManuallySelected', 'false');
+      localStorage.setItem('seatSelectionPrice', '0.00');
+      localStorage.setItem('selectedRandomClass', this.selectedRandomClass);
+      
+      // IMPORTANTE: Aggiorna i passeggeri con la classe selezionata e assegnazione automatica
+      const updatedPassengers = this.passengers.map(passenger => ({
+        ...passenger,
+        ticketClass: this.capitalizeFirstLetter(this.selectedRandomClass!),
+        assignedSeatId: -1, // -1 indica assegnazione automatica
+        isManuallySelected: false
+      }));
+      
+      // Salva i passeggeri aggiornati nel localStorage
+      localStorage.setItem('passengers', JSON.stringify(updatedPassengers));
+      
+      console.log('🎲 SEATS DEBUG - continueWithRandomSeats():');
+      console.log('🎲 SEATS DEBUG - isSeatsManuallySelected impostato a:', localStorage.getItem('isSeatsManuallySelected'));
+      console.log('🎲 SEATS DEBUG - seatSelectionPrice impostato a:', localStorage.getItem('seatSelectionPrice'));
+      console.log('🎲 SEATS DEBUG - selectedRandomClass impostato a:', localStorage.getItem('selectedRandomClass'));
+      console.log('🎲 SEATS DEBUG - Passeggeri aggiornati:', updatedPassengers);
+      
+      // Vai direttamente agli extra, saltando seats-selection
+      this.router.navigate(['/luggages']);
+    }
+  }
+  
+  // Utility function per capitalizzare la prima lettera
+  capitalizeFirstLetter(string: string): string {
+    return string.charAt(0).toUpperCase() + string.slice(1);
+  }
+  
+  // Funzione per ottenere il prezzo di una classe specifica
+  getClassPrice(className: 'economy' | 'business' | 'first'): number {
+    switch (className) {
+      case 'economy':
+        return this.flightData.economyPrice;
+      case 'business':
+        return this.flightData.businessPrice;
+      case 'first':
+        return this.flightData.firstClassPrice;
+      default:
+        return 0;
+    }
   }
   
   navigateToSeatSelection(): void {

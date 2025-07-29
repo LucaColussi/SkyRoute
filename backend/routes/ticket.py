@@ -192,13 +192,15 @@ def purchase_tickets():
             print(f"DEBUG PURCHASE - Created ticket with ID: {ticket.id}")
             print(f"DEBUG PURCHASE - Ticket object ticketClass after creation: '{ticket.ticketClass}'")
             
-            # Assegna il posto se specificato
+            # Assegna il posto se specificato o automaticamente
             print(f"DEBUG PURCHASE - assignedSeatId from data: {assigned_seat_id}")
             print(f"DEBUG PURCHASE - passenger_data keys: {list(passenger_data.keys())}")
             
-            if 'assignedSeatId' in passenger_data and passenger_data['assignedSeatId']:
+            seat_id = None
+            if 'assignedSeatId' in passenger_data and passenger_data['assignedSeatId'] and passenger_data['assignedSeatId'] != -1:
+                # Posto scelto manualmente
                 seat_id = passenger_data['assignedSeatId']
-                print(f"DEBUG PURCHASE - Attempting to book seat ID: {seat_id}")
+                print(f"DEBUG PURCHASE - Attempting to book manually selected seat ID: {seat_id}")
                 
                 # Verifica che il posto non sia già prenotato
                 existing_booking = BookedSeat.query.filter_by(idSeat=seat_id).first()
@@ -213,9 +215,56 @@ def purchase_tickets():
                     idTicket=ticket.id
                 )
                 db.session.add(booked_seat)
-                print(f"DEBUG PURCHASE - Successfully booked seat {seat_id} for ticket {ticket.id}")
+                print(f"DEBUG PURCHASE - Successfully booked manually selected seat {seat_id} for ticket {ticket.id}")
+            
+            elif passenger_data.get('assignedSeatId') == -1 or not passenger_data.get('assignedSeatId'):
+                # Assegnazione automatica
+                print("DEBUG PURCHASE - Automatic seat assignment requested")
+                
+                # Ottieni la classe del biglietto per filtrare i posti
+                ticket_class = passenger_data.get('ticketClass', 'Economy').lower()
+                if ticket_class == 'economy':
+                    seat_class_filter = 'economy'
+                elif ticket_class == 'business':
+                    seat_class_filter = 'business'
+                elif ticket_class == 'first' or ticket_class == 'first class':
+                    seat_class_filter = 'first'
+                else:
+                    seat_class_filter = 'economy'  # Default
+                
+                print(f"DEBUG PURCHASE - Looking for available seat in class: {seat_class_filter}")
+                
+                # Trova tutti i posti disponibili della classe giusta
+                available_seats = db.session.query(Seat).join(Airplane).join(Flight).filter(
+                    Flight.id == flight_id,
+                    Seat.seatClass == seat_class_filter,
+                    ~Seat.id.in_(
+                        db.session.query(BookedSeat.idSeat).filter(BookedSeat.idTicket.in_(
+                            db.session.query(Ticket.id).filter(Ticket.idFlight == flight_id)
+                        ))
+                    )
+                ).all()
+                
+                print(f"DEBUG PURCHASE - Found {len(available_seats)} available seats in {seat_class_filter} class")
+                
+                if available_seats:
+                    # Seleziona un posto casuale tra quelli disponibili
+                    import random
+                    selected_seat = random.choice(available_seats)
+                    seat_id = selected_seat.id
+                    
+                    booked_seat = BookedSeat(
+                        idSeat=seat_id,
+                        idTicket=ticket.id
+                    )
+                    db.session.add(booked_seat)
+                    print(f"DEBUG PURCHASE - Successfully randomly assigned seat {seat_id} (row: {selected_seat.rowNumber}{selected_seat.seatLetter}, class: {seat_class_filter}) for ticket {ticket.id}")
+                    print(f"DEBUG PURCHASE - Seat details: Row {selected_seat.rowNumber}, Letter {selected_seat.seatLetter}, HasMoreSpace: {selected_seat.hasMoreSpace}")
+                else:
+                    print(f"DEBUG PURCHASE - No available seats in {seat_class_filter} class, ticket will have no seat assigned")
+            
             else:
-                print("DEBUG PURCHASE - No seat assigned - assignedSeatId not provided or empty")
+                print("DEBUG PURCHASE - No seat assignment requested")
             
             # Aggiungi gli extra selezionati
             if 'selectedExtras' in passenger_data and passenger_data['selectedExtras']:
@@ -244,7 +293,7 @@ def purchase_tickets():
                 'ticketClass': ticket.ticketClass,
                 'purchaseDate': ticket.purchaseDate.isoformat(),
                 'flightId': flight_id,
-                'seatId': passenger_data.get('assignedSeatId'),
+                'seatId': seat_id,  # Usa l'ID del posto assegnato (manualmente o automaticamente)
                 'selectedExtras': list(passenger_data.get('selectedExtras', {}).keys()) if passenger_data.get('selectedExtras') else []
             }
             created_tickets.append(ticket_data)
