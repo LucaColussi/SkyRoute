@@ -19,7 +19,7 @@ interface Passenger {
 @Component({
   selector: 'app-ticket',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './ticket.component.html',
   styleUrls: ['./ticket.component.css']
 })
