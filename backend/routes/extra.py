@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Airline, Extra, AirlineExtra, Flight, FlightExtra, Ticket, TicketExtra, Airplane, Route, City, Airport, AirportExtra
+from database import db, Airline, Extra, AirlineExtra, Flight, FlightExtra, Ticket, TicketExtra, Airplane, Route, City, Airport, AirportExtra, AirplaneExtra, SeatExtra
 from .blueprint import routes_bp, create_preflight_response
 
 @routes_bp.route('/airline/extras', methods=['GET'])
@@ -833,6 +833,10 @@ def remove_airport_extra(airport_id, extra_id):
 @routes_bp.route('/public/flights/<string:flight_code>/extras', methods=['GET'])
 def get_public_flight_extras(flight_code):
     try:
+        # Importa la funzione per ottenere il prezzo degli extra
+        from .ticket import get_extra_price
+        from database import Route, Airport, AirplaneExtra, SeatExtra
+        
         # Recupera il volo
         flight = Flight.query.filter_by(flightCode=flight_code).first()
         if not flight:
@@ -845,42 +849,98 @@ def get_public_flight_extras(flight_code):
             
         airline_id = airplane.idAirline
         
-        # Recupera gli extra associati al volo specifico con i loro prezzi
-        flight_extras_query = FlightExtra.query.filter_by(idFlight=flight.id).all()
+        # Recupera la rotta per ottenere gli aeroporti
+        route = Route.query.get(flight.idRoute)
+        if not route:
+            return jsonify({'error': 'Rotta del volo non trovata'}), 404
         
-        # Recupera gli extra associati alla compagnia aerea con i loro prezzi
-        airline_extras_query = AirlineExtra.query.filter_by(idAirline=airline_id).all()
-        
-        # Combina tutti gli extra con i loro prezzi corretti
+        # Set per tenere traccia degli extra già aggiunti
+        added_extra_ids = set()
         extras_data = []
         
-        # Aggiungi extra specifici del volo
+        # 1. Recupera gli extra specifici del volo
+        flight_extras_query = FlightExtra.query.filter_by(idFlight=flight.id).all()
         for flight_extra in flight_extras_query:
             extra = Extra.query.get(flight_extra.idExtra)
-            if extra:
+            if extra and extra.id not in added_extra_ids:
+                price = get_extra_price(extra.id, flight.id)
                 extras_data.append({
                     'id': extra.id,
                     'name': extra.name,
                     'description': extra.description,
                     'type': extra.type,
-                    'price': float(flight_extra.price) if flight_extra.price is not None else 0.0,
+                    'price': price,
                     'source': 'flight'
                 })
+                added_extra_ids.add(extra.id)
         
-        # Aggiungi extra della compagnia aerea (solo se non già presenti dal volo)
-        existing_extra_ids = [extra['id'] for extra in extras_data]
+        # 2. Recupera gli extra della compagnia aerea
+        airline_extras_query = AirlineExtra.query.filter_by(idAirline=airline_id).all()
         for airline_extra in airline_extras_query:
-            if airline_extra.idExtra not in existing_extra_ids:
-                extra = Extra.query.get(airline_extra.idExtra)
-                if extra:
+            extra = Extra.query.get(airline_extra.idExtra)
+            if extra and extra.id not in added_extra_ids:
+                price = get_extra_price(extra.id, flight.id)
+                extras_data.append({
+                    'id': extra.id,
+                    'name': extra.name,
+                    'description': extra.description,
+                    'type': extra.type,
+                    'price': price,
+                    'source': 'airline'
+                })
+                added_extra_ids.add(extra.id)
+        
+        # 3. Recupera gli extra dell'aeroplano
+        airplane_extras_query = AirplaneExtra.query.filter_by(idAirplane=flight.idAirplane).all()
+        for airplane_extra in airplane_extras_query:
+            extra = Extra.query.get(airplane_extra.idExtra)
+            if extra and extra.id not in added_extra_ids:
+                price = get_extra_price(extra.id, flight.id)
+                extras_data.append({
+                    'id': extra.id,
+                    'name': extra.name,
+                    'description': extra.description,
+                    'type': extra.type,
+                    'price': price,
+                    'source': 'airplane'
+                })
+                added_extra_ids.add(extra.id)
+        
+        # 4. Recupera gli extra degli aeroporti (partenza e arrivo)
+        departure_airports = Airport.query.filter_by(idCity=route.departureCity).all()
+        arrival_airports = Airport.query.filter_by(idCity=route.arrivalCity).all()
+        
+        all_airports = departure_airports + arrival_airports
+        for airport in all_airports:
+            airport_extras_query = AirportExtra.query.filter_by(idAirport=airport.id).all()
+            for airport_extra in airport_extras_query:
+                extra = Extra.query.get(airport_extra.idExtra)
+                if extra and extra.id not in added_extra_ids:
+                    price = get_extra_price(extra.id, flight.id)
                     extras_data.append({
                         'id': extra.id,
                         'name': extra.name,
                         'description': extra.description,
                         'type': extra.type,
-                        'price': float(airline_extra.price) if airline_extra.price is not None else 0.0,
-                        'source': 'airline'
+                        'price': price,
+                        'source': 'airport'
                     })
+                    added_extra_ids.add(extra.id)
+        
+        # 5. Recupera gli extra generici del biglietto (come assicurazione)
+        ticket_extras = Extra.query.filter_by(type='ticket').all()
+        for extra in ticket_extras:
+            if extra.id not in added_extra_ids:
+                price = get_extra_price(extra.id, flight.id)
+                extras_data.append({
+                    'id': extra.id,
+                    'name': extra.name,
+                    'description': extra.description,
+                    'type': extra.type,
+                    'price': price,
+                    'source': 'ticket'
+                })
+                added_extra_ids.add(extra.id)
         
         return jsonify({
             'flightExtras': extras_data
