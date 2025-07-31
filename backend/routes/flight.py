@@ -94,6 +94,13 @@ def get_public_flights():
         max_price = request.args.get('maxPrice')
         airline_code = request.args.get('airlineCode')
         
+        print(f"🔍 BACKEND SEARCH - Filtri ricevuti:")
+        print(f"  - departureCity: {departure_city}")
+        print(f"  - arrivalCity: {arrival_city}")
+        print(f"  - minPrice: {min_price}")
+        print(f"  - maxPrice: {max_price}")
+        print(f"  - airlineCode: {airline_code}")
+        
         # Query di base per i voli
         query = db.session.query(Flight)
         
@@ -102,16 +109,36 @@ def get_public_flights():
             query = query.join(Route, Flight.idRoute == Route.id)
             
             if departure_city:
-                query = query.join(City, Route.departureCity == City.id).filter(City.name.ilike(f'%{departure_city}%'))
+                # Join con la tabella City per la città di partenza
+                departure_city_alias = db.aliased(City)
+                query = query.join(departure_city_alias, Route.departureCity == departure_city_alias.id)
+                # Ricerca case-insensitive e parziale
+                query = query.filter(departure_city_alias.name.ilike(f'%{departure_city}%'))
+                print(f"🏙️ BACKEND SEARCH - Filtro partenza applicato: {departure_city}")
                 
             if arrival_city:
-                query = query.join(City, Route.arrivalCity == City.id, aliased=True).filter(City.name.ilike(f'%{arrival_city}%'))
+                # Join con la tabella City per la città di arrivo (usando alias)
+                arrival_city_alias = db.aliased(City)
+                query = query.join(arrival_city_alias, Route.arrivalCity == arrival_city_alias.id)
+                # Ricerca case-insensitive e parziale
+                query = query.filter(arrival_city_alias.name.ilike(f'%{arrival_city}%'))
+                print(f"🏙️ BACKEND SEARCH - Filtro arrivo applicato: {arrival_city}")
         
         if min_price:
-            query = query.filter(Flight.economyPrice >= min_price)
+            try:
+                min_price_float = float(min_price)
+                query = query.filter(Flight.economyPrice >= min_price_float)
+                print(f"💰 BACKEND SEARCH - Filtro prezzo minimo applicato: {min_price_float}")
+            except ValueError:
+                print(f"❌ BACKEND SEARCH - Prezzo minimo non valido: {min_price}")
             
         if max_price:
-            query = query.filter(Flight.economyPrice <= max_price)
+            try:
+                max_price_float = float(max_price)
+                query = query.filter(Flight.economyPrice <= max_price_float)
+                print(f"💰 BACKEND SEARCH - Filtro prezzo massimo applicato: {max_price_float}")
+            except ValueError:
+                print(f"❌ BACKEND SEARCH - Prezzo massimo non valido: {max_price}")
             
         if airline_code:
             # Ottiene gli aeroplani dell'airline con il codice specificato
@@ -119,19 +146,22 @@ def get_public_flights():
             if airline:
                 airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
                 query = query.filter(Flight.idAirplane.in_(airplanes))
+                print(f"✈️ BACKEND SEARCH - Filtro compagnia aerea applicato: {airline_code}")
             else:
                 # Se l'airline non esiste, restituisce una lista vuota
+                print(f"❌ BACKEND SEARCH - Compagnia aerea non trovata: {airline_code}")
                 return jsonify([]), 200
                 
         # Esegue la query
         flights = query.all()
+        print(f"📊 BACKEND SEARCH - Trovati {len(flights)} voli dopo i filtri")
         
         flights_data = []
         for flight in flights:
             # Recupera informazioni sulla rotta
             route = Route.query.get(flight.idRoute)
-            departure_city = City.query.get(route.departureCity)
-            arrival_city = City.query.get(route.arrivalCity)
+            departure_city_obj = City.query.get(route.departureCity) if route else None
+            arrival_city_obj = City.query.get(route.arrivalCity) if route else None
             
             # Recupera informazioni sull'aereo e sulla compagnia aerea
             airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
@@ -146,8 +176,8 @@ def get_public_flights():
                 'arrivalRealTime': flight.arrivalRealTime.isoformat(),
                 'departureTime': flight.departureTime.isoformat() if flight.departureTime else None,
                 'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
-                'departureCity': departure_city.name,
-                'arrivalCity': arrival_city.name,
+                'departureCity': departure_city_obj.name if departure_city_obj else 'Non disponibile',
+                'arrivalCity': arrival_city_obj.name if arrival_city_obj else 'Non disponibile',
                 'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
                 'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
                 'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,

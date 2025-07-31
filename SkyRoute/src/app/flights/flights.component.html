@@ -23,21 +23,27 @@
         </div>
      </div>
      <!-- riga 2: abilitato wrap -->
-     <div class="w-full flex flex-wrap items-center justify-between py-4 px-4">
+     <div class="w-full flex flex-wrap items-center justify-between py-4 px-4" *ngIf="hasSearchCriteria && searchParams">
         <!-- mete -->
         <div class="flex-shrink flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-60 py-3 text-lg">
-           <span>Praga (PRG) - Olbia (OLB) • 1 adulto, Economy</span>
+           <span>
+             <span *ngIf="searchParams.from && searchParams.to">{{ searchParams.from }} - {{ searchParams.to }}</span>
+             <span *ngIf="searchParams.from && !searchParams.to">Da {{ searchParams.from }}</span>
+             <span *ngIf="!searchParams.from && searchParams.to">Verso {{ searchParams.to }}</span>
+             <span *ngIf="!searchParams.from && !searchParams.to">Tutti i voli</span>
+             • {{ searchParams.passengers }} {{ searchParams.passengers === 1 ? 'adulto' : 'adulti' }}, {{ getClassDisplayName(searchParams.class) }}
+           </span>
         </div>
         <!-- date -->
-        <div class="flex-shrink-0 flex flex-wrap items-center gap-x-6 gap-y-2 text-lg">
+        <div class="flex-shrink-0 flex flex-wrap items-center gap-x-6 gap-y-2 text-lg" *ngIf="searchParams.departureDate">
            <div class="flex-shrink-0 flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-15 py-3">
-              <span>mer 7 mag</span>
+              <span>{{ formatDate(searchParams.departureDate) }}</span>
            </div>
-           <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+           <svg *ngIf="searchParams.returnDate" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
            </svg>
-           <div class="flex-shrink-0 flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-15 py-3">
-              <span>mer 14 mag</span>
+           <div *ngIf="searchParams.returnDate" class="flex-shrink-0 flex items-center bg-gray-800 bg-opacity-50 rounded-2xl px-15 py-3">
+              <span>{{ formatDate(searchParams.returnDate) }}</span>
            </div>
         </div>
      </div>
@@ -185,8 +191,29 @@
         </div>
         
         <!-- Nessun volo trovato -->
-        <div *ngIf="!loading && !error && flights.length === 0 && (!showStopovers || filterStopovers().length === 0)" class="flex items-center justify-center p-8 bg-white rounded-2xl shadow-md">
-          <p class="text-xl">Nessun volo disponibile per i criteri selezionati.</p>
+                <!-- Nessun volo trovato -->
+        <div *ngIf="!loading && !error && flights.length === 0 && (!showStopovers || filterStopovers().length === 0)" class="flex flex-col items-center justify-center p-8 bg-white rounded-2xl shadow-md">
+          <div class="text-6xl mb-4">✈️</div>
+          <h3 class="text-xl font-semibold mb-2">Nessun volo trovato</h3>
+          <p class="text-gray-600 text-center mb-4">
+            <span *ngIf="hasSearchCriteria && searchParams">
+              Non sono stati trovati voli da <strong>{{ searchParams.from }}</strong> a <strong>{{ searchParams.to }}</strong> per la data selezionata.
+            </span>
+            <span *ngIf="!hasSearchCriteria">
+              Non sono disponibili voli al momento.
+            </span>
+          </p>
+          <div class="space-y-2 text-sm text-gray-500">
+            <p>Prova a:</p>
+            <ul class="list-disc list-inside space-y-1">
+              <li>Verificare l'ortografia delle città</li>
+              <li>Selezionare date diverse</li>
+              <li>Allargare i criteri di prezzo</li>
+              <li *ngIf="hasSearchCriteria">
+                <a routerLink="/home" class="text-blue-600 hover:underline">Tornare alla ricerca</a>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <!-- Sezione per i voli diretti -->

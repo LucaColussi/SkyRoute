@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FlightService, Flight, Airline, FlightFilters, FlightWithStopover } from '../services/flight.service';
+import { SearchService, SearchParams } from '../services/search.service';
 import { PriceService } from '../services/price.service';
 
 @Component({
@@ -28,10 +29,33 @@ export class FlightsComponent implements OnInit {
   loading = true;
   error = '';
   
-  constructor(private flightService: FlightService, private priceService: PriceService) {}
+  // Parametri di ricerca
+  searchParams: SearchParams | null = null;
+  hasSearchCriteria = false;
+  
+  constructor(
+    private flightService: FlightService, 
+    private searchService: SearchService,
+    private priceService: PriceService
+  ) {}
   
   ngOnInit(): void {
-    this.getFlights();
+    // Recupera i parametri di ricerca
+    this.searchParams = this.searchService.getSearchParams();
+    this.hasSearchCriteria = this.searchParams !== null && (
+      !!(this.searchParams.from && this.searchParams.from.trim()) ||
+      !!(this.searchParams.to && this.searchParams.to.trim()) ||
+      !!(this.searchParams.departureDate && this.searchParams.departureDate.trim())
+    );
+    
+    if (this.hasSearchCriteria) {
+      console.log('🔍 Parametri di ricerca trovati:', this.searchParams);
+      this.searchFlights();
+    } else {
+      console.log('❌ Nessun parametro di ricerca specifico, caricamento tutti i voli...');
+      this.getFlights();
+    }
+    
     this.getAirlines();
   }
   
@@ -50,6 +74,35 @@ export class FlightsComponent implements OnInit {
         this.error = 'Errore nel caricamento dei voli. Riprova più tardi.';
         this.loading = false;
         console.error('Errore nel recupero dei voli:', err);
+      }
+    });
+  }
+
+  searchFlights(): void {
+    if (!this.searchParams) return;
+    
+    this.loading = true;
+    const filters: FlightFilters = {
+      departureCity: this.searchParams.from && this.searchParams.from.trim() ? this.searchParams.from : undefined,
+      arrivalCity: this.searchParams.to && this.searchParams.to.trim() ? this.searchParams.to : undefined,
+      minPrice: this.minPrice,
+      maxPrice: this.maxPrice,
+      airlines: this.selectedAirlines.length > 0 && !this.allAirlinesSelected ? this.selectedAirlines : undefined
+    };
+
+    this.flightService.searchFlights(filters).subscribe({
+      next: (flights) => {
+        this.flights = flights;
+        // Calcola i voli con scali
+        this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
+        console.log('🔍 Risultati ricerca - Voli diretti:', this.flights.length);
+        console.log('🔍 Risultati ricerca - Voli con scali:', this.flightsWithStopovers.length);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.error = 'Errore nella ricerca dei voli. Riprova più tardi.';
+        this.loading = false;
+        console.error('Errore nella ricerca dei voli:', err);
       }
     });
   }
@@ -117,6 +170,12 @@ export class FlightsComponent implements OnInit {
       minPrice: this.minPrice,
       maxPrice: this.maxPrice
     };
+
+    // Se ci sono parametri di ricerca, includili nei filtri
+    if (this.searchParams) {
+      filters.departureCity = this.searchParams.from && this.searchParams.from.trim() ? this.searchParams.from : undefined;
+      filters.arrivalCity = this.searchParams.to && this.searchParams.to.trim() ? this.searchParams.to : undefined;
+    }
     
     this.flightService.searchFlights(filters).subscribe({
       next: (flights) => {
@@ -266,6 +325,26 @@ export class FlightsComponent implements OnInit {
   selectStopoverFlight(stopover: FlightWithStopover): void {
     // Per i voli con scalo, usiamo il primo volo come base
     this.priceService.saveSelectedFlight(stopover.firstFlight);
+  }
+
+  // Metodi helper per il template
+  getClassDisplayName(classType: string): string {
+    switch(classType) {
+      case 'economy': return 'Economy';
+      case 'business': return 'Business';
+      case 'first': return 'First Class';
+      default: return 'Economy';
+    }
+  }
+
+  formatDate(dateString: string): string {
+    const date = new Date(dateString);
+    const options: Intl.DateTimeFormatOptions = { 
+      weekday: 'short', 
+      day: 'numeric', 
+      month: 'short' 
+    };
+    return date.toLocaleDateString('it-IT', options);
   }
 }
 
