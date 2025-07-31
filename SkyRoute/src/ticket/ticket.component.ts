@@ -5,10 +5,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { FlightService, Flight, FlightWithStopover } from '../app/services/flight.service';
 
-type CategoryKey = 'adult' | 'child' | 'infant';
+type CategoryKey = 'person';
 
 interface Passenger {
-  type: string; // Tipo di passeggero (Adulto, Bambino, Neonato)
+  type: string; // Tipo di passeggero (Persona)
   ticketClass: string; // Classe del biglietto (Economy, Business, First Class)
   index: number;
   salutation: string;
@@ -25,9 +25,7 @@ interface Passenger {
 })
 export class TicketComponent implements OnInit {
   counts: Record<CategoryKey, number> = {
-    adult: 1,
-    child: 0,
-    infant: 0
+    person: 1
   };
 
   // Riferimento a Math per il template
@@ -38,12 +36,10 @@ export class TicketComponent implements OnInit {
     subtitle: string;
     singular: string;
   }> = {
-    adult:  { label: 'Adulti',  subtitle: 'Maggiori di 16 anni', singular: 'Adulto'  },
-    child:  { label: 'Bambini', subtitle: 'Da 2 a 15 anni',     singular: 'Bambino' },
-    infant: { label: 'Neonati', subtitle: 'Minori di 2 anni',    singular: 'Neonato' }
+    person: { label: 'Persone', subtitle: 'Numero di passeggeri', singular: 'Persona' }
   };
 
-  categoryKeys: CategoryKey[] = ['adult','child','infant'];
+  categoryKeys: CategoryKey[] = ['person'];
   passengers: Passenger[] = [];
 
   // Dati del volo
@@ -243,7 +239,7 @@ export class TicketComponent implements OnInit {
   }
 
   decrement(cat: CategoryKey) {
-    const minAllowed = cat === 'adult' ? 1 : 0;
+    const minAllowed = cat === 'person' ? 1 : 0;
     if (this.counts[cat] > minAllowed) {
       this.counts[cat]--;
       this.regeneratePassengers();

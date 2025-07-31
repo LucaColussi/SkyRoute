@@ -67,26 +67,44 @@
   </div>
     
   <!-- CONTROLLI CATEGORIE -->
-  <div class="flex justify-center mt-6 px-6 space-x-6">
-    <ng-container *ngFor="let cat of categoryKeys">
-      <div class="bg-white rounded-2xl shadow p-4 flex flex-col items-center w-40">
-        <div class="font-bold uppercase">{{ categories[cat].label }}</div>
-        <div class="text-gray-500 text-sm mb-2">{{ categories[cat].subtitle }}</div>
-        <div class="flex items-center space-x-4">
-          <button
-            (click)="decrement(cat)"
-            class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xl">–</button>
-          <div class="text-lg font-semibold">{{ counts[cat] }}</div>
-          <button
-            (click)="increment(cat)"
-            class="w-8 h-8 rounded-full border-2 border-blue-300 flex items-center justify-center text-xl">＋</button>
+  <div class="flex justify-center mt-8 px-6">
+    <div class="w-full max-w-5xl flex justify-center">
+      <ng-container *ngFor="let cat of categoryKeys">
+        <div class="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center w-60 border border-gray-100 hover:shadow-xl transition-shadow duration-200">
+          <!-- Titolo e sottotitolo -->
+          <div class="text-center mb-4">
+            <div class="text-xl font-bold text-gray-800 mb-1">{{ categories[cat].label }}</div>
+            <div class="text-gray-500 text-sm">{{ categories[cat].subtitle }}</div>
+          </div>
+          
+          <!-- Controlli -->
+          <div class="flex items-center space-x-6">
+            <button
+              (click)="decrement(cat)"
+              class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-xl font-bold text-gray-600 transition-colors duration-200"
+              [disabled]="counts[cat] <= 1"
+              [class.opacity-50]="counts[cat] <= 1"
+              [class.cursor-not-allowed]="counts[cat] <= 1">
+              –
+            </button>
+            
+            <div class="text-2xl font-bold text-gray-800 min-w-[3rem] text-center">
+              {{ counts[cat] }}
+            </div>
+            
+            <button
+              (click)="increment(cat)"
+              class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center text-xl font-bold text-white transition-colors duration-200">
+              +
+            </button>
+          </div>
         </div>
-      </div>
-    </ng-container>
+      </ng-container>
+    </div>
   </div>
 
   <!-- SCHEDE PASSEGGERO -->
-  <div class="flex flex-col items-center mt-4 px-6 space-y-4">
+  <div class="flex flex-col items-center mt-12 px-6 space-y-6">
     <div
       *ngFor="let p of passengers; let i = index"
       class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-5xl"

@@ -22,7 +22,6 @@ export class HomeComponent implements OnInit {
   from: string = '';
   to: string = '';
   departureDate: string = '';
-  returnDate: string = '';
   passengers: number = 1;
   selectedClass: 'economy' | 'business' | 'first' = 'economy';
 
@@ -50,14 +49,15 @@ export class HomeComponent implements OnInit {
       }
     }
     
-    // Imposta la data minima a oggi
-    const today = new Date();
-    this.departureDate = today.toISOString().split('T')[0];
+    // ✨ AZZERAMENTO: Ogni volta che si visita /home, azzera tutti i campi di ricerca
+    this.from = '';
+    this.to = '';
+    this.departureDate = '';
+    this.passengers = 1;
+    this.selectedClass = 'economy';
     
-    // Imposta la data di ritorno a domani
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    this.returnDate = tomorrow.toISOString().split('T')[0];
+    // Pulisci anche i parametri di ricerca salvati
+    this.searchService.clearSearchParams();
   }
 
   navigateToProfile() {
@@ -82,12 +82,11 @@ export class HomeComponent implements OnInit {
       // Se non ci sono criteri, mostra tutti i voli disponibili
       this.searchService.clearSearchParams();
     } else {
-      // Crea i parametri di ricerca con i campi compilati
+      // Crea i parametri di ricerca con i campi compilati (solo voli di andata)
       const searchParams: SearchParams = {
         from: this.from.trim() || '',
         to: this.to.trim() || '',
         departureDate: this.departureDate || '',
-        returnDate: this.returnDate || undefined,
         passengers: this.passengers,
         class: this.selectedClass
       };
@@ -106,15 +105,6 @@ export class HomeComponent implements OnInit {
 
   onToCitySelected(cityName: string) {
     this.to = cityName;
-  }
-
-  onDepartureDateChange() {
-    // Se la data di ritorno è prima della data di andata, aggiornala
-    if (this.returnDate && this.returnDate < this.departureDate) {
-      const returnDate = new Date(this.departureDate);
-      returnDate.setDate(returnDate.getDate() + 1);
-      this.returnDate = returnDate.toISOString().split('T')[0];
-    }
   }
 
   setDestination(cityName: string) {

@@ -56,7 +56,7 @@
             <div class="container mx-auto h-full flex flex-col justify-center items-center text-center px-4">
                <h1 class="text-4xl md:text-5xl font-extrabold mb-3">Trova il tuo volo ideale</h1>
                <p class="text-lg text-gray-200 mb-8">Cerca voli specifici o esplora tutte le destinazioni disponibili.</p>
-               <form (ngSubmit)="searchFlights()" class="w-full max-w-4xl bg-white rounded-xl shadow-xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+               <form (ngSubmit)="searchFlights()" class="w-full max-w-4xl bg-white rounded-xl shadow-xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                      <label for="from" class="block text-sm font-medium text-gray-700">Partenza (opzionale)</label>
                      <app-city-autocomplete
@@ -78,26 +78,12 @@
                      </app-city-autocomplete>
                   </div>
                   <div>
-                     <label for="depart" class="block text-sm font-medium text-gray-700">Andata (opzionale)</label>
+                     <label for="depart" class="block text-sm font-medium text-gray-700">Data partenza (opzionale)</label>
                      <input
                         id="depart"
                         type="date"
                         [(ngModel)]="departureDate"
                         name="departureDate"
-                        (change)="onDepartureDateChange()"
-                        [min]="departureDate"
-                        class="mt-1 w-full border border-gray-300 rounded-md shadow-sm px-3 py-2
-                        focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                        />
-                  </div>
-                  <div>
-                     <label for="return" class="block text-sm font-medium text-gray-700">Ritorno (opzionale)</label>
-                     <input
-                        id="return"
-                        type="date"
-                        [(ngModel)]="returnDate"
-                        name="returnDate"
-                        [min]="departureDate"
                         class="mt-1 w-full border border-gray-300 rounded-md shadow-sm px-3 py-2
                         focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                         />
@@ -193,8 +179,9 @@
             <div class="bg-blue-50 rounded-lg p-6 mb-6">
                <h3 class="text-lg font-semibold text-blue-800 mb-3">💡 Come cercare voli</h3>
                <div class="text-blue-700 space-y-2">
-                  <p><strong>Ricerca specifica:</strong> Inserisci partenza e/o destinazione per trovare voli mirati</p>
+                  <p><strong>Ricerca specifica:</strong> Inserisci partenza, destinazione e/o data per trovare voli mirati</p>
                   <p><strong>Esplora tutto:</strong> Lascia vuoti i campi e clicca "Cerca voli" per vedere tutti i voli disponibili</p>
+                  <p><strong>Solo voli di andata:</strong> Attualmente il sistema gestisce solo voli di andata</p>
                   <p><strong>Città disponibili:</strong> Roma, Milano, Londra, Parigi, New York, Tokyo, Chiara</p>
                </div>
             </div>
