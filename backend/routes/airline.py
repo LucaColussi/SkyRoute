@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Airline, Airplane, Flight, Ticket, Route, City, Extra
+from database import db, Airline, Airplane, Flight, Ticket, Route, City, Extra, TicketExtra
 from datetime import datetime
 import bcrypt
 from .blueprint import routes_bp, create_preflight_response
@@ -187,7 +187,21 @@ def get_flight_statistics():
         
         # Voli completati e futuri
         now = datetime.now()
-        completed_flights = sum(1 for f in flights if f.arrivalRealTime < now)
+        completed_flights = 0
+        for f in flights:
+            try:
+                # Verifica se arrivalRealTime è presente e se è nel passato
+                if f.arrivalRealTime:
+                    # Convertiamo le date a naive datetime per il confronto
+                    arrival_time = f.arrivalRealTime.replace(tzinfo=None) if f.arrivalRealTime.tzinfo else f.arrivalRealTime
+                    current_time = now.replace(tzinfo=None) if now.tzinfo else now
+                    
+                    if arrival_time < current_time:
+                        completed_flights += 1
+            except Exception:
+                # In caso di errore nel confronto, consideriamo il volo non completato
+                pass
+        
         upcoming_flights = total_flights - completed_flights
         
         # Numero di biglietti venduti per volo
@@ -239,6 +253,22 @@ def get_flight_statistics():
         
         total_tickets = economy_tickets + business_tickets + first_class_tickets
         
+        # Statistiche mensili per i biglietti
+        monthly_tickets = {}
+        tickets = Ticket.query.join(Flight, Ticket.idFlight == Flight.id).filter(Flight.idAirplane.in_(airplanes)).all()
+        for ticket in tickets:
+            month_key = ticket.purchaseDate.strftime('%Y-%m')
+            if month_key in monthly_tickets:
+                monthly_tickets[month_key] += 1
+            else:
+                monthly_tickets[month_key] = 1
+        
+        # Converti in lista ordinata
+        monthly_tickets_list = [
+            {'month': k, 'tickets': v} for k, v in monthly_tickets.items()
+        ]
+        monthly_tickets_list.sort(key=lambda x: x['month'])
+        
         return jsonify({
             'totalFlights': total_flights,
             'completedFlights': completed_flights,
@@ -250,7 +280,8 @@ def get_flight_statistics():
                 'business': business_tickets,
                 'firstClass': first_class_tickets,
                 'total': total_tickets
-            }
+            },
+            'monthlyTickets': monthly_tickets_list
         }), 200
     except Exception as e:
         return jsonify({'error': 'Errore nel recupero delle statistiche: ' + str(e)}), 500
@@ -341,7 +372,8 @@ def get_revenue_report():
             ticket_extras = TicketExtra.query.filter_by(idTicket=ticket.id).all()
             for ticket_extra in ticket_extras:
                 extra = Extra.query.get(ticket_extra.idExtra)
-                extra_price = float(extra.price) if extra.price else 0
+                # Il prezzo è salvato in TicketExtra, non in Extra
+                extra_price = float(ticket_extra.price) if ticket_extra.price else 0
                 extra_revenue += extra_price
                 
                 # Entrate per tipo di extra
