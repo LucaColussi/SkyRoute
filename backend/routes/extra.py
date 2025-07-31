@@ -739,27 +739,51 @@ def add_airport_extra(airport_id):
         airport = Airport.query.get(airport_id)
         if not airport:
             return jsonify({'error': 'L\'aeroporto specificato non esiste'}), 404
-            
-        # Verifica se l'extra esiste
-        extra = Extra.query.get(data['idExtra'])
-        if not extra:
-            return jsonify({'error': 'L\'extra specificato non esiste'}), 404
-            
-        # Verifica se l'extra è già associato all'aeroporto
-        existing_airport_extra = AirportExtra.query.filter_by(
-            idAirport=airport_id,
-            idExtra=data['idExtra']
-        ).first()
         
-        if existing_airport_extra:
-            return jsonify({'error': 'Questo extra è già associato all\'aeroporto'}), 400
+        # Se viene fornito idExtra, associa un extra esistente
+        if 'idExtra' in data:
+            # Verifica se l'extra esiste
+            extra = Extra.query.get(data['idExtra'])
+            if not extra:
+                return jsonify({'error': 'L\'extra specificato non esiste'}), 404
+                
+            # Verifica se l'extra è già associato all'aeroporto
+            existing_airport_extra = AirportExtra.query.filter_by(
+                idAirport=airport_id,
+                idExtra=data['idExtra']
+            ).first()
             
-        # Crea la nuova associazione
-        new_airport_extra = AirportExtra(
-            idAirport=airport_id,
-            idExtra=data['idExtra'],
-            price=data['price']
-        )
+            if existing_airport_extra:
+                return jsonify({'error': 'Questo extra è già associato all\'aeroporto'}), 400
+                
+            # Crea la nuova associazione
+            new_airport_extra = AirportExtra(
+                idAirport=airport_id,
+                idExtra=data['idExtra'],
+                price=data['price']
+            )
+            
+        # Se viene fornito name, crea un nuovo extra
+        elif 'name' in data:
+            # Crea un nuovo extra
+            new_extra = Extra(
+                name=data['name'],
+                description=data.get('description', ''),
+                type=data.get('type', 'airport')
+            )
+            
+            db.session.add(new_extra)
+            db.session.flush()  # Per ottenere l'ID dell'extra prima del commit
+            
+            # Crea l'associazione con l'aeroporto
+            new_airport_extra = AirportExtra(
+                idAirport=airport_id,
+                idExtra=new_extra.id,
+                price=data['price']
+            )
+            
+        else:
+            return jsonify({'error': 'Deve essere fornito idExtra per associare un extra esistente o name per crearne uno nuovo'}), 400
         
         db.session.add(new_airport_extra)
         db.session.commit()
