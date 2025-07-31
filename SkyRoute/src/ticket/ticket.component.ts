@@ -302,7 +302,7 @@ export class TicketComponent implements OnInit {
       p.firstName.trim()  !== '' &&
       p.lastName.trim()   !== ''
     );
-    console.log('✅ Verifica campi validi:', isValid, 'su', this.passengers.length, 'passeggeri');
+    //console.log('✅ Verifica campi validi:', isValid, 'su', this.passengers.length, 'passeggeri');
     return isValid;
   }
   

@@ -78,7 +78,7 @@ export class LuggagesComponent implements OnInit {
   ngOnInit(): void {
     this.loadPassengersFromLocalStorage();
     
-    // Recupera i dati del volo
+    // Recupera i dati del volo (che caricherà anche gli extra degli aeroporti)
     this.loadFlightData();
     
     // Inizializza il prezzo base in base alla classe selezionata
@@ -87,9 +87,8 @@ export class LuggagesComponent implements OnInit {
     // Gestisci il prezzo dei posti in base al tipo di selezione
     this.handleSeatPricing();
     
-    // Recupera gli extra della compagnia aerea e dell'aeroporto
+    // Recupera gli extra della compagnia aerea
     this.loadAirlineExtras();
-    this.loadAirportExtras();
   }
   
   // Nuova funzione per inizializzare il prezzo base
@@ -200,63 +199,102 @@ export class LuggagesComponent implements OnInit {
     if (flightCode) {
       this.flightData.flightCode = flightCode;
       
-      // In un caso reale, qui si dovrebbero caricare i dettagli completi del volo
-      // tramite una chiamata API usando il flightId o flightCode
+      // Carica i dettagli completi del volo per ottenere gli ID degli aeroporti
+      this.http.get<any>(`${environment.apiUrl}/public/flights/id/${this.flightData.flightId}`).subscribe({
+        next: (flight) => {
+          console.log('Dettagli volo caricati:', flight);
+          
+          // Aggiorna i dati del volo con le informazioni reali
+          if (flight.route) {
+            this.flightData.departureAirportId = flight.route.departureAirport || 1;
+            this.flightData.arrivalAirportId = flight.route.arrivalAirport || 2;
+            
+            if (flight.route.departureCityName) {
+              this.flightData.departureCity = flight.route.departureCityName;
+            }
+            if (flight.route.arrivalCityName) {
+              this.flightData.arrivalCity = flight.route.arrivalCityName;
+            }
+          }
+          
+          if (flight.airlineName) {
+            this.flightData.airlineName = flight.airlineName;
+          }
+          
+          // Dopo aver caricato i dati del volo, carica gli extra degli aeroporti
+          this.loadAirportExtras();
+        },
+        error: (err) => {
+          console.error('Errore nel caricamento dei dettagli del volo:', err);
+          // Usa valori di default e continua comunque
+          this.loadAirportExtras();
+        }
+      });
     }
   }
   
   loadAirlineExtras(): void {
-    // Simuliamo il caricamento degli extra della compagnia aerea
-    // In un caso reale, qui si dovrebbe fare una chiamata API
-    // usando l'ID della compagnia aerea o il codice del volo
+    // Carica gli extra disponibili per il volo specifico
+    const flightCode = localStorage.getItem('selectedFlightCode');
     
-    this.http.get<{associatedExtras: Extra[]}>(`${environment.apiUrl}/airline/extras`).subscribe({
+    console.log('🔧 LUGGAGES DEBUG - loadAirlineExtras():');
+    console.log('🔧 LUGGAGES DEBUG - flightCode dal localStorage:', flightCode);
+    
+    if (!flightCode) {
+      console.error('Codice volo non trovato nel localStorage');
+      this.error = 'Errore: codice volo non disponibile';
+      return;
+    }
+    
+    const url = `${environment.apiUrl}/public/flights/${flightCode}/extras`;
+    console.log('🔧 LUGGAGES DEBUG - URL chiamata API:', url);
+    
+    this.http.get<{flightExtras: Extra[]}>(`${environment.apiUrl}/public/flights/${flightCode}/extras`).subscribe({
       next: (response) => {
-        this.airlineExtras = response.associatedExtras;
-        console.log('Extra della compagnia aerea:', this.airlineExtras);
+        console.log('🔧 LUGGAGES DEBUG - Risposta completa API:', response);
+        console.log('🔧 LUGGAGES DEBUG - Extra ricevuti:', response.flightExtras);
+        
+        this.airlineExtras = response.flightExtras;
+        
+        // Log dettagliato di ogni extra
+        this.airlineExtras.forEach((extra, index) => {
+          console.log(`🔧 LUGGAGES DEBUG - Extra ${index + 1}:`, {
+            id: extra.id,
+            name: extra.name,
+            price: extra.price,
+            type: extra.type,
+            description: extra.description
+          });
+        });
+        
+        console.log('🔧 LUGGAGES DEBUG - airlineExtras array dopo assegnazione:', this.airlineExtras);
       },
       error: (err) => {
-        console.error('Errore nel caricamento degli extra della compagnia aerea:', err);
-        
-        // Dati di esempio per lo sviluppo frontend
-        this.airlineExtras = [
-          {
-            id: 1,
-            name: 'Bagaglio in cabina 10kg',
-            description: 'Bagaglio a mano da 10kg, dimensioni massime 55x40x20cm',
-            type: 'airline',
-            price: 19.99
-          },
-          {
-            id: 2,
-            name: 'Imbarco prioritario',
-            description: 'Imbarca tra i primi passeggeri',
-            type: 'airline',
-            price: 6.99
-          },
-          {
-            id: 3,
-            name: 'Bagaglio da stiva 20kg',
-            description: 'Bagaglio da stiva fino a 20kg',
-            type: 'airline',
-            price: 34.99
-          }
-        ];
+        console.error('🔧 LUGGAGES DEBUG - Errore nel caricamento degli extra della compagnia aerea:', err);
+        console.error('🔧 LUGGAGES DEBUG - Status dell\'errore:', err.status);
+        console.error('🔧 LUGGAGES DEBUG - Messaggio dell\'errore:', err.message);
+        this.error = 'Errore nel caricamento degli extra della compagnia aerea';
       },
       complete: () => {
+        console.log('🔧 LUGGAGES DEBUG - Chiamata API completata');
         this.loading = false;
       }
     });
   }
   
   loadAirportExtras(): void {
-    // Simuliamo il caricamento degli extra dell'aeroporto
-    // In un caso reale, qui si dovrebbe fare una chiamata API
-    // usando l'ID dell'aeroporto di partenza o arrivo
+    console.log('🏢 LUGGAGES DEBUG - loadAirportExtras() iniziato');
+    console.log('🏢 LUGGAGES DEBUG - departureAirportId:', this.flightData.departureAirportId);
+    console.log('🏢 LUGGAGES DEBUG - arrivalAirportId:', this.flightData.arrivalAirportId);
     
     // Per l'aeroporto di partenza
+    const departureUrl = `${environment.apiUrl}/airports/${this.flightData.departureAirportId}/extras`;
+    console.log('🏢 LUGGAGES DEBUG - URL aeroporto partenza:', departureUrl);
+    
     this.http.get<Extra[]>(`${environment.apiUrl}/airports/${this.flightData.departureAirportId}/extras`).subscribe({
       next: (response) => {
+        console.log('🏢 LUGGAGES DEBUG - Risposta aeroporto partenza:', response);
+        
         // Aggiungiamo un tag per identificare gli extra dell'aeroporto di partenza
         const departureExtras = response.map(extra => ({
           ...extra,
@@ -264,38 +302,23 @@ export class LuggagesComponent implements OnInit {
         }));
         
         this.airportExtras = [...this.airportExtras, ...departureExtras];
-        console.log('Extra dell\'aeroporto di partenza:', departureExtras);
+        console.log('🏢 LUGGAGES DEBUG - Extra aeroporto partenza aggiunti:', departureExtras);
+        console.log('🏢 LUGGAGES DEBUG - airportExtras dopo partenza:', this.airportExtras);
       },
       error: (err) => {
-        console.error('Errore nel caricamento degli extra dell\'aeroporto di partenza:', err);
-        
-        // Dati di esempio per lo sviluppo frontend
-        const departureExtras = [
-          {
-            id: 4,
-            name: 'Fast Track',
-            description: 'Accesso prioritario ai controlli di sicurezza',
-            type: 'airport',
-            price: 9.99,
-            airportType: 'departure' as const
-          },
-          {
-            id: 5,
-            name: 'Lounge',
-            description: 'Accesso alla lounge dell\'aeroporto',
-            type: 'airport',
-            price: 29.99,
-            airportType: 'departure' as const
-          }
-        ];
-        
-        this.airportExtras = [...this.airportExtras, ...departureExtras];
+        console.error('🏢 LUGGAGES DEBUG - Errore aeroporto partenza:', err);
+        this.error = 'Errore nel caricamento degli extra dell\'aeroporto di partenza';
       }
     });
     
     // Per l'aeroporto di arrivo
+    const arrivalUrl = `${environment.apiUrl}/airports/${this.flightData.arrivalAirportId}/extras`;
+    console.log('🏢 LUGGAGES DEBUG - URL aeroporto arrivo:', arrivalUrl);
+    
     this.http.get<Extra[]>(`${environment.apiUrl}/airports/${this.flightData.arrivalAirportId}/extras`).subscribe({
       next: (response) => {
+        console.log('🏢 LUGGAGES DEBUG - Risposta aeroporto arrivo:', response);
+        
         // Aggiungiamo un tag per identificare gli extra dell'aeroporto di arrivo
         const arrivalExtras = response.map(extra => ({
           ...extra,
@@ -303,26 +326,15 @@ export class LuggagesComponent implements OnInit {
         }));
         
         this.airportExtras = [...this.airportExtras, ...arrivalExtras];
-        console.log('Extra dell\'aeroporto di arrivo:', arrivalExtras);
+        console.log('🏢 LUGGAGES DEBUG - Extra aeroporto arrivo aggiunti:', arrivalExtras);
+        console.log('🏢 LUGGAGES DEBUG - airportExtras finale:', this.airportExtras);
       },
       error: (err) => {
-        console.error('Errore nel caricamento degli extra dell\'aeroporto di arrivo:', err);
-        
-        // Dati di esempio per lo sviluppo frontend
-        const arrivalExtras = [
-          {
-            id: 6,
-            name: 'Trasferimento aeroporto-città',
-            description: 'Servizio di navetta dall\'aeroporto al centro città',
-            type: 'airport',
-            price: 15.99,
-            airportType: 'arrival' as const
-          }
-        ];
-        
-        this.airportExtras = [...this.airportExtras, ...arrivalExtras];
+        console.error('🏢 LUGGAGES DEBUG - Errore aeroporto arrivo:', err);
+        this.error = 'Errore nel caricamento degli extra dell\'aeroporto di arrivo';
       },
       complete: () => {
+        console.log('🏢 LUGGAGES DEBUG - Caricamento aeroporti completato');
         this.loading = false;
       }
     });
@@ -348,52 +360,87 @@ export class LuggagesComponent implements OnInit {
   
   // Seleziona/deseleziona un extra per il passeggero corrente
   toggleExtra(extraId: number): void {
+    console.log(`🎯 LUGGAGES DEBUG - toggleExtra(${extraId}) chiamato`);
+    
     const passenger = this.currentPassenger;
-    if (!passenger) return;
+    if (!passenger) {
+      console.error('🎯 LUGGAGES DEBUG - Nessun passeggero selezionato');
+      return;
+    }
+    
+    console.log(`🎯 LUGGAGES DEBUG - Passeggero corrente:`, passenger);
     
     // Se non esiste l'oggetto selectedExtras, crealo
     if (!passenger.selectedExtras) {
       passenger.selectedExtras = {};
     }
     
+    console.log(`🎯 LUGGAGES DEBUG - Extra selezionati prima del toggle:`, passenger.selectedExtras);
+    
     // Toggle della selezione
     passenger.selectedExtras[extraId] = !passenger.selectedExtras[extraId];
+    
+    console.log(`🎯 LUGGAGES DEBUG - Extra selezionati dopo il toggle:`, passenger.selectedExtras);
+    console.log(`🎯 LUGGAGES DEBUG - Extra ${extraId} ora è: ${passenger.selectedExtras[extraId] ? 'SELEZIONATO' : 'DESELEZIONATO'}`);
     
     // Aggiorniamo il localStorage
     this.savePassengersToLocalStorage();
     
     // Ricalcoliamo il prezzo totale
+    console.log(`🎯 LUGGAGES DEBUG - Ricalcolando prezzo totale...`);
     this.calculateTotalPrice();
   }
   
   // Calcola il prezzo totale
   calculateTotalPrice(): void {
+    console.log('💰 LUGGAGES DEBUG - calculateTotalPrice() iniziato');
+    console.log('💰 LUGGAGES DEBUG - airlineExtras disponibili:', this.airlineExtras);
+    console.log('💰 LUGGAGES DEBUG - airportExtras disponibili:', this.airportExtras);
+    
     let extrasTotal = 0;
     
     // Calcola il prezzo degli extra selezionati per ogni passeggero
     for (const passenger of this.passengers) {
+      console.log(`💰 LUGGAGES DEBUG - Calcolando per passeggero ${passenger.index}:`, passenger);
+      console.log(`💰 LUGGAGES DEBUG - Extra selezionati per passeggero ${passenger.index}:`, passenger.selectedExtras);
+      
       if (passenger.selectedExtras) {
         for (const extraId in passenger.selectedExtras) {
           if (passenger.selectedExtras[extraId]) {
+            console.log(`💰 LUGGAGES DEBUG - Extra ID ${extraId} è selezionato per passeggero ${passenger.index}`);
+            
             // Cerchiamo l'extra corrispondente
             const airlineExtra = this.airlineExtras.find(e => e.id === parseInt(extraId));
             const airportExtra = this.airportExtras.find(e => e.id === parseInt(extraId));
             
+            console.log(`💰 LUGGAGES DEBUG - Cercando extra ID ${extraId}:`);
+            console.log(`💰 LUGGAGES DEBUG - - airlineExtra trovato:`, airlineExtra);
+            console.log(`💰 LUGGAGES DEBUG - - airportExtra trovato:`, airportExtra);
+            
             if (airlineExtra) {
+              console.log(`💰 LUGGAGES DEBUG - Aggiungendo prezzo airline extra: €${airlineExtra.price}`);
               extrasTotal += airlineExtra.price;
             } else if (airportExtra) {
+              console.log(`💰 LUGGAGES DEBUG - Aggiungendo prezzo airport extra: €${airportExtra.price}`);
               extrasTotal += airportExtra.price;
+            } else {
+              console.error(`💰 LUGGAGES DEBUG - ERRORE: Extra ID ${extraId} non trovato in nessuna lista!`);
             }
           }
         }
       }
     }
     
+    console.log(`💰 LUGGAGES DEBUG - Totale extra calcolato: €${extrasTotal}`);
+    
     // Aggiorna il prezzo degli extra nel servizio
     this.priceService.updateExtrasPrice(extrasTotal);
     
     // Ottieni il prezzo totale dal servizio (include biglietti, posti e extra)
     this.totalPrice = this.priceService.getTotalPriceUpToNow();
+    
+    console.log(`💰 LUGGAGES DEBUG - Prezzo totale finale: €${this.totalPrice}`);
+    console.log(`💰 LUGGAGES DEBUG - Breakdown prezzi:`, this.priceService.getPriceBreakdown());
   }
   
   // Salva i passeggeri nel localStorage
@@ -403,6 +450,28 @@ export class LuggagesComponent implements OnInit {
   
   // Continua al prossimo passo
   continue(): void {
+    console.log('📤 LUGGAGES DEBUG - continue() chiamato');
+    console.log('📤 LUGGAGES DEBUG - airlineExtras da salvare:', this.airlineExtras);
+    console.log('📤 LUGGAGES DEBUG - airportExtras da salvare:', this.airportExtras);
+    console.log('📤 LUGGAGES DEBUG - passengers con extra selezionati:', this.passengers);
+    console.log('📤 LUGGAGES DEBUG - totalPrice da salvare:', this.totalPrice);
+    
+    // Log dettagliato degli extra selezionati per ogni passeggero
+    this.passengers.forEach((passenger, index) => {
+      console.log(`📤 LUGGAGES DEBUG - Passeggero ${index + 1} (ID: ${passenger.index}):`);
+      console.log(`📤 LUGGAGES DEBUG - - Extra selezionati:`, passenger.selectedExtras);
+      
+      if (passenger.selectedExtras) {
+        Object.keys(passenger.selectedExtras).forEach(extraId => {
+          if (passenger.selectedExtras[extraId]) {
+            const extra = this.airlineExtras.find(e => e.id === parseInt(extraId)) || 
+                         this.airportExtras.find(e => e.id === parseInt(extraId));
+            console.log(`📤 LUGGAGES DEBUG - - Extra ID ${extraId}:`, extra);
+          }
+        });
+      }
+    });
+    
     // Salva i passeggeri con gli extra selezionati
     this.savePassengersToLocalStorage();
     
@@ -410,6 +479,12 @@ export class LuggagesComponent implements OnInit {
     localStorage.setItem('airlineExtras', JSON.stringify(this.airlineExtras));
     localStorage.setItem('airportExtras', JSON.stringify(this.airportExtras));
     localStorage.setItem('baseTicketPrice', this.totalPrice.toString());
+    
+    console.log('📤 LUGGAGES DEBUG - Dati salvati nel localStorage:');
+    console.log('📤 LUGGAGES DEBUG - - airlineExtras:', JSON.parse(localStorage.getItem('airlineExtras') || '[]'));
+    console.log('📤 LUGGAGES DEBUG - - airportExtras:', JSON.parse(localStorage.getItem('airportExtras') || '[]'));
+    console.log('📤 LUGGAGES DEBUG - - passengers:', JSON.parse(localStorage.getItem('passengers') || '[]'));
+    console.log('📤 LUGGAGES DEBUG - - baseTicketPrice:', localStorage.getItem('baseTicketPrice'));
     
     // Naviga alla prossima pagina
     this.router.navigate(['/payment']);
@@ -437,12 +512,25 @@ export class LuggagesComponent implements OnInit {
   
   // Ottiene il prezzo di un extra dato il suo ID
   getExtraPrice(extraId: number): number {
+    console.log(`💲 LUGGAGES DEBUG - getExtraPrice(${extraId}) chiamato`);
+    
     const airlineExtra = this.airlineExtras.find(e => e.id === extraId);
-    if (airlineExtra) return airlineExtra.price;
+    if (airlineExtra) {
+      console.log(`💲 LUGGAGES DEBUG - Extra trovato in airlineExtras:`, airlineExtra);
+      console.log(`💲 LUGGAGES DEBUG - Prezzo restituito: €${airlineExtra.price}`);
+      return airlineExtra.price;
+    }
     
     const airportExtra = this.airportExtras.find(e => e.id === extraId);
-    if (airportExtra) return airportExtra.price;
+    if (airportExtra) {
+      console.log(`💲 LUGGAGES DEBUG - Extra trovato in airportExtras:`, airportExtra);
+      console.log(`💲 LUGGAGES DEBUG - Prezzo restituito: €${airportExtra.price}`);
+      return airportExtra.price;
+    }
     
+    console.error(`💲 LUGGAGES DEBUG - Extra ID ${extraId} non trovato in nessuna lista!`);
+    console.error(`💲 LUGGAGES DEBUG - airlineExtras disponibili:`, this.airlineExtras);
+    console.error(`💲 LUGGAGES DEBUG - airportExtras disponibili:`, this.airportExtras);
     return 0;
   }
   

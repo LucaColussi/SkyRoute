@@ -829,4 +829,66 @@ def remove_airport_extra(airport_id, extra_id):
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
+# Endpoint pubblico per ottenere gli extra di un volo (per gli utenti)
+@routes_bp.route('/public/flights/<string:flight_code>/extras', methods=['GET'])
+def get_public_flight_extras(flight_code):
+    try:
+        # Recupera il volo
+        flight = Flight.query.filter_by(flightCode=flight_code).first()
+        if not flight:
+            return jsonify({'error': 'Volo non trovato'}), 404
+            
+        # Recupera l'aereo e la compagnia aerea
+        airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+        if not airplane:
+            return jsonify({'error': 'Aereo non trovato'}), 404
+            
+        airline_id = airplane.idAirline
+        
+        # Recupera gli extra associati al volo specifico con i loro prezzi
+        flight_extras_query = FlightExtra.query.filter_by(idFlight=flight.id).all()
+        
+        # Recupera gli extra associati alla compagnia aerea con i loro prezzi
+        airline_extras_query = AirlineExtra.query.filter_by(idAirline=airline_id).all()
+        
+        # Combina tutti gli extra con i loro prezzi corretti
+        extras_data = []
+        
+        # Aggiungi extra specifici del volo
+        for flight_extra in flight_extras_query:
+            extra = Extra.query.get(flight_extra.idExtra)
+            if extra:
+                extras_data.append({
+                    'id': extra.id,
+                    'name': extra.name,
+                    'description': extra.description,
+                    'type': extra.type,
+                    'price': float(flight_extra.price) if flight_extra.price is not None else 0.0,
+                    'source': 'flight'
+                })
+        
+        # Aggiungi extra della compagnia aerea (solo se non già presenti dal volo)
+        existing_extra_ids = [extra['id'] for extra in extras_data]
+        for airline_extra in airline_extras_query:
+            if airline_extra.idExtra not in existing_extra_ids:
+                extra = Extra.query.get(airline_extra.idExtra)
+                if extra:
+                    extras_data.append({
+                        'id': extra.id,
+                        'name': extra.name,
+                        'description': extra.description,
+                        'type': extra.type,
+                        'price': float(airline_extra.price) if airline_extra.price is not None else 0.0,
+                        'source': 'airline'
+                    })
+        
+        return jsonify({
+            'flightExtras': extras_data
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore nel recupero degli extra: ' + str(e)}), 500
+
+@routes_bp.route('/public/flights/<string:flight_code>/extras', methods=['OPTIONS'])
+def handle_public_flight_extras_preflight(flight_code):
+    return create_preflight_response()
 

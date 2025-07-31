@@ -255,7 +255,19 @@
                 <p class="font-medium text-gray-900">
                   {{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}
                 </p>
-                <p class="text-sm text-gray-600">{{ passenger.type }}</p>
+                <p class="text-sm text-gray-600">{{ passenger.type }} • {{ passenger.ticketClass }}</p>
+                
+                <!-- SEAT SELECTION INFO -->
+                <div class="mt-1">
+                  <p class="text-xs text-gray-500">
+                    <ng-container *ngIf="passenger.assignedSeatId && passenger.assignedSeatId !== -1">
+                      <span class="text-blue-600">🪑 Posto selezionato manualmente</span>
+                    </ng-container>
+                    <ng-container *ngIf="!passenger.assignedSeatId || passenger.assignedSeatId === -1">
+                      <span class="text-green-600">🎲 Posto assegnato automaticamente</span>
+                    </ng-container>
+                  </p>
+                </div>
                 
                 <!-- SELECTED EXTRAS -->
                 <div *ngIf="getSelectedExtrasIds(passenger).length > 0" class="mt-2">
@@ -283,6 +295,22 @@
           <div class="flex justify-between mb-2">
             <span class="text-gray-600">Extra</span>
             <span class="text-gray-900">{{ totalExtrasPrice | number:'1.2-2' }}€</span>
+          </div>
+          <div class="flex justify-between mb-2">
+            <span class="text-gray-600">
+              Selezione Posti
+              <ng-container *ngIf="!isSeatsManuallySelected()">
+                <span class="text-xs text-green-600 ml-1">(Automatica)</span>
+              </ng-container>
+            </span>
+            <span class="text-gray-900">
+              <ng-container *ngIf="isSeatsManuallySelected()">
+                {{ seatSelectionPrice | number:'1.2-2' }}€
+              </ng-container>
+              <ng-container *ngIf="!isSeatsManuallySelected()">
+                <span class="text-green-600">Gratuita</span>
+              </ng-container>
+            </span>
           </div>
           <div class="border-t border-gray-200 pt-2 mt-2">
             <div class="flex justify-between">

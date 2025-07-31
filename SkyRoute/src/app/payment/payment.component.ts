@@ -93,6 +93,7 @@ export class PaymentComponent implements OnInit {
   // Prezzi
   baseTicketPrice: number = 0;
   totalExtrasPrice: number = 0;
+  seatSelectionPrice: number = 0;
   totalPrice: number = 0;
 
   constructor(
@@ -106,6 +107,7 @@ export class PaymentComponent implements OnInit {
     this.loadFlightData();
     this.loadExtrasData();
     this.handleRandomSeatAssignment();
+    this.loadSeatSelectionData(); // Chiamato dopo handleRandomSeatAssignment per avere i dati aggiornati
     this.calculateTotalPrice();
   }
   
@@ -211,20 +213,42 @@ export class PaymentComponent implements OnInit {
     }
   }
   
+  loadSeatSelectionData(): void {
+    // Carica i dati della selezione dei posti
+    const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
+    const seatSelectionPriceStr = localStorage.getItem('seatSelectionPrice');
+    
+    if (isSeatsManuallySelected && seatSelectionPriceStr) {
+      this.seatSelectionPrice = parseFloat(seatSelectionPriceStr) * this.getManuallySelectedSeatsCount();
+    } else {
+      this.seatSelectionPrice = 0;
+    }
+  }
+  
+  getManuallySelectedSeatsCount(): number {
+    return this.passengers.filter(passenger => 
+      passenger.assignedSeatId && passenger.assignedSeatId !== -1
+    ).length;
+  }
+  
+  isSeatsManuallySelected(): boolean {
+    return localStorage.getItem('isSeatsManuallySelected') === 'true';
+  }
+  
   calculateTotalPrice(): void {
     // Usa il PriceService per ottenere il prezzo totale corretto
     const breakdown = this.priceService.getPriceBreakdown();
     if (breakdown) {
       this.baseTicketPrice = breakdown.basePrice;
       this.totalExtrasPrice = breakdown.extrasPrice;
-      this.totalPrice = breakdown.totalPrice;
+      this.totalPrice = breakdown.totalPrice + this.seatSelectionPrice;
     } else {
       // Fallback per compatibilità
       const totalBasePrice = this.baseTicketPrice * this.passengers.length;
       this.totalExtrasPrice = this.passengers.reduce((total, passenger) => {
         return total + this.getPassengerExtrasTotal(passenger);
       }, 0);
-      this.totalPrice = totalBasePrice + this.totalExtrasPrice;
+      this.totalPrice = totalBasePrice + this.totalExtrasPrice + this.seatSelectionPrice;
     }
   }
   

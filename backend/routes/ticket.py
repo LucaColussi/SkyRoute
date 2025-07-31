@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, Route, City, Airplane, Airline
+from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, FlightExtra, Route, City, Airplane, Airline
 from datetime import datetime
 from .blueprint import routes_bp, create_preflight_response
 
@@ -20,18 +20,38 @@ def get_extra_price(extra_id, flight_id=None):
         if flight_id:
             flight = Flight.query.get(flight_id)
             if flight:
-                # Qui dovremmo recuperare l'airline dall'aeroplano del volo
-                # Per ora usiamo un valore di default o la prima associazione trovata
-                airline_extra = AirlineExtra.query.filter_by(idExtra=extra_id).first()
-                if airline_extra:
-                    return float(airline_extra.price) if airline_extra.price else 0.00
+                # Recupera l'aeroplano e quindi la compagnia aerea
+                airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
+                if airplane:
+                    airline_extra = AirlineExtra.query.filter_by(
+                        idExtra=extra_id, 
+                        idAirline=airplane.idAirline
+                    ).first()
+                    if airline_extra:
+                        print(f"🔍 BACKEND DEBUG - Extra {extra_id} per airline {airplane.idAirline}: prezzo {airline_extra.price}")
+                        return float(airline_extra.price) if airline_extra.price else 0.00
+        
+        # Fallback: cerca la prima associazione (non dovrebbe succedere)
+        airline_extra = AirlineExtra.query.filter_by(idExtra=extra_id).first()
+        if airline_extra:
+            print(f"⚠️ BACKEND DEBUG - Usando fallback per extra {extra_id}: prezzo {airline_extra.price}")
+            return float(airline_extra.price) if airline_extra.price else 0.00
     
     # Se è un extra dell'aeroporto
     elif extra.type == 'airport':
         airport_extra = AirportExtra.query.filter_by(idExtra=extra_id).first()
         if airport_extra:
+            print(f"🏢 BACKEND DEBUG - Extra aeroporto {extra_id}: prezzo {airport_extra.price}")
             return float(airport_extra.price) if airport_extra.price else 0.00
     
+    # Se è un extra specifico del volo
+    elif extra.type == 'flight' and flight_id:
+        flight_extra = FlightExtra.query.filter_by(idFlight=flight_id, idExtra=extra_id).first()
+        if flight_extra:
+            print(f"✈️ BACKEND DEBUG - Extra volo {extra_id}: prezzo {flight_extra.price}")
+            return float(flight_extra.price) if flight_extra.price else 0.00
+    
+    print(f"❌ BACKEND DEBUG - Nessun prezzo trovato per extra {extra_id}, tipo {extra.type}")
     # Prezzo di default
     return 0.00
 
