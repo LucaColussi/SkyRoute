@@ -35,8 +35,7 @@
         <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
           <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
           <div class="flex items-baseline">
-            <span class="text-4xl font-extrabold text-gray-900 mr-1">135</span>
-            <span class="text-xl font-medium text-gray-900">,68€</span>
+            <span class="text-4xl font-extrabold text-gray-900">{{ calculateTotalPrice().toFixed(2) }}€</span>
           </div>
         </div>
       </div>

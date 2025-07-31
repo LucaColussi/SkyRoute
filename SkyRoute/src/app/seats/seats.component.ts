@@ -174,6 +174,30 @@ export class SeatsComponent implements OnInit {
     }
   }
   
+  // Metodo per calcolare il prezzo totale basato sui passeggeri e la classe Economy
+  calculateTotalPrice(): number {
+    console.log('🧮 calculateTotalPrice chiamato');
+    console.log('🧮 passengers:', this.passengers);
+    console.log('🧮 flightData:', this.flightData);
+    
+    if (!this.passengers || this.passengers.length === 0) {
+      console.log('🧮 Nessun passeggero trovato, ritorno 0');
+      return 0;
+    }
+    
+    // Per il momento calcoliamo solo il prezzo base Economy per tutti i passeggeri
+    // (la selezione della classe sarà gestita successivamente)
+    const basePrice = this.flightData.economyPrice || 0;
+    const totalPassengers = this.passengers.length;
+    const total = basePrice * totalPassengers;
+    
+    console.log('🧮 basePrice:', basePrice);
+    console.log('🧮 totalPassengers:', totalPassengers);
+    console.log('🧮 total calcolato:', total);
+    
+    return total;
+  }
+  
   navigateToSeatSelection(): void {
     // Assicuriamoci che il codice del volo sia salvato
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
