@@ -486,8 +486,34 @@ export class LuggagesComponent implements OnInit {
     console.log('📤 LUGGAGES DEBUG - - passengers:', JSON.parse(localStorage.getItem('passengers') || '[]'));
     console.log('📤 LUGGAGES DEBUG - - baseTicketPrice:', localStorage.getItem('baseTicketPrice'));
     
-    // Naviga alla prossima pagina
-    this.router.navigate(['/payment']);
+    // Gestisci la navigazione per voli con scalo
+    this.handleStopoverNavigation();
+  }
+
+  // Gestisce la navigazione per voli con scalo
+  private handleStopoverNavigation(): void {
+    if (this.priceService.isStopoverFlight()) {
+      const currentStep = this.priceService.getCurrentFlightStep();
+      
+      if (currentStep === 'first') {
+        // Completa il primo volo e passa al secondo
+        console.log('📤 LUGGAGES - Completamento extra primo volo, passaggio al secondo volo');
+        this.priceService.completeFirstFlight();
+        
+        // Naviga alla selezione posti del secondo volo
+        this.router.navigate(['/seats']);
+      } else if (currentStep === 'second') {
+        // Completa il secondo volo e vai al pagamento finale
+        console.log('📤 LUGGAGES - Completamento extra secondo volo, passaggio al pagamento');
+        this.priceService.completeSecondFlight();
+        
+        // Naviga al pagamento finale
+        this.router.navigate(['/payment']);
+      }
+    } else {
+      // Volo singolo - naviga direttamente al pagamento
+      this.router.navigate(['/payment']);
+    }
   }
   
   // Ottiene gli ID degli extra selezionati da un passeggero
@@ -580,6 +606,28 @@ export class LuggagesComponent implements OnInit {
       case 'business': return 'Business';
       case 'first': return 'First Class';
       default: return 'Economy';
+    }
+  }
+
+  // Verifica se è un volo con scalo
+  isStopoverFlight(): boolean {
+    return this.priceService.isStopoverFlight();
+  }
+
+  // Ottiene il passo corrente del volo con scalo
+  getCurrentStepInfo(): string {
+    if (!this.priceService.isStopoverFlight()) return '';
+    
+    const step = this.priceService.getCurrentFlightStep();
+    switch (step) {
+      case 'first':
+        return 'Primo volo';
+      case 'second':
+        return 'Secondo volo';
+      case 'completed':
+        return 'Completato';
+      default:
+        return '';
     }
   }
 }

@@ -725,3 +725,236 @@ def get_user_tickets():
 @routes_bp.route('/get/tickets', methods=['OPTIONS'])
 def handle_get_tickets_preflight():
     return create_preflight_response()
+
+
+@routes_bp.route('/tickets/purchase-stopover', methods=['POST'])
+@jwt_required()
+def purchase_stopover_tickets():
+    """
+    Endpoint specializzato per l'acquisto di biglietti per voli con scalo.
+    Crea due biglietti separati per ogni passeggero: uno per il primo volo e uno per il secondo volo.
+    """
+    try:
+        print("=== STOPOVER TICKET PURCHASE DEBUG ===")
+        print(f"Request headers: {dict(request.headers)}")
+        
+        current_user_email = get_jwt_identity()
+        print(f"Current user email from JWT: {current_user_email}")
+        
+        data = request.get_json()
+        print(f"=== FULL STOPOVER REQUEST DATA ===")
+        print(f"Request data: {data}")
+        
+        # Validazione dei dati richiesti per voli con scalo
+        required_fields = ['passengers', 'paymentDetails', 'stopoverData']
+        for field in required_fields:
+            if field not in data:
+                print(f"Missing required field: {field}")
+                return jsonify({'error': f'Il campo {field} è obbligatorio per voli con scalo'}), 400
+        
+        passengers_data = data['passengers']
+        payment_details = data['paymentDetails']
+        stopover_data = data['stopoverData']
+        billing_address = data.get('billingAddress', {})
+        
+        # Estrai gli ID dei voli
+        first_flight_id = stopover_data.get('firstFlightId')
+        second_flight_id = stopover_data.get('secondFlightId')
+        
+        if not first_flight_id or not second_flight_id:
+            return jsonify({'error': 'Gli ID di entrambi i voli sono obbligatori'}), 400
+        
+        # Verifica che entrambi i voli esistano
+        first_flight = Flight.query.get(first_flight_id)
+        second_flight = Flight.query.get(second_flight_id)
+        
+        if not first_flight:
+            return jsonify({'error': 'Primo volo non trovato'}), 404
+        if not second_flight:
+            return jsonify({'error': 'Secondo volo non trovato'}), 404
+        
+        print(f"📍 STOPOVER DEBUG - Primo volo: {first_flight_id}, Secondo volo: {second_flight_id}")
+        
+        # Lista per tenere traccia di tutti i biglietti creati
+        all_created_tickets = []
+        
+        # Simula il processamento del pagamento
+        total_amount = payment_details.get('totalAmount', 0)
+        card_number = payment_details.get('cardNumber', '')
+        card_holder_name = payment_details.get('cardHolderName', '')
+        
+        # Validazione base del pagamento
+        if not card_number or len(card_number) != 16:
+            return jsonify({'error': 'Numero di carta non valido'}), 400
+        
+        if not card_holder_name:
+            return jsonify({'error': 'Nome del titolare della carta richiesto'}), 400
+        
+        # Trova il passeggero dall'email dell'utente autenticato
+        passenger = Passenger.query.filter_by(email=current_user_email).first()
+        if not passenger:
+            return jsonify({'error': 'Utente non trovato. Effettua il login.'}), 404
+        
+        # Crea i biglietti per ogni passeggero su entrambi i voli
+        for i, passenger_data in enumerate(passengers_data):
+            print(f"\n=== PROCESSING STOPOVER PASSENGER {i} ===")
+            print(f"STOPOVER DEBUG - Processing passenger data: {passenger_data}")
+            
+            # Ottieni i nomi del passeggero dai dati inviati
+            passenger_first_name = passenger_data.get('firstName', '')
+            passenger_last_name = passenger_data.get('lastName', '')
+            
+            if not passenger_first_name or not passenger_last_name:
+                return jsonify({'error': 'Nome e cognome del passeggero sono obbligatori'}), 400
+            
+            # Determina la classe del biglietto
+            original_ticket_class = passenger_data.get('ticketClass', passenger_data.get('type', 'Economy'))
+            
+            # Normalizza la classe del biglietto
+            if original_ticket_class.lower() == 'economy':
+                ticket_class = 'Economy'
+            elif original_ticket_class.lower() == 'business':
+                ticket_class = 'Business'
+            elif original_ticket_class.lower() in ['first', 'first class', 'firstclass']:
+                ticket_class = 'First Class'
+            else:
+                ticket_class = 'Economy'
+            
+            print(f"STOPOVER DEBUG - Normalized ticket class: '{ticket_class}'")
+            
+            # Ottieni i dati di selezione posti e extra
+            assigned_seat_id = passenger_data.get('assignedSeatId')
+            seat_selection_price = float(passenger_data.get('seatSelectionPrice', 0.00))
+            is_seat_manually_selected = bool(passenger_data.get('isSeatManuallySelected', False))
+            
+            # Funzione helper per creare un biglietto
+            def create_flight_ticket(flight_id, flight_name):
+                print(f"🎫 STOPOVER DEBUG - Creando biglietto per {flight_name} (ID: {flight_id})")
+                
+                ticket = Ticket(
+                    purchaseDate=datetime.now(),
+                    ticketClass=ticket_class,
+                    idPassenger=passenger.id,
+                    idFlight=flight_id,
+                    passengerFirstName=passenger_first_name,
+                    passengerLastName=passenger_last_name,
+                    seatSelectionPrice=seat_selection_price,
+                    isSeatManuallySelected=is_seat_manually_selected
+                )
+                db.session.add(ticket)
+                db.session.flush()  # Per ottenere l'ID del biglietto
+                
+                print(f"🎫 STOPOVER DEBUG - Creato biglietto {flight_name} con ID: {ticket.id}")
+                
+                # Assegnazione automatica del posto per ogni volo
+                print(f"🪑 STOPOVER DEBUG - Assegnazione automatica posto per {flight_name}")
+                
+                # Ottieni la classe del biglietto per filtrare i posti
+                seat_class_filter = ticket_class.lower()
+                if seat_class_filter == 'first class':
+                    seat_class_filter = 'first'
+                
+                # Trova tutti i posti disponibili della classe giusta per questo volo
+                available_seats = db.session.query(Seat).join(Airplane).join(Flight).filter(
+                    Flight.id == flight_id,
+                    Seat.seatClass == seat_class_filter,
+                    ~Seat.id.in_(
+                        db.session.query(BookedSeat.idSeat).filter(BookedSeat.idTicket.in_(
+                            db.session.query(Ticket.id).filter(Ticket.idFlight == flight_id)
+                        ))
+                    )
+                ).all()
+                
+                seat_id = None
+                if available_seats:
+                    # Seleziona un posto casuale tra quelli disponibili
+                    import random
+                    selected_seat = random.choice(available_seats)
+                    seat_id = selected_seat.id
+                    
+                    booked_seat = BookedSeat(
+                        idSeat=seat_id,
+                        idTicket=ticket.id
+                    )
+                    db.session.add(booked_seat)
+                    print(f"🪑 STOPOVER DEBUG - Posto assegnato per {flight_name}: {seat_id} (row: {selected_seat.rowNumber}{selected_seat.seatLetter})")
+                else:
+                    print(f"⚠️ STOPOVER DEBUG - Nessun posto disponibile per {flight_name}")
+                
+                # Aggiungi gli extra selezionati
+                if 'selectedExtras' in passenger_data and passenger_data['selectedExtras']:
+                    for extra_id_str, is_selected in passenger_data['selectedExtras'].items():
+                        if is_selected:
+                            extra_id = int(extra_id_str)
+                            extra = Extra.query.get(extra_id)
+                            
+                            if extra:
+                                extra_price = get_extra_price(extra_id, flight_id)
+                                ticket_extra = TicketExtra(
+                                    idTicket=ticket.id,
+                                    idExtra=extra_id,
+                                    price=extra_price
+                                )
+                                db.session.add(ticket_extra)
+                                print(f"➕ STOPOVER DEBUG - Extra aggiunto a {flight_name}: {extra.name} (€{extra_price})")
+                
+                # Prepara i dati del biglietto per la risposta
+                ticket_data = {
+                    'id': ticket.id,
+                    'passenger': {
+                        'firstName': passenger_first_name,
+                        'lastName': passenger_last_name,
+                        'email': passenger.email
+                    },
+                    'ticketClass': ticket.ticketClass,
+                    'purchaseDate': ticket.purchaseDate.isoformat(),
+                    'flightId': flight_id,
+                    'flightName': flight_name,
+                    'seatId': seat_id,
+                    'selectedExtras': list(passenger_data.get('selectedExtras', {}).keys()) if passenger_data.get('selectedExtras') else []
+                }
+                
+                return ticket_data
+            
+            # Crea biglietto per il primo volo
+            first_ticket_data = create_flight_ticket(first_flight_id, "primo volo")
+            all_created_tickets.append(first_ticket_data)
+            
+            # Crea biglietto per il secondo volo
+            second_ticket_data = create_flight_ticket(second_flight_id, "secondo volo")
+            all_created_tickets.append(second_ticket_data)
+        
+        # Commit di tutte le operazioni
+        db.session.commit()
+        
+        print(f"\n=== STOPOVER POST-COMMIT VERIFICATION ===")
+        print(f"Totale biglietti creati: {len(all_created_tickets)}")
+        for created_ticket in all_created_tickets:
+            saved_ticket = Ticket.query.get(created_ticket['id'])
+            if saved_ticket:
+                print(f"Biglietto {saved_ticket.id} salvato per {created_ticket['flightName']} con classe: '{saved_ticket.ticketClass}'")
+            else:
+                print(f"ERRORE: Biglietto {created_ticket['id']} non trovato dopo commit!")
+        print("=======================================")
+        
+        return jsonify({
+            'message': f'Biglietti con scalo acquistati con successo! Creati {len(all_created_tickets)} biglietti per {len(passengers_data)} passeggeri',
+            'tickets': all_created_tickets,
+            'totalAmount': total_amount,
+            'paymentStatus': 'completed',
+            'transactionId': f'STOPOVER_TXN_{datetime.now().strftime("%Y%m%d%H%M%S")}_{first_flight_id}_{second_flight_id}',
+            'stopoverInfo': {
+                'firstFlightId': first_flight_id,
+                'secondFlightId': second_flight_id,
+                'ticketsPerFlight': len(passengers_data)
+            }
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ ERRORE nell'acquisto biglietti con scalo: {str(e)}")
+        return jsonify({'error': 'Errore durante l\'acquisto dei biglietti con scalo: ' + str(e)}), 500
+
+@routes_bp.route('/tickets/purchase-stopover', methods=['OPTIONS'])
+def handle_purchase_stopover_tickets_preflight():
+    return create_preflight_response()
