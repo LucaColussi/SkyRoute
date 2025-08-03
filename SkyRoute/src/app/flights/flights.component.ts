@@ -1,11 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FlightService, Flight, Airline, FlightFilters, FlightWithStopover } from '../services/flight.service';
 import { SearchService, SearchParams } from '../services/search.service';
 import { PriceService } from '../services/price.service';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-flights',
@@ -36,7 +37,9 @@ export class FlightsComponent implements OnInit {
   constructor(
     private flightService: FlightService, 
     private searchService: SearchService,
-    private priceService: PriceService
+    private priceService: PriceService,
+    private authService: AuthService,
+    private router: Router
   ) {}
   
   ngOnInit(): void {
@@ -304,16 +307,28 @@ export class FlightsComponent implements OnInit {
 
   // Metodo per selezionare un volo diretto
   selectFlight(flight: Flight): void {
+    if (!this.authService.isLoggedIn()) {
+      this.router.navigate(['/login']);
+      return;
+    }
     this.priceService.saveSelectedFlight(flight);
   }
 
   // Metodo per selezionare un volo con scalo
   selectStopoverFlight(stopover: FlightWithStopover): void {
+    if (!this.authService.isLoggedIn()) {
+      this.router.navigate(['/login']);
+      return;
+    }
     // Per i voli con scalo, usiamo il primo volo come base
     this.priceService.saveSelectedFlight(stopover.firstFlight);
   }
 
   // Metodi helper per il template
+  isUserLoggedIn(): boolean {
+    return this.authService.isLoggedIn();
+  }
+
   getClassDisplayName(classType: string): string {
     switch(classType) {
       case 'economy': return 'Economy';

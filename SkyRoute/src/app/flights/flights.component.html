@@ -218,10 +218,10 @@
                    <div class="flex-1 space-y-3">
                       <div class="flex items-center space-x-8">
                          <div class="text-center">
+                            <div class="text-2xl font-bold text-gray-800 mb-1">{{ flight.departureCity }}</div>
                             <div class="text-sm text-gray-500 mb-1">Partenza</div>
                             <div class="font-semibold text-lg">{{ flight.departureRealTime | date:'HH:mm' }}</div>
                             <div class="text-sm text-gray-600">{{ flight.departureRealTime | date:'d MMM' }}</div>
-                            <div class="text-sm text-gray-800 font-medium">{{ flight.departureCity }}</div>
                          </div>
                          
                          <div class="flex-1 flex items-center justify-center">
@@ -236,10 +236,10 @@
                          </div>
                          
                          <div class="text-center">
+                            <div class="text-2xl font-bold text-gray-800 mb-1">{{ flight.arrivalCity }}</div>
                             <div class="text-sm text-gray-500 mb-1">Arrivo</div>
                             <div class="font-semibold text-lg">{{ flight.arrivalRealTime | date:'HH:mm' }}</div>
                             <div class="text-sm text-gray-600">{{ flight.arrivalRealTime | date:'d MMM' }}</div>
-                            <div class="text-sm text-gray-800 font-medium">{{ flight.arrivalCity }}</div>
                          </div>
                       </div>
                    </div>
@@ -247,11 +247,22 @@
                    <!-- Prezzo e pulsante -->
                    <div class="text-right ml-6">
                       <div class="text-2xl font-bold text-blue-600 mb-2">€{{ flight.economyPrice }}</div>
-                      <a (click)="selectFlight(flight)" [routerLink]="['/ticket']" [queryParams]="{
-                         flightId: flight.id
-                      }" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm inline-block">
-                       Seleziona
-                     </a>
+                      
+                      <!-- Pulsante per utenti autenticati -->
+                      <a *ngIf="isUserLoggedIn()" 
+                         (click)="selectFlight(flight)" 
+                         [routerLink]="['/ticket']" 
+                         [queryParams]="{flightId: flight.id}" 
+                         class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
+                         Seleziona
+                      </a>
+                      
+                      <!-- Pulsante per utenti non autenticati - redirect al login -->
+                      <button *ngIf="!isUserLoggedIn()"
+                              (click)="selectFlight(flight)" 
+                              class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
+                        Seleziona
+                      </button>
                    </div>
                 </div>
              </div>
@@ -285,16 +296,16 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
+                    <div class="text-2xl font-bold text-gray-800 mb-1">{{ stopover.firstFlight.departureCity }}</div>
                     <div class="text-sm text-gray-500 mb-1">Partenza</div>
                     <div class="font-semibold text-lg">{{ stopover.firstFlight.departureRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.firstFlight.departureRealTime | date:'d MMM' }}</div>
-                    <div class="text-sm text-gray-800 font-medium">{{ stopover.firstFlight.departureCity }}</div>
                   </div>
                   <div>
+                    <div class="text-2xl font-bold text-gray-800 mb-1">{{ stopover.firstFlight.arrivalCity }}</div>
                     <div class="text-sm text-gray-500 mb-1">Arrivo</div>
                     <div class="font-semibold text-lg">{{ stopover.firstFlight.arrivalRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.firstFlight.arrivalRealTime | date:'d MMM' }}</div>
-                    <div class="text-sm text-gray-800 font-medium">{{ stopover.firstFlight.arrivalCity }}</div>
                   </div>
                 </div>
               </div>
@@ -317,27 +328,39 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
+                    <div class="text-2xl font-bold text-gray-800 mb-1">{{ stopover.secondFlight.departureCity }}</div>
                     <div class="text-sm text-gray-500 mb-1">Partenza</div>
                     <div class="font-semibold text-lg">{{ stopover.secondFlight.departureRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.secondFlight.departureRealTime | date:'d MMM' }}</div>
-                    <div class="text-sm text-gray-800 font-medium">{{ stopover.secondFlight.departureCity }}</div>
                   </div>
                   <div>
+                    <div class="text-2xl font-bold text-gray-800 mb-1">{{ stopover.secondFlight.arrivalCity }}</div>
                     <div class="text-sm text-gray-500 mb-1">Arrivo</div>
                     <div class="font-semibold text-lg">{{ stopover.secondFlight.arrivalRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.secondFlight.arrivalRealTime | date:'d MMM' }}</div>
-                    <div class="text-sm text-gray-800 font-medium">{{ stopover.secondFlight.arrivalCity }}</div>
                   </div>
                 </div>
               </div>
               
-              <a (click)="selectStopoverFlight(stopover)" [routerLink]="['/ticket']" [queryParams]="{
-                firstFlightId: stopover.firstFlight.id,
-                secondFlightId: stopover.secondFlight.id,
-                isStopover: true
-              }" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium text-sm inline-block">
+              <!-- Pulsante per utenti autenticati -->
+              <a *ngIf="isUserLoggedIn()" 
+                 (click)="selectStopoverFlight(stopover)" 
+                 [routerLink]="['/ticket']" 
+                 [queryParams]="{
+                   firstFlightId: stopover.firstFlight.id,
+                   secondFlightId: stopover.secondFlight.id,
+                   isStopover: true
+                 }" 
+                 class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
                 Seleziona
               </a>
+              
+              <!-- Pulsante per utenti non autenticati - redirect al login -->
+              <button *ngIf="!isUserLoggedIn()"
+                      (click)="selectStopoverFlight(stopover)" 
+                      class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
+                Seleziona
+              </button>
             </div>
           </div>
         </div>
