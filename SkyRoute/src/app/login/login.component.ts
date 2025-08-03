@@ -27,10 +27,18 @@ export class LoginComponent {
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required]]
     });
+
+    // Pulisce il messaggio di errore quando l'utente modifica i campi
+    this.loginForm.valueChanges.subscribe(() => {
+      if (this.errorMessage) {
+        this.errorMessage = '';
+      }
+    });
   }
 
   login() {
     if (this.loginForm.valid) {
+      this.errorMessage = ''; // Reset del messaggio di errore
       this.authService.login(this.loginForm.value).subscribe({
         next: (response) => {
           console.log('Login completato:', response);
@@ -42,9 +50,20 @@ export class LoginComponent {
         },
         error: (error) => {
           console.error('Errore durante il login:', error);
-          this.errorMessage = 'Credenziali non valide. Riprova.';
+          // Gestione di messaggi di errore più specifici
+          if (error.status === 401) {
+            this.errorMessage = 'Email o password non corretti. Verifica le tue credenziali.';
+          } else if (error.status === 404) {
+            this.errorMessage = 'Account non trovato. Verifica la tua email.';
+          } else if (error.status === 400) {
+            this.errorMessage = 'Dati inseriti non validi. Controlla email e password.';
+          } else {
+            this.errorMessage = 'Errore durante il login. Riprova più tardi.';
+          }
         }
       });
+    } else {
+      this.errorMessage = 'Compila tutti i campi richiesti.';
     }
   }
 
