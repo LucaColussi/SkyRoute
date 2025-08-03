@@ -58,7 +58,7 @@
                <p class="text-lg text-gray-200 mb-8">Cerca voli specifici o esplora tutte le destinazioni disponibili.</p>
                <form (ngSubmit)="searchFlights()" class="w-full max-w-4xl bg-white rounded-xl shadow-xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
-                     <label for="from" class="block text-sm font-medium text-gray-700">Partenza (opzionale)</label>
+                     <label for="from" class="block text-sm font-medium text-gray-700">Partenza</label>
                      <app-city-autocomplete
                         placeholder="Es. Roma, Milano, Napoli"
                         [value]="from"
@@ -68,7 +68,7 @@
                      </app-city-autocomplete>
                   </div>
                   <div>
-                     <label for="to" class="block text-sm font-medium text-gray-700">Destinazione (opzionale)</label>
+                     <label for="to" class="block text-sm font-medium text-gray-700">Destinazione </label>
                      <app-city-autocomplete
                         placeholder="Es. Londra, Parigi, Madrid"
                         [value]="to"
@@ -78,7 +78,7 @@
                      </app-city-autocomplete>
                   </div>
                   <div>
-                     <label for="depart" class="block text-sm font-medium text-gray-700">Data partenza (opzionale)</label>
+                     <label for="depart" class="block text-sm font-medium text-gray-700">Data partenza</label>
                      <input
                         id="depart"
                         type="date"
@@ -88,104 +88,16 @@
                         focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                         />
                   </div>
-                  <div>
-                     <label for="passengers" class="block text-sm font-medium text-gray-700">Passeggeri</label>
-                     <select
-                        id="passengers"
-                        [(ngModel)]="passengers"
-                        name="passengers"
-                        class="mt-1 w-full border border-gray-300 rounded-md shadow-sm px-3 py-2
-                        focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                        >
-                        <option [value]="1">1 Passeggero</option>
-                        <option [value]="2">2 Passeggeri</option>
-                        <option [value]="3">3 Passeggeri</option>
-                        <option [value]="4">4 Passeggeri</option>
-                        <option [value]="5">5 Passeggeri</option>
-                        <option [value]="6">6 Passeggeri</option>
-                     </select>
-                  </div>
-                  <div>
-                     <label for="class" class="block text-sm font-medium text-gray-700">Classe</label>
-                     <select
-                        id="class"
-                        [(ngModel)]="selectedClass"
-                        name="selectedClass"
-                        class="mt-1 w-full border border-gray-300 rounded-md shadow-sm px-3 py-2
-                        focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                        >
-                        <option value="economy">Economy</option>
-                        <option value="business">Business</option>
-                        <option value="first">First Class</option>
-                     </select>
-                  </div>
                   <button
                      type="submit"
                      class="col-span-full bg-blue-600 text-white px-6 py-3 font-semibold rounded-xl
                      hover:bg-blue-700 transition"
                      >
-                  🔍 Cerca voli (o esplora tutti)
+                   Cerca voli
                   </button>
                </form>
             </div>
          </header>
-
-         <!-- Sezione città popolari -->
-         <section class="container mx-auto px-4 py-12">
-            <div class="text-center mb-8">
-               <h2 class="text-3xl font-bold text-gray-800 mb-4">Destinazioni Popolari</h2>
-               <p class="text-gray-600">Scopri le destinazioni più richieste dai nostri viaggiatori</p>
-            </div>
-            
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
-               <div class="bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition cursor-pointer" 
-                    (click)="setDestination('Roma')">
-                  <div class="text-2xl mb-2">🏛️</div>
-                  <h3 class="font-semibold">Roma</h3>
-                  <p class="text-sm text-gray-500">Città Eterna</p>
-               </div>
-               <div class="bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition cursor-pointer"
-                    (click)="setDestination('Milano')">
-                  <div class="text-2xl mb-2">🏙️</div>
-                  <h3 class="font-semibold">Milano</h3>
-                  <p class="text-sm text-gray-500">Capitale della Moda</p>
-               </div>
-               <div class="bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition cursor-pointer"
-                    (click)="setDestination('Londra')">
-                  <div class="text-2xl mb-2">🇬🇧</div>
-                  <h3 class="font-semibold">Londra</h3>
-                  <p class="text-sm text-gray-500">Regno Unito</p>
-               </div>
-               <div class="bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition cursor-pointer"
-                    (click)="setDestination('Parigi')">
-                  <div class="text-2xl mb-2">🗼</div>
-                  <h3 class="font-semibold">Parigi</h3>
-                  <p class="text-sm text-gray-500">Città dell'Amore</p>
-               </div>
-               <div class="bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition cursor-pointer"
-                    (click)="setDestination('New York')">
-                  <div class="text-2xl mb-2">🗽</div>
-                  <h3 class="font-semibold">New York</h3>
-                  <p class="text-sm text-gray-500">USA</p>
-               </div>
-               <div class="bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition cursor-pointer"
-                    (click)="setDestination('Tokyo')">
-                  <div class="text-2xl mb-2">🗾</div>
-                  <h3 class="font-semibold">Tokyo</h3>
-                  <p class="text-sm text-gray-500">Giappone</p>
-               </div>
-            </div>
-
-            <div class="bg-blue-50 rounded-lg p-6 mb-6">
-               <h3 class="text-lg font-semibold text-blue-800 mb-3">💡 Come cercare voli</h3>
-               <div class="text-blue-700 space-y-2">
-                  <p><strong>Ricerca specifica:</strong> Inserisci partenza, destinazione e/o data per trovare voli mirati</p>
-                  <p><strong>Esplora tutto:</strong> Lascia vuoti i campi e clicca "Cerca voli" per vedere tutti i voli disponibili</p>
-                  <p><strong>Solo voli di andata:</strong> Attualmente il sistema gestisce solo voli di andata</p>
-                  <p><strong>Città disponibili:</strong> Roma, Milano, Londra, Parigi, New York, Tokyo, Chiara</p>
-               </div>
-            </div>
-         </section>
       </main>
       <!-- FOOTER -->
       <footer class="bg-gray-900 text-gray-400 py-6">

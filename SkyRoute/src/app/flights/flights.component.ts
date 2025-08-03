@@ -138,20 +138,6 @@ export class FlightsComponent implements OnInit {
     this.applyFilters();
   }
   
-  toggleAllAirlines(event: Event): void {
-    const checkbox = event.target as HTMLInputElement;
-    this.allAirlinesSelected = checkbox.checked;
-    
-    if (checkbox.checked) {
-      // Seleziona tutte le compagnie
-      this.selectedAirlines = this.airlines.map(airline => airline.iataCode);
-    } else {
-      // Deseleziona tutte le compagnie
-      this.selectedAirlines = [];
-    }
-    
-    this.applyFilters();
-  }
   
   isAirlineSelected(iataCode: string): boolean {
     return this.selectedAirlines.includes(iataCode);
