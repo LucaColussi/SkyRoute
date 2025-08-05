@@ -47,6 +47,27 @@
   </div>
 </div>
 
+<!-- VOLO DI CONNESSIONE CARD (mostrato solo se c'è un volo di connessione) -->
+<div *ngIf="hasConnection" class="mt-2 px-6">
+  <div class="flex justify-center items-start">
+    <div class="bg-blue-50 rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between border-2 border-blue-200">
+      <div class="text-xl font-semibold text-gray-800">
+        <span class="text-blue-600">Scalo:</span> {{ connectionFlightData.airline }}
+      </div>
+      <div class="text-center">
+        <p class="text-lg font-bold flex items-center justify-center">{{ connectionFlightData.departure }} ✈ {{ connectionFlightData.arrival }}</p>
+        <p class="text-gray-500 mt-1">{{ connectionFlightData.departureDate }}</p>
+      </div>
+      <div class="flex items-center justify-end">
+        <div class="border border-blue-200 bg-white rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
+          <span class="text-sm font-semibold">Codice volo</span>
+          <span class="text-xl font-bold">{{ connectionFlightData.flightCode }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
   <!-- SEZIONE "POSTI PER IL TUO VOLO" -->
   <div class="flex justify-center mt-8 px-6">
     <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
