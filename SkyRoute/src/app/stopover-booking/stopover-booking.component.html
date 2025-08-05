@@ -139,7 +139,7 @@
                 value="economy"
                 [(ngModel)]="firstFlightAutoClass"
                 class="mr-2">
-              <label for="first-auto-economy" class="text-sm">Economy Class ({{ economyPrice }}€)</label>
+              <label for="first-auto-economy" class="text-sm">Economy Class ({{ getFirstFlightEconomyPrice() }}€)</label>
             </div>
             <div class="flex items-center">
               <input 
@@ -149,7 +149,7 @@
                 value="business"
                 [(ngModel)]="firstFlightAutoClass"
                 class="mr-2">
-              <label for="first-auto-business" class="text-sm">Business Class ({{ businessPrice }}€)</label>
+              <label for="first-auto-business" class="text-sm">Business Class ({{ getFirstFlightBusinessPrice() }}€)</label>
             </div>
             <div class="flex items-center">
               <input 
@@ -159,7 +159,7 @@
                 value="first"
                 [(ngModel)]="firstFlightAutoClass"
                 class="mr-2">
-              <label for="first-auto-first" class="text-sm">First Class ({{ firstClassPrice }}€)</label>
+              <label for="first-auto-first" class="text-sm">First Class ({{ getFirstFlightFirstClassPrice() }}€)</label>
             </div>
           </div>
         </div>
@@ -190,15 +190,15 @@
           <div class="flex flex-wrap gap-6 justify-center">
             <div class="flex items-center">
               <div class="w-10 h-10 bg-purple-200 border-2 border-purple-500 rounded-lg mr-2"></div>
-              <span class="text-sm text-gray-800">First Class ({{ firstClassPrice }}€)</span>
+              <span class="text-sm text-gray-800">First Class ({{ getFirstFlightFirstClassPrice() }}€)</span>
             </div>
             <div class="flex items-center">
               <div class="w-10 h-10 bg-blue-200 border-2 border-blue-500 rounded-lg mr-2"></div>
-              <span class="text-sm text-gray-800">Business Class ({{ businessPrice }}€)</span>
+              <span class="text-sm text-gray-800">Business Class ({{ getFirstFlightBusinessPrice() }}€)</span>
             </div>
             <div class="flex items-center">
               <div class="w-10 h-10 bg-green-200 border-2 border-green-500 rounded-lg mr-2"></div>
-              <span class="text-sm text-gray-800">Economy Class ({{ economyPrice }}€)</span>
+              <span class="text-sm text-gray-800">Economy Class ({{ getFirstFlightEconomyPrice() }}€)</span>
             </div>
             <div class="flex items-center">
               <div class="w-10 h-10 bg-gray-200 border-2 border-gray-400 rounded-lg mr-2 flex items-center justify-center">
@@ -459,7 +459,7 @@
                 value="economy"
                 [(ngModel)]="secondFlightAutoClass"
                 class="mr-2">
-              <label for="second-auto-economy" class="text-sm">Economy Class ({{ economyPrice }}€)</label>
+              <label for="second-auto-economy" class="text-sm">Economy Class ({{ getSecondFlightEconomyPrice() }}€)</label>
             </div>
             <div class="flex items-center">
               <input 
@@ -469,7 +469,7 @@
                 value="business"
                 [(ngModel)]="secondFlightAutoClass"
                 class="mr-2">
-              <label for="second-auto-business" class="text-sm">Business Class ({{ businessPrice }}€)</label>
+              <label for="second-auto-business" class="text-sm">Business Class ({{ getSecondFlightBusinessPrice() }}€)</label>
             </div>
             <div class="flex items-center">
               <input 
@@ -479,7 +479,7 @@
                 value="first"
                 [(ngModel)]="secondFlightAutoClass"
                 class="mr-2">
-              <label for="second-auto-first" class="text-sm">First Class ({{ firstClassPrice }}€)</label>
+              <label for="second-auto-first" class="text-sm">First Class ({{ getSecondFlightFirstClassPrice() }}€)</label>
             </div>
           </div>
         </div>
@@ -510,15 +510,15 @@
           <div class="flex flex-wrap gap-6 justify-center">
             <div class="flex items-center">
               <div class="w-10 h-10 bg-purple-200 border-2 border-purple-500 rounded-lg mr-2"></div>
-              <span class="text-sm text-gray-800">First Class ({{ firstClassPrice }}€)</span>
+              <span class="text-sm text-gray-800">First Class ({{ getSecondFlightFirstClassPrice() }}€)</span>
             </div>
             <div class="flex items-center">
               <div class="w-10 h-10 bg-blue-200 border-2 border-blue-500 rounded-lg mr-2"></div>
-              <span class="text-sm text-gray-800">Business Class ({{ businessPrice }}€)</span>
+              <span class="text-sm text-gray-800">Business Class ({{ getSecondFlightBusinessPrice() }}€)</span>
             </div>
             <div class="flex items-center">
               <div class="w-10 h-10 bg-green-200 border-2 border-green-500 rounded-lg mr-2"></div>
-              <span class="text-sm text-gray-800">Economy Class ({{ economyPrice }}€)</span>
+              <span class="text-sm text-gray-800">Economy Class ({{ getSecondFlightEconomyPrice() }}€)</span>
             </div>
             <div class="flex items-center">
               <div class="w-10 h-10 bg-gray-200 border-2 border-gray-400 rounded-lg mr-2 flex items-center justify-center">
