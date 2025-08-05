@@ -43,7 +43,13 @@ export class LoginComponent {
         next: (response) => {
           console.log('Login completato:', response);
           if (response && response.user && response.user.type === 'airline') {
-            this.router.navigate(['/airline-dashboard']);
+            // Controlla se è il primo accesso
+            if (response.user.isFirstLogin) {
+              // Reindirizza al cambio password obbligatorio
+              this.router.navigate(['/first-login-password-change']);
+            } else {
+              this.router.navigate(['/airline-dashboard']);
+            }
           } else {
             this.router.navigate(['/']);
           }

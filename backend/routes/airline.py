@@ -414,3 +414,119 @@ def handle_flight_statistics_preflight():
 @routes_bp.route('/airline/statistics/revenue', methods=['OPTIONS'])
 def handle_revenue_report_preflight():
     return create_preflight_response()
+
+# Endpoint per l'admin per aggiungere direttamente compagnie aeree
+@routes_bp.route('/admin/airlines', methods=['POST'])
+def admin_add_airline():
+    try:
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        required_fields = ['name', 'iataCode', 'icaoCode', 'country', 'email', 'password']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
+        
+        # Validazione email
+        email = data['email']
+        # Controllo se l'email esiste già
+        if Airline.query.filter_by(email=email).first():
+            return jsonify({'error': 'Email già registrata'}), 400
+            
+        # Controllo se i codici IATA e ICAO esistono già
+        if Airline.query.filter_by(iataCode=data['iataCode']).first():
+            return jsonify({'error': 'Codice IATA già registrato'}), 400
+            
+        if Airline.query.filter_by(icaoCode=data['icaoCode']).first():
+            return jsonify({'error': 'Codice ICAO già registrato'}), 400
+            
+        # Hash della password
+        salt = bcrypt.gensalt()
+        password_hash = bcrypt.hashpw(data['password'].encode('utf-8'), salt)
+        
+        # Creazione nuova compagnia aerea con stato 'pending' (deve fare primo accesso)
+        new_airline = Airline(
+            name=data['name'],
+            iataCode=data['iataCode'],
+            icaoCode=data['icaoCode'],
+            country=data['country'],
+            email=email,
+            passwordHash=password_hash.decode('utf-8'),
+            requestStatus='pending'  # Stato pending finché non fa il primo accesso
+        )
+        
+        # Salvataggio nel database
+        db.session.add(new_airline)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Compagnia aerea aggiunta con successo dall\'admin',
+            'airline': {
+                'id': new_airline.id,
+                'name': new_airline.name,
+                'iataCode': new_airline.iataCode,
+                'icaoCode': new_airline.icaoCode,
+                'country': new_airline.country,
+                'email': new_airline.email,
+                'requestStatus': new_airline.requestStatus
+            }
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore durante l\'aggiunta della compagnia aerea: ' + str(e)}), 500
+
+@routes_bp.route('/admin/airlines', methods=['OPTIONS'])
+def handle_admin_add_airline_preflight():
+    return create_preflight_response()
+
+# Endpoint per il cambio password del primo accesso
+@routes_bp.route('/airline/first-login/change-password', methods=['PUT'])
+@jwt_required()
+def change_first_login_password():
+    try:
+        # Ottieni l'email dall'identità del token JWT
+        current_user_email = get_jwt_identity()
+        
+        # Verifica se è una compagnia aerea
+        airline = Airline.query.filter_by(email=current_user_email).first()
+        if not airline:
+            return jsonify({'error': 'Accesso non autorizzato'}), 403
+        
+        # Verifica che sia il primo accesso (status pending)
+        if airline.requestStatus != 'pending':
+            return jsonify({'error': 'Operazione non consentita. Il primo accesso è già stato completato.'}), 403
+        
+        data = request.get_json()
+        
+        # Validazione dei dati richiesti
+        if 'newPassword' not in data:
+            return jsonify({'error': 'La nuova password è obbligatoria'}), 400
+        
+        # Hash della nuova password
+        salt = bcrypt.gensalt()
+        new_password_hash = bcrypt.hashpw(data['newPassword'].encode('utf-8'), salt)
+        
+        # Aggiorna password e status
+        airline.passwordHash = new_password_hash.decode('utf-8')
+        airline.requestStatus = 'accepted'  # Cambia lo status da pending a accepted
+        
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Password cambiata con successo. Primo accesso completato.',
+            'airline': {
+                'id': airline.id,
+                'name': airline.name,
+                'email': airline.email,
+                'requestStatus': airline.requestStatus
+            }
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Errore durante il cambio password: ' + str(e)}), 500
+
+@routes_bp.route('/airline/first-login/change-password', methods=['OPTIONS'])
+def handle_change_first_login_password_preflight():
+    return create_preflight_response()

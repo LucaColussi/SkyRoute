@@ -190,4 +190,29 @@ export class AuthService {
   getToken(): string {
     return localStorage.getItem(this.tokenKey) || '';
   }
-} 
+
+  // Metodo per aggiornare le informazioni dell'utente dopo il cambio password
+  refreshUserInfo(): Observable<any> {
+    const token = this.getToken();
+    if (!token) {
+      return throwError('Token non trovato');
+    }
+
+    return this.http.get(`${this.apiUrl}/get/user`).pipe(
+      tap((userResponse: any) => {
+        // Aggiorna i dati dell'utente mantenendo il token
+        const updatedUser = {
+          user: userResponse,
+          access_token: token,
+          message: 'Informazioni utente aggiornate'
+        };
+        localStorage.setItem('currentUser', JSON.stringify(updatedUser));
+        this.currentUserSubject.next(updatedUser);
+      }),
+      catchError((error) => {
+        console.error('Errore durante l\'aggiornamento delle informazioni utente:', error);
+        return throwError(error);
+      })
+    );
+  }
+}

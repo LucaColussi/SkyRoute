@@ -76,6 +76,11 @@ export class AirlineService {
     return this.http.put(`${this.apiUrl}/airlines/${airlineId}/deny`, {});
   }
 
+  // Metodo per aggiungere direttamente una compagnia aerea dall'admin
+  addAirline(airlineData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/admin/airlines`, airlineData);
+  }
+
   // Metodo per ottenere gli aeroplani della compagnia aerea
   getAirlineAirplanes(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/airline/airplanes`, this.getAuthHeaders());

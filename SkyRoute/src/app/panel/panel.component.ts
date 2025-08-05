@@ -62,6 +62,7 @@ export class PanelComponent implements OnInit {
   loadingCities = false;
   loadingAirports = false;
   loadingAirportExtras = false;
+  savingAirline = false;
   
   errorMessage = '';
   searchTerm = '';
@@ -406,30 +407,37 @@ export class PanelComponent implements OnInit {
     }
   }
 
-  approveAirline(airline: Airline): void {
-    this.airlineService.approveAirline(airline.id.toString()).subscribe({
-      next: (response) => {
-        console.log('Compagnia aerea approvata:', response);
-        this.pendingAirlines = this.pendingAirlines.filter(a => a.id !== airline.id);
+  // Metodi per salvare nuove compagnie aeree
+  saveNewAirline(): void {
+    if (!this.isNewAirlineFormValid()) {
+      return;
+    }
+    
+    this.savingAirline = true;
+    this.airlineService.addAirline(this.newAirline).subscribe({
+      next: (response: any) => {
+        console.log('Compagnia aerea aggiunta con successo:', response);
+        this.pendingAirlines.push(response.airline);
+        this.toggleAddAirlineModal();
+        this.savingAirline = false;
       },
       error: (error: any) => {
-        console.error('Errore nell\'approvazione della compagnia aerea:', error);
-        this.errorMessage = 'Errore nell\'approvazione della richiesta. Riprova più tardi.';
+        console.error('Errore nell\'aggiunta della compagnia aerea:', error);
+        this.errorMessage = 'Errore nell\'aggiunta della compagnia aerea. Riprova più tardi.';
+        this.savingAirline = false;
       }
     });
   }
 
-  denyAirline(airline: Airline): void {
-    this.airlineService.denyAirline(airline.id.toString()).subscribe({
-      next: (response) => {
-        console.log('Compagnia aerea rifiutata:', response);
-        this.pendingAirlines = this.pendingAirlines.filter(a => a.id !== airline.id);
-      },
-      error: (error: any) => {
-        console.error('Errore nel rifiuto della compagnia aerea:', error);
-        this.errorMessage = 'Errore nel rifiuto della richiesta. Riprova più tardi.';
-      }
-    });
+  isNewAirlineFormValid(): boolean {
+    return !!(
+      this.newAirline.name.trim() &&
+      this.newAirline.iataCode.trim() &&
+      this.newAirline.icaoCode.trim() &&
+      this.newAirline.country.trim() &&
+      this.newAirline.email.trim() &&
+      this.newAirline.password.trim()
+    );
   }
 
   get filteredAirlines(): Airline[] {
