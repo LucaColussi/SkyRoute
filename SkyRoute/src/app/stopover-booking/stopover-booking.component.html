@@ -1,0 +1,560 @@
+<div class="min-h-screen bg-gray-200 flex items-center justify-center">
+  <!-- Loading state -->
+  <div *ngIf="loading" class="bg-white rounded-xl shadow-lg p-8">
+    <div class="flex items-center justify-center">
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mr-3"></div>
+      <p class="text-lg text-gray-600">Caricamento volo con scalo...</p>
+    </div>
+  </div>
+
+  <!-- Error state -->
+  <div *ngIf="error && !loading" class="bg-white rounded-xl shadow-lg p-8 max-w-md">
+    <div class="text-center">
+      <div class="text-red-500 text-6xl mb-4">⚠️</div>
+      <h2 class="text-xl font-semibold text-gray-800 mb-2">Errore</h2>
+      <p class="text-gray-600 mb-4">{{ error }}</p>
+      <button 
+        (click)="goBackToFlights()"
+        class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium">
+        Torna ai voli
+      </button>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div *ngIf="!loading && !error" class="container mx-auto px-4 py-8 max-w-6xl">
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <h1 class="text-3xl font-bold text-gray-800 mb-2">Prenotazione Volo con Scalo</h1>
+      <p class="text-gray-600">
+        Seleziona i posti per entrambi i voli del tuo viaggio con scalo
+      </p>
+    </div>
+
+    <!-- Progress indicator -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center">
+          <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
+               [ngClass]="currentStep === 'first-flight' ? 'bg-blue-600' : 'bg-green-600'">
+            <svg *ngIf="currentStep === 'second-flight'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span *ngIf="currentStep === 'first-flight'">1</span>
+          </div>
+          <span class="text-sm font-medium" 
+                [ngClass]="currentStep === 'first-flight' ? 'text-blue-600' : 'text-green-600'">
+            Primo Volo
+          </span>
+        </div>
+        <div class="flex-1 mx-4 h-px" 
+             [ngClass]="currentStep === 'second-flight' ? 'bg-green-300' : 'bg-gray-300'"></div>
+        <div class="flex items-center">
+          <div class="w-8 h-8 text-gray-600 rounded-full flex items-center justify-center font-bold text-sm mr-3"
+               [ngClass]="currentStep === 'second-flight' ? 'bg-blue-600 text-white' : 'bg-gray-300'">
+            2
+          </div>
+          <span class="text-sm font-medium" 
+                [ngClass]="currentStep === 'second-flight' ? 'text-blue-600' : 'text-gray-600'">
+            Secondo Volo
+          </span>
+        </div>
+        <div class="flex-1 mx-4 h-px bg-gray-300"></div>
+        <div class="flex items-center">
+          <div class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center font-bold text-sm mr-3">3</div>
+          <span class="text-sm font-medium text-gray-600">Pagamento</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primo Volo - Selezione Posti -->
+    <div *ngIf="currentStep === 'first-flight'" class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Primo Volo - Selezione Posto</h2>
+        <div class="text-sm text-gray-600">
+          Volo: <span class="font-semibold">{{ firstFlightCode || 'N/A' }}</span>
+        </div>
+      </div>
+
+      <!-- Opzioni di selezione -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div class="border border-gray-200 rounded-lg p-4">
+          <div class="flex items-center mb-3">
+            <input 
+              type="radio" 
+              id="auto-first" 
+              name="firstFlightSelection" 
+              value="auto"
+              [(ngModel)]="firstFlightSeatSelection"
+              class="mr-3">
+            <label for="auto-first" class="font-medium text-gray-800">Selezione Automatica</label>
+          </div>
+          <p class="text-sm text-gray-600 mb-3">
+            Ti assegneremo automaticamente il miglior posto disponibile nella classe selezionata
+          </p>
+          
+          <!-- Selezione classe per automatica -->
+          <div *ngIf="firstFlightSeatSelection === 'auto'" class="space-y-2">
+            <div class="flex items-center">
+              <input 
+                type="radio" 
+                id="first-auto-economy" 
+                name="firstFlightAutoClass" 
+                value="economy"
+                [(ngModel)]="firstFlightAutoClass"
+                class="mr-2">
+              <label for="first-auto-economy" class="text-sm">Economy Class ({{ economyPrice }}€)</label>
+            </div>
+            <div class="flex items-center">
+              <input 
+                type="radio" 
+                id="first-auto-business" 
+                name="firstFlightAutoClass" 
+                value="business"
+                [(ngModel)]="firstFlightAutoClass"
+                class="mr-2">
+              <label for="first-auto-business" class="text-sm">Business Class ({{ businessPrice }}€)</label>
+            </div>
+            <div class="flex items-center">
+              <input 
+                type="radio" 
+                id="first-auto-first" 
+                name="firstFlightAutoClass" 
+                value="first"
+                [(ngModel)]="firstFlightAutoClass"
+                class="mr-2">
+              <label for="first-auto-first" class="text-sm">First Class ({{ firstClassPrice }}€)</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="border border-gray-200 rounded-lg p-4">
+          <div class="flex items-center mb-3">
+            <input 
+              type="radio" 
+              id="manual-first" 
+              name="firstFlightSelection" 
+              value="manual"
+              [(ngModel)]="firstFlightSeatSelection"
+              class="mr-3">
+            <label for="manual-first" class="font-medium text-gray-800">Selezione Manuale</label>
+          </div>
+          <p class="text-sm text-gray-600">
+            Scegli il posto che preferisci dalla mappa dei posti
+          </p>
+        </div>
+      </div>
+
+      <!-- Mappa posti (solo se selezione manuale) -->
+      <div *ngIf="firstFlightSeatSelection === 'manual'" class="bg-gray-50 rounded-lg p-6 mb-6">
+        <h3 class="text-lg font-semibold mb-4 text-center">Mappa Posti - Primo Volo</h3>
+        
+        <!-- Legenda -->
+        <div class="bg-white rounded-xl shadow-md p-4 mb-6">
+          <div class="flex flex-wrap gap-6 justify-center">
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-purple-200 border-2 border-purple-500 rounded-lg mr-2"></div>
+              <span class="text-sm text-gray-800">First Class ({{ firstClassPrice }}€)</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-blue-200 border-2 border-blue-500 rounded-lg mr-2"></div>
+              <span class="text-sm text-gray-800">Business Class ({{ businessPrice }}€)</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-green-200 border-2 border-green-500 rounded-lg mr-2"></div>
+              <span class="text-sm text-gray-800">Economy Class ({{ economyPrice }}€)</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-gray-200 border-2 border-gray-400 rounded-lg mr-2 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <span class="text-sm text-gray-800">Non disponibile</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 border-2 border-blue-500 bg-blue-100 rounded-lg mr-2 flex items-center justify-center text-blue-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <span class="text-sm text-gray-800">Selezionato</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Airplane cabin -->
+        <div class="bg-white rounded-xl shadow-md p-6 overflow-x-auto">
+          <div class="min-w-max relative">
+            <!-- Cockpit -->
+            <div class="h-12 w-1/2 mx-auto mb-8 bg-gray-200 rounded-t-full flex items-center justify-center">
+              <span class="text-sm text-gray-600">Cabina di pilotaggio</span>
+            </div>
+            
+            <!-- FIRST CLASS SEATS -->
+            <div class="mb-10">
+              <div class="text-center mb-3">
+                <h4 class="text-lg font-bold text-purple-800">First Class</h4>
+              </div>
+              
+              <div *ngFor="let row of firstClassRows" class="flex items-center mb-4">
+                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+                
+                <div class="flex gap-1">
+                  <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
+                    <!-- Corridor space -->
+                    <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
+                    
+                    <!-- Seat -->
+                    <div 
+                      class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all relative"
+                      [ngClass]="getFirstFlightSeatClass(row + seatLetter)"
+                      (click)="selectFirstFlightSeat(row + seatLetter)"
+                    >
+                      <span *ngIf="!isFirstFlightSeatOccupied(row + seatLetter)">{{ seatLetter }}</span>
+                      <svg *ngIf="isFirstFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+            
+            <!-- BUSINESS CLASS SEATS -->
+            <div class="mb-10">
+              <div class="text-center mb-3">
+                <h4 class="text-lg font-bold text-blue-800">Business Class</h4>
+              </div>
+              
+              <div *ngFor="let row of businessClassRows" class="flex items-center mb-4">
+                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+                
+                <div class="flex gap-1">
+                  <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
+                    <!-- Corridor space -->
+                    <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
+                    
+                    <!-- Seat -->
+                    <div 
+                      class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all relative"
+                      [ngClass]="getFirstFlightSeatClass(row + seatLetter)"
+                      (click)="selectFirstFlightSeat(row + seatLetter)"
+                    >
+                      <span *ngIf="!isFirstFlightSeatOccupied(row + seatLetter)">{{ seatLetter }}</span>
+                      <svg *ngIf="isFirstFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+            
+            <!-- ECONOMY CLASS SEATS -->
+            <div class="mb-10">
+              <div class="text-center mb-3">
+                <h4 class="text-lg font-bold text-green-800">Economy Class</h4>
+              </div>
+              
+              <div *ngFor="let row of economyClassRows" class="flex items-center mb-4">
+                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+                
+                <div class="flex gap-1">
+                  <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
+                    <!-- Corridor space -->
+                    <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
+                    
+                    <!-- Seat -->
+                    <div 
+                      class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all relative"
+                      [ngClass]="getFirstFlightSeatClass(row + seatLetter)"
+                      (click)="selectFirstFlightSeat(row + seatLetter)"
+                    >
+                      <span *ngIf="!isFirstFlightSeatOccupied(row + seatLetter)">{{ seatLetter }}</span>
+                      <svg *ngIf="isFirstFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Tail -->
+            <div class="h-20 w-1/2 mx-auto mt-4 bg-gray-200 rounded-b-lg"></div>
+          </div>
+        </div>
+
+        <!-- Posto selezionato -->
+        <div *ngIf="selectedFirstFlightSeat" class="text-center mt-4">
+          <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+            Posto selezionato: {{ selectedFirstFlightSeat }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Pulsanti navigazione -->
+      <div class="flex justify-between">
+        <button 
+          (click)="goBackToFlights()"
+          class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium">
+          Indietro
+        </button>
+        <button 
+          (click)="proceedToSecondFlight()"
+          [disabled]="!canProceedToSecondFlight()"
+          [class]="canProceedToSecondFlight() ? 
+            'bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium' :
+            'bg-gray-300 text-gray-500 px-6 py-2 rounded-lg cursor-not-allowed font-medium'">
+          Continua al Secondo Volo
+        </button>
+      </div>
+    </div>
+
+    <!-- Secondo Volo - Selezione Posti -->
+    <div *ngIf="currentStep === 'second-flight'" class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Secondo Volo - Selezione Posto</h2>
+        <div class="text-sm text-gray-600">
+          Volo: <span class="font-semibold">{{ secondFlightCode || 'N/A' }}</span>
+        </div>
+      </div>
+
+      <!-- Opzioni di selezione -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div class="border border-gray-200 rounded-lg p-4">
+          <div class="flex items-center mb-3">
+            <input 
+              type="radio" 
+              id="auto-second" 
+              name="secondFlightSelection" 
+              value="auto"
+              [(ngModel)]="secondFlightSeatSelection"
+              class="mr-3">
+            <label for="auto-second" class="font-medium text-gray-800">Selezione Automatica</label>
+          </div>
+          <p class="text-sm text-gray-600 mb-3">
+            Ti assegneremo automaticamente il miglior posto disponibile nella classe selezionata
+          </p>
+          
+          <!-- Selezione classe per automatica -->
+          <div *ngIf="secondFlightSeatSelection === 'auto'" class="space-y-2">
+            <div class="flex items-center">
+              <input 
+                type="radio" 
+                id="second-auto-economy" 
+                name="secondFlightAutoClass" 
+                value="economy"
+                [(ngModel)]="secondFlightAutoClass"
+                class="mr-2">
+              <label for="second-auto-economy" class="text-sm">Economy Class ({{ economyPrice }}€)</label>
+            </div>
+            <div class="flex items-center">
+              <input 
+                type="radio" 
+                id="second-auto-business" 
+                name="secondFlightAutoClass" 
+                value="business"
+                [(ngModel)]="secondFlightAutoClass"
+                class="mr-2">
+              <label for="second-auto-business" class="text-sm">Business Class ({{ businessPrice }}€)</label>
+            </div>
+            <div class="flex items-center">
+              <input 
+                type="radio" 
+                id="second-auto-first" 
+                name="secondFlightAutoClass" 
+                value="first"
+                [(ngModel)]="secondFlightAutoClass"
+                class="mr-2">
+              <label for="second-auto-first" class="text-sm">First Class ({{ firstClassPrice }}€)</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="border border-gray-200 rounded-lg p-4">
+          <div class="flex items-center mb-3">
+            <input 
+              type="radio" 
+              id="manual-second" 
+              name="secondFlightSelection" 
+              value="manual"
+              [(ngModel)]="secondFlightSeatSelection"
+              class="mr-3">
+            <label for="manual-second" class="font-medium text-gray-800">Selezione Manuale</label>
+          </div>
+          <p class="text-sm text-gray-600">
+            Scegli il posto che preferisci dalla mappa dei posti
+          </p>
+        </div>
+      </div>
+
+      <!-- Mappa posti (solo se selezione manuale) -->
+      <div *ngIf="secondFlightSeatSelection === 'manual'" class="bg-gray-50 rounded-lg p-6 mb-6">
+        <h3 class="text-lg font-semibold mb-4 text-center">Mappa Posti - Secondo Volo</h3>
+        
+        <!-- Legenda -->
+        <div class="bg-white rounded-xl shadow-md p-4 mb-6">
+          <div class="flex flex-wrap gap-6 justify-center">
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-purple-200 border-2 border-purple-500 rounded-lg mr-2"></div>
+              <span class="text-sm text-gray-800">First Class ({{ firstClassPrice }}€)</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-blue-200 border-2 border-blue-500 rounded-lg mr-2"></div>
+              <span class="text-sm text-gray-800">Business Class ({{ businessPrice }}€)</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-green-200 border-2 border-green-500 rounded-lg mr-2"></div>
+              <span class="text-sm text-gray-800">Economy Class ({{ economyPrice }}€)</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-gray-200 border-2 border-gray-400 rounded-lg mr-2 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <span class="text-sm text-gray-800">Non disponibile</span>
+            </div>
+            <div class="flex items-center">
+              <div class="w-10 h-10 border-2 border-blue-500 bg-blue-100 rounded-lg mr-2 flex items-center justify-center text-blue-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <span class="text-sm text-gray-800">Selezionato</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Airplane cabin -->
+        <div class="bg-white rounded-xl shadow-md p-6 overflow-x-auto">
+          <div class="min-w-max relative">
+            <!-- Cockpit -->
+            <div class="h-12 w-1/2 mx-auto mb-8 bg-gray-200 rounded-t-full flex items-center justify-center">
+              <span class="text-sm text-gray-600">Cabina di pilotaggio</span>
+            </div>
+            
+            <!-- FIRST CLASS SEATS -->
+            <div class="mb-10">
+              <div class="text-center mb-3">
+                <h4 class="text-lg font-bold text-purple-800">First Class</h4>
+              </div>
+              
+              <div *ngFor="let row of firstClassRows" class="flex items-center mb-4">
+                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+                
+                <div class="flex gap-1">
+                  <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
+                    <!-- Corridor space -->
+                    <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
+                    
+                    <!-- Seat -->
+                    <div 
+                      class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all relative"
+                      [ngClass]="getSecondFlightSeatClass(row + seatLetter)"
+                      (click)="selectSecondFlightSeat(row + seatLetter)"
+                    >
+                      <span *ngIf="!isSecondFlightSeatOccupied(row + seatLetter)">{{ seatLetter }}</span>
+                      <svg *ngIf="isSecondFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+            
+            <!-- BUSINESS CLASS SEATS -->
+            <div class="mb-10">
+              <div class="text-center mb-3">
+                <h4 class="text-lg font-bold text-blue-800">Business Class</h4>
+              </div>
+              
+              <div *ngFor="let row of businessClassRows" class="flex items-center mb-4">
+                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+                
+                <div class="flex gap-1">
+                  <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
+                    <!-- Corridor space -->
+                    <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
+                    
+                    <!-- Seat -->
+                    <div 
+                      class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all relative"
+                      [ngClass]="getSecondFlightSeatClass(row + seatLetter)"
+                      (click)="selectSecondFlightSeat(row + seatLetter)"
+                    >
+                      <span *ngIf="!isSecondFlightSeatOccupied(row + seatLetter)">{{ seatLetter }}</span>
+                      <svg *ngIf="isSecondFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+            
+            <!-- ECONOMY CLASS SEATS -->
+            <div class="mb-10">
+              <div class="text-center mb-3">
+                <h4 class="text-lg font-bold text-green-800">Economy Class</h4>
+              </div>
+              
+              <div *ngFor="let row of economyClassRows" class="flex items-center mb-4">
+                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+                
+                <div class="flex gap-1">
+                  <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
+                    <!-- Corridor space -->
+                    <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
+                    
+                    <!-- Seat -->
+                    <div 
+                      class="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold cursor-pointer transition-all relative"
+                      [ngClass]="getSecondFlightSeatClass(row + seatLetter)"
+                      (click)="selectSecondFlightSeat(row + seatLetter)"
+                    >
+                      <span *ngIf="!isSecondFlightSeatOccupied(row + seatLetter)">{{ seatLetter }}</span>
+                      <svg *ngIf="isSecondFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Tail -->
+            <div class="h-20 w-1/2 mx-auto mt-4 bg-gray-200 rounded-b-lg"></div>
+          </div>
+        </div>
+
+        <!-- Posto selezionato -->
+        <div *ngIf="selectedSecondFlightSeat" class="text-center mt-4">
+          <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+            Posto selezionato: {{ selectedSecondFlightSeat }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Pulsanti navigazione -->
+      <div class="flex justify-between">
+        <button 
+          (click)="goBackToFirstFlight()"
+          class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium">
+          Indietro
+        </button>
+        <button 
+          (click)="proceedToPayment()"
+          [disabled]="!canProceedToPayment()"
+          [class]="canProceedToPayment() ? 
+            'bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium' :
+            'bg-gray-300 text-gray-500 px-6 py-2 rounded-lg cursor-not-allowed font-medium'">
+          Procedi al Pagamento
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

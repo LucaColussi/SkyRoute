@@ -1,0 +1,20 @@
+/* Componente per prenotazione voli con scalo */
+.stopover-container {
+  @apply min-h-screen bg-gray-100;
+}
+
+.loading-spinner {
+  @apply animate-spin rounded-full border-b-2 border-blue-600;
+}
+
+.error-icon {
+  @apply text-red-500 text-6xl;
+}
+
+.main-card {
+  @apply bg-white rounded-xl shadow-lg;
+}
+
+.info-banner {
+  @apply bg-blue-50 border border-blue-200 rounded-lg;
+}
