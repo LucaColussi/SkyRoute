@@ -36,32 +36,68 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center">
           <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
-               [ngClass]="currentStep === 'first-flight' ? 'bg-blue-600' : 'bg-green-600'">
-            <svg *ngIf="currentStep === 'second-flight'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+               [ngClass]="currentStep === 'first-flight' ? 'bg-blue-600' : 
+                          (currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-600' : 'bg-gray-300'">
+            <svg *ngIf="currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
             <span *ngIf="currentStep === 'first-flight'">1</span>
           </div>
           <span class="text-sm font-medium" 
-                [ngClass]="currentStep === 'first-flight' ? 'text-blue-600' : 'text-green-600'">
+                [ngClass]="currentStep === 'first-flight' ? 'text-blue-600' : 
+                           (currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras') ? 'text-green-600' : 'text-gray-600'">
             Primo Volo
           </span>
         </div>
         <div class="flex-1 mx-4 h-px" 
-             [ngClass]="currentStep === 'second-flight' ? 'bg-green-300' : 'bg-gray-300'"></div>
+             [ngClass]="(currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-300' : 'bg-gray-300'"></div>
         <div class="flex items-center">
-          <div class="w-8 h-8 text-gray-600 rounded-full flex items-center justify-center font-bold text-sm mr-3"
-               [ngClass]="currentStep === 'second-flight' ? 'bg-blue-600 text-white' : 'bg-gray-300'">
-            2
+          <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
+               [ngClass]="currentStep === 'first-extras' ? 'bg-blue-600' : 
+                          (currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-600' : 'bg-gray-300'">
+            <svg *ngIf="currentStep === 'second-flight' || currentStep === 'second-extras'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span *ngIf="currentStep === 'first-flight' || currentStep === 'first-extras'">2</span>
           </div>
           <span class="text-sm font-medium" 
-                [ngClass]="currentStep === 'second-flight' ? 'text-blue-600' : 'text-gray-600'">
+                [ngClass]="currentStep === 'first-extras' ? 'text-blue-600' : 
+                           (currentStep === 'second-flight' || currentStep === 'second-extras') ? 'text-green-600' : 'text-gray-600'">
+            Extra Primo
+          </span>
+        </div>
+        <div class="flex-1 mx-4 h-px" 
+             [ngClass]="(currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-300' : 'bg-gray-300'"></div>
+        <div class="flex items-center">
+          <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
+               [ngClass]="currentStep === 'second-flight' ? 'bg-blue-600' : 
+                          currentStep === 'second-extras' ? 'bg-green-600' : 'bg-gray-300'">
+            <svg *ngIf="currentStep === 'second-extras'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span *ngIf="currentStep === 'first-flight' || currentStep === 'first-extras' || currentStep === 'second-flight'">3</span>
+          </div>
+          <span class="text-sm font-medium" 
+                [ngClass]="currentStep === 'second-flight' ? 'text-blue-600' : 
+                           currentStep === 'second-extras' ? 'text-green-600' : 'text-gray-600'">
             Secondo Volo
+          </span>
+        </div>
+        <div class="flex-1 mx-4 h-px" 
+             [ngClass]="currentStep === 'second-extras' ? 'bg-green-300' : 'bg-gray-300'"></div>
+        <div class="flex items-center">
+          <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
+               [ngClass]="currentStep === 'second-extras' ? 'bg-blue-600' : 'bg-gray-300'">
+            <span>4</span>
+          </div>
+          <span class="text-sm font-medium" 
+                [ngClass]="currentStep === 'second-extras' ? 'text-blue-600' : 'text-gray-600'">
+            Extra Secondo
           </span>
         </div>
         <div class="flex-1 mx-4 h-px bg-gray-300"></div>
         <div class="flex items-center">
-          <div class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center font-bold text-sm mr-3">3</div>
+          <div class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center font-bold text-sm mr-3">5</div>
           <span class="text-sm font-medium text-gray-600">Pagamento</span>
         </div>
       </div>
@@ -302,11 +338,86 @@
           Indietro
         </button>
         <button 
-          (click)="proceedToSecondFlight()"
-          [disabled]="!canProceedToSecondFlight()"
-          [class]="canProceedToSecondFlight() ? 
+          (click)="proceedToFirstFlightExtras()"
+          [disabled]="!canProceedToFirstFlightExtras()"
+          [class]="canProceedToFirstFlightExtras() ? 
             'bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium' :
             'bg-gray-300 text-gray-500 px-6 py-2 rounded-lg cursor-not-allowed font-medium'">
+          Continua agli Extra
+        </button>
+      </div>
+    </div>
+
+    <!-- Primo Volo - Selezione Extra -->
+    <div *ngIf="currentStep === 'first-extras'" class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Primo Volo - Servizi Extra</h2>
+        <div class="text-sm text-gray-600">
+          Volo: <span class="font-semibold">{{ firstFlightCode || 'N/A' }}</span>
+        </div>
+      </div>
+
+      <!-- Lista degli extra disponibili -->
+      <div *ngIf="firstFlightExtras.length > 0" class="space-y-4 mb-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Servizi disponibili per questo volo</h3>
+        <div *ngFor="let extra of firstFlightExtras" class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center">
+              <input 
+                type="checkbox" 
+                [id]="'first-extra-' + extra.id"
+                [checked]="isFirstFlightExtraSelected(extra.id)"
+                (change)="toggleFirstFlightExtra(extra.id)"
+                class="mr-3 h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+              <div>
+                <label [for]="'first-extra-' + extra.id" class="font-medium text-gray-800 cursor-pointer">
+                  {{ extra.name }}
+                </label>
+                <p class="text-sm text-gray-600">{{ extra.description }}</p>
+                <span class="text-xs text-gray-500 px-2 py-1 bg-gray-100 rounded-full">{{ extra.source }}</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-lg font-bold text-blue-600">{{ extra.price }}€</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messaggio se non ci sono extra -->
+      <div *ngIf="firstFlightExtras.length === 0" class="text-center py-8">
+        <div class="text-gray-500">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2 2v-5m16 0h-2M4 13h2m13-8l-4 4m0 0l-4-4m4 4v5" />
+          </svg>
+          <p>Nessun servizio extra disponibile per questo volo</p>
+        </div>
+      </div>
+
+      <!-- Riepilogo extra selezionati -->
+      <div *ngIf="getFirstFlightExtrasTotal() > 0" class="bg-blue-50 rounded-lg p-4 mb-6">
+        <h4 class="font-semibold text-blue-800 mb-2">Riepilogo Extra Selezionati</h4>
+        <div *ngFor="let extra of firstFlightExtras" class="flex justify-between">
+          <span *ngIf="isFirstFlightExtraSelected(extra.id)" class="text-blue-700">{{ extra.name }}</span>
+          <span *ngIf="isFirstFlightExtraSelected(extra.id)" class="font-medium text-blue-700">{{ extra.price }}€</span>
+        </div>
+        <hr class="my-2 border-blue-200">
+        <div class="flex justify-between font-bold text-blue-800">
+          <span>Totale Extra Primo Volo:</span>
+          <span>{{ getFirstFlightExtrasTotal() }}€</span>
+        </div>
+      </div>
+
+      <!-- Pulsanti navigazione -->
+      <div class="flex justify-between">
+        <button 
+          (click)="goBackToFirstFlight()"
+          class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium">
+          Indietro
+        </button>
+        <button 
+          (click)="proceedToSecondFlight()"
+          class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium">
           Continua al Secondo Volo
         </button>
       </div>
@@ -542,16 +653,109 @@
       <!-- Pulsanti navigazione -->
       <div class="flex justify-between">
         <button 
-          (click)="goBackToFirstFlight()"
+          (click)="goBackToFirstFlightExtras()"
+          class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium">
+          Indietro
+        </button>
+        <button 
+          (click)="proceedToSecondFlightExtras()"
+          [disabled]="!canProceedToSecondFlightExtras()"
+          [class]="canProceedToSecondFlightExtras() ? 
+            'bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium' :
+            'bg-gray-300 text-gray-500 px-6 py-2 rounded-lg cursor-not-allowed font-medium'">
+          Continua agli Extra
+        </button>
+      </div>
+    </div>
+
+    <!-- Secondo Volo - Selezione Extra -->
+    <div *ngIf="currentStep === 'second-extras'" class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Secondo Volo - Servizi Extra</h2>
+        <div class="text-sm text-gray-600">
+          Volo: <span class="font-semibold">{{ secondFlightCode || 'N/A' }}</span>
+        </div>
+      </div>
+
+      <!-- Lista degli extra disponibili -->
+      <div *ngIf="secondFlightExtras.length > 0" class="space-y-4 mb-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Servizi disponibili per questo volo</h3>
+        <div *ngFor="let extra of secondFlightExtras" class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center">
+              <input 
+                type="checkbox" 
+                [id]="'second-extra-' + extra.id"
+                [checked]="isSecondFlightExtraSelected(extra.id)"
+                (change)="toggleSecondFlightExtra(extra.id)"
+                class="mr-3 h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+              <div>
+                <label [for]="'second-extra-' + extra.id" class="font-medium text-gray-800 cursor-pointer">
+                  {{ extra.name }}
+                </label>
+                <p class="text-sm text-gray-600">{{ extra.description }}</p>
+                <span class="text-xs text-gray-500 px-2 py-1 bg-gray-100 rounded-full">{{ extra.source }}</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-lg font-bold text-blue-600">{{ extra.price }}€</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messaggio se non ci sono extra -->
+      <div *ngIf="secondFlightExtras.length === 0" class="text-center py-8">
+        <div class="text-gray-500">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2 2v-5m16 0h-2M4 13h2m13-8l-4 4m0 0l-4-4m4 4v5" />
+          </svg>
+          <p>Nessun servizio extra disponibile per questo volo</p>
+        </div>
+      </div>
+
+      <!-- Riepilogo extra selezionati -->
+      <div *ngIf="getSecondFlightExtrasTotal() > 0" class="bg-blue-50 rounded-lg p-4 mb-6">
+        <h4 class="font-semibold text-blue-800 mb-2">Riepilogo Extra Selezionati</h4>
+        <div *ngFor="let extra of secondFlightExtras" class="flex justify-between">
+          <span *ngIf="isSecondFlightExtraSelected(extra.id)" class="text-blue-700">{{ extra.name }}</span>
+          <span *ngIf="isSecondFlightExtraSelected(extra.id)" class="font-medium text-blue-700">{{ extra.price }}€</span>
+        </div>
+        <hr class="my-2 border-blue-200">
+        <div class="flex justify-between font-bold text-blue-800">
+          <span>Totale Extra Secondo Volo:</span>
+          <span>{{ getSecondFlightExtrasTotal() }}€</span>
+        </div>
+      </div>
+
+      <!-- Riepilogo totale di tutti gli extra -->
+      <div *ngIf="getTotalExtrasPrice() > 0" class="bg-green-50 rounded-lg p-4 mb-6">
+        <h4 class="font-semibold text-green-800 mb-2">Riepilogo Totale Extra</h4>
+        <div class="flex justify-between text-green-700">
+          <span>Extra Primo Volo:</span>
+          <span>{{ getFirstFlightExtrasTotal() }}€</span>
+        </div>
+        <div class="flex justify-between text-green-700">
+          <span>Extra Secondo Volo:</span>
+          <span>{{ getSecondFlightExtrasTotal() }}€</span>
+        </div>
+        <hr class="my-2 border-green-200">
+        <div class="flex justify-between font-bold text-green-800 text-lg">
+          <span>Totale Tutti gli Extra:</span>
+          <span>{{ getTotalExtrasPrice() }}€</span>
+        </div>
+      </div>
+
+      <!-- Pulsanti navigazione -->
+      <div class="flex justify-between">
+        <button 
+          (click)="goBackToSecondFlight()"
           class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium">
           Indietro
         </button>
         <button 
           (click)="proceedToPayment()"
-          [disabled]="!canProceedToPayment()"
-          [class]="canProceedToPayment() ? 
-            'bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium' :
-            'bg-gray-300 text-gray-500 px-6 py-2 rounded-lg cursor-not-allowed font-medium'">
+          class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium">
           Procedi al Pagamento
         </button>
       </div>

@@ -44,6 +44,15 @@ interface AirplaneConfiguration {
   economyClassPrice: number;
 }
 
+interface Extra {
+  id: number;
+  name: string;
+  description: string;
+  type: string;
+  price: number;
+  source?: string;
+}
+
 @Component({
   selector: 'app-stopover-booking',
   standalone: true,
@@ -56,7 +65,7 @@ export class StopoverBookingComponent implements OnInit {
   error = '';
 
   // Gestione step del processo
-  currentStep: 'first-flight' | 'second-flight' = 'first-flight';
+  currentStep: 'first-flight' | 'first-extras' | 'second-flight' | 'second-extras' = 'first-flight';
 
   // Parametri dei voli
   firstFlightId = '';
@@ -71,6 +80,12 @@ export class StopoverBookingComponent implements OnInit {
   secondFlightAirplaneConfig: AirplaneConfiguration | null = null;
   firstFlightSeats: Seat[] = [];
   secondFlightSeats: Seat[] = [];
+
+  // Extra dei voli
+  firstFlightExtras: Extra[] = [];
+  secondFlightExtras: Extra[] = [];
+  selectedFirstFlightExtras: { [key: number]: boolean } = {};
+  selectedSecondFlightExtras: { [key: number]: boolean } = {};
 
   // Selezione posti primo volo
   firstFlightSeatSelection: 'auto' | 'manual' = 'auto';
@@ -191,6 +206,26 @@ export class StopoverBookingComponent implements OnInit {
             this.secondFlightSeats = seats;
           }
         }
+
+        // Carica gli extra del volo
+        const extrasResponse = await this.http.get<any>(`${environment.apiUrl}/public/flights/${flight.flightCode}/extras`).toPromise();
+        
+        if (extrasResponse && extrasResponse.flightExtras) {
+          const extras = extrasResponse.flightExtras.map((extra: any) => ({
+            id: extra.id,
+            name: extra.name,
+            description: extra.description,
+            type: extra.type,
+            price: extra.price,
+            source: extra.source
+          }));
+
+          if (isFirstFlight) {
+            this.firstFlightExtras = extras;
+          } else {
+            this.secondFlightExtras = extras;
+          }
+        }
       }
     } catch (error) {
       console.error(`Errore nel caricamento del volo ${flightId}:`, error);
@@ -230,14 +265,34 @@ export class StopoverBookingComponent implements OnInit {
   }
 
   // Gestione navigazione tra step
+  proceedToFirstFlightExtras(): void {
+    if (this.canProceedToFirstFlightExtras()) {
+      this.currentStep = 'first-extras';
+    }
+  }
+
   proceedToSecondFlight(): void {
     if (this.canProceedToSecondFlight()) {
       this.currentStep = 'second-flight';
     }
   }
 
+  proceedToSecondFlightExtras(): void {
+    if (this.canProceedToSecondFlightExtras()) {
+      this.currentStep = 'second-extras';
+    }
+  }
+
   goBackToFirstFlight(): void {
     this.currentStep = 'first-flight';
+  }
+
+  goBackToFirstFlightExtras(): void {
+    this.currentStep = 'first-extras';
+  }
+
+  goBackToSecondFlight(): void {
+    this.currentStep = 'second-flight';
   }
 
   proceedToPayment(): void {
@@ -249,14 +304,16 @@ export class StopoverBookingComponent implements OnInit {
         code: this.firstFlightCode,
         seatSelection: this.firstFlightSeatSelection,
         seat: this.firstFlightSeatSelection === 'auto' ? `Auto (${this.firstFlightAutoClass})` : this.selectedFirstFlightSeat,
-        class: this.firstFlightSeatSelection === 'auto' ? this.firstFlightAutoClass : this.getSelectedSeatClass(this.selectedFirstFlightSeat)
+        class: this.firstFlightSeatSelection === 'auto' ? this.firstFlightAutoClass : this.getSelectedSeatClass(this.selectedFirstFlightSeat),
+        extras: this.getSelectedExtras(this.selectedFirstFlightExtras)
       });
       console.log('Second flight:', {
         id: this.secondFlightId,
         code: this.secondFlightCode,
         seatSelection: this.secondFlightSeatSelection,
         seat: this.secondFlightSeatSelection === 'auto' ? `Auto (${this.secondFlightAutoClass})` : this.selectedSecondFlightSeat,
-        class: this.secondFlightSeatSelection === 'auto' ? this.secondFlightAutoClass : this.getSelectedSeatClass(this.selectedSecondFlightSeat)
+        class: this.secondFlightSeatSelection === 'auto' ? this.secondFlightAutoClass : this.getSelectedSeatClass(this.selectedSecondFlightSeat),
+        extras: this.getSelectedExtras(this.selectedSecondFlightExtras)
       });
       // Per ora mostra un alert
       alert('Funzionalità di pagamento in arrivo!');
@@ -264,18 +321,68 @@ export class StopoverBookingComponent implements OnInit {
   }
 
   // Validazione per procedere
-  canProceedToSecondFlight(): boolean {
+  canProceedToFirstFlightExtras(): boolean {
     if (this.firstFlightSeatSelection === 'auto') {
       return true; // La classe è già impostata di default
     }
     return this.firstFlightSeatSelection === 'manual' && this.selectedFirstFlightSeat !== '';
   }
 
-  canProceedToPayment(): boolean {
+  canProceedToSecondFlight(): boolean {
+    // Possiamo sempre procedere dalla selezione extra del primo volo
+    return true;
+  }
+
+  canProceedToSecondFlightExtras(): boolean {
     if (this.secondFlightSeatSelection === 'auto') {
       return true; // La classe è già impostata di default
     }
     return this.secondFlightSeatSelection === 'manual' && this.selectedSecondFlightSeat !== '';
+  }
+
+  canProceedToPayment(): boolean {
+    // Possiamo sempre procedere dalla selezione extra del secondo volo
+    return true;
+  }
+
+  // Gestione selezione extra
+  toggleFirstFlightExtra(extraId: number): void {
+    this.selectedFirstFlightExtras[extraId] = !this.selectedFirstFlightExtras[extraId];
+  }
+
+  toggleSecondFlightExtra(extraId: number): void {
+    this.selectedSecondFlightExtras[extraId] = !this.selectedSecondFlightExtras[extraId];
+  }
+
+  isFirstFlightExtraSelected(extraId: number): boolean {
+    return !!this.selectedFirstFlightExtras[extraId];
+  }
+
+  isSecondFlightExtraSelected(extraId: number): boolean {
+    return !!this.selectedSecondFlightExtras[extraId];
+  }
+
+  getSelectedExtras(selectedExtras: { [key: number]: boolean }): number[] {
+    return Object.keys(selectedExtras)
+      .filter(key => selectedExtras[parseInt(key)])
+      .map(key => parseInt(key));
+  }
+
+  // Calcolo prezzi extra
+  getFirstFlightExtrasTotal(): number {
+    return this.firstFlightExtras
+      .filter(extra => this.isFirstFlightExtraSelected(extra.id))
+      .reduce((total, extra) => total + extra.price, 0);
+  }
+
+  getSecondFlightExtrasTotal(): number {
+    return this.secondFlightExtras
+      .filter(extra => this.isSecondFlightExtraSelected(extra.id))
+      .reduce((total, extra) => total + extra.price, 0);
+  }
+
+  getTotalExtrasPrice(): number {
+    return this.getFirstFlightExtrasTotal() + this.getSecondFlightExtrasTotal();
   }
 
   // Selezione posti
