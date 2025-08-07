@@ -30,7 +30,8 @@
 <!-- VOLO CARD -->
 <div class="sticky top-16 z-40 px-6">
   <div class="flex justify-center items-start">
-    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
+    <!-- Volo Singolo -->
+    <div *ngIf="!isStopover" class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
       <div class="text-2xl font-semibold text-gray-800">{{ flightData.airlineName }}</div>
       <div class="text-center">
         <p class="text-xl font-bold flex items-center justify-center">{{ flightData.departureCity }} ✈ {{ flightData.arrivalCity }}</p>
@@ -42,6 +43,57 @@
           <div class="flex items-baseline">
             <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ totalPrice | number:'1.2-2' }}</span>
             <span class="text-xl font-medium text-gray-900">€</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Volo con Scalo -->
+    <div *ngIf="isStopover && stopoverData" class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-full">
+      <div class="flex items-center justify-between mb-4">
+        <div class="text-2xl font-semibold text-gray-800">Volo con Scalo</div>
+        <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
+          <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
+          <div class="flex items-baseline">
+            <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ totalPrice | number:'1.2-2' }}</span>
+            <span class="text-xl font-medium text-gray-900">€</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Dettagli dei due voli -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Primo Volo -->
+        <div class="border border-gray-200 rounded-lg p-4">
+          <h3 class="text-lg font-semibold text-blue-600 mb-2">Primo Volo</h3>
+          <div class="space-y-2">
+            <p class="text-sm"><span class="font-medium">Codice:</span> {{ stopoverData.firstFlight.code }}</p>
+            <p class="text-sm"><span class="font-medium">Compagnia:</span> {{ stopoverData.firstFlight.flight.airline?.name }}</p>
+            <p class="text-sm"><span class="font-medium">Tratta:</span> {{ stopoverData.firstFlight.flight.departureCity }} → {{ stopoverData.firstFlight.flight.arrivalCity }}</p>
+            <p class="text-sm"><span class="font-medium">Partenza:</span> {{ stopoverData.firstFlight.flight.departureRealTime | date:'short':'it' }}</p>
+            <p class="text-sm"><span class="font-medium">Arrivo:</span> {{ stopoverData.firstFlight.flight.arrivalRealTime | date:'short':'it' }}</p>
+            <p class="text-sm"><span class="font-medium">Posto:</span> 
+              <span *ngIf="stopoverData.firstFlight.seatSelection === 'auto'">Automatico ({{ stopoverData.firstFlight.autoClass }})</span>
+              <span *ngIf="stopoverData.firstFlight.seatSelection === 'manual'">{{ stopoverData.firstFlight.selectedSeat }}</span>
+            </p>
+            <p *ngIf="stopoverData.firstFlight.extrasTotal > 0" class="text-sm"><span class="font-medium">Extra:</span> {{ stopoverData.firstFlight.extrasTotal }}€</p>
+          </div>
+        </div>
+
+        <!-- Secondo Volo -->
+        <div class="border border-gray-200 rounded-lg p-4">
+          <h3 class="text-lg font-semibold text-green-600 mb-2">Secondo Volo</h3>
+          <div class="space-y-2">
+            <p class="text-sm"><span class="font-medium">Codice:</span> {{ stopoverData.secondFlight.code }}</p>
+            <p class="text-sm"><span class="font-medium">Compagnia:</span> {{ stopoverData.secondFlight.flight.airline?.name }}</p>
+            <p class="text-sm"><span class="font-medium">Tratta:</span> {{ stopoverData.secondFlight.flight.departureCity }} → {{ stopoverData.secondFlight.flight.arrivalCity }}</p>
+            <p class="text-sm"><span class="font-medium">Partenza:</span> {{ stopoverData.secondFlight.flight.departureRealTime | date:'short':'it' }}</p>
+            <p class="text-sm"><span class="font-medium">Arrivo:</span> {{ stopoverData.secondFlight.flight.arrivalRealTime | date:'short':'it' }}</p>
+            <p class="text-sm"><span class="font-medium">Posto:</span> 
+              <span *ngIf="stopoverData.secondFlight.seatSelection === 'auto'">Automatico ({{ stopoverData.secondFlight.autoClass }})</span>
+              <span *ngIf="stopoverData.secondFlight.seatSelection === 'manual'">{{ stopoverData.secondFlight.selectedSeat }}</span>
+            </p>
+            <p *ngIf="stopoverData.secondFlight.extrasTotal > 0" class="text-sm"><span class="font-medium">Extra:</span> {{ stopoverData.secondFlight.extrasTotal }}€</p>
           </div>
         </div>
       </div>
@@ -286,30 +338,73 @@
         
         <!-- PRICE BREAKDOWN -->
         <div class="border-t border-gray-200 pt-4">
-          <div class="flex justify-between mb-2">
-            <span class="text-gray-600">Biglietti ({{ passengers.length }})</span>
-            <span class="text-gray-900">{{ (baseTicketPrice * passengers.length) | number:'1.2-2' }}€</span>
+          <!-- Riepilogo per voli con scalo -->
+          <div *ngIf="isStopover && stopoverData">
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">Primo Volo - {{ stopoverData.firstFlight.autoClass | titlecase }} ({{ passengers.length }})</span>
+              <span class="text-gray-900">{{ (getFirstFlightPrice() * passengers.length) | number:'1.2-2' }}€</span>
+            </div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">Secondo Volo - {{ stopoverData.secondFlight.autoClass | titlecase }} ({{ passengers.length }})</span>
+              <span class="text-gray-900">{{ (getSecondFlightPrice() * passengers.length) | number:'1.2-2' }}€</span>
+            </div>
+            <div class="flex justify-between mb-2" *ngIf="getFirstFlightExtrasPrice() > 0">
+              <span class="text-gray-600">Extra Primo Volo ({{ passengers.length }})</span>
+              <span class="text-gray-900">{{ (getFirstFlightExtrasPrice() * passengers.length) | number:'1.2-2' }}€</span>
+            </div>
+            <div class="flex justify-between mb-2" *ngIf="getSecondFlightExtrasPrice() > 0">
+              <span class="text-gray-600">Extra Secondo Volo ({{ passengers.length }})</span>
+              <span class="text-gray-900">{{ (getSecondFlightExtrasPrice() * passengers.length) | number:'1.2-2' }}€</span>
+            </div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">
+                Selezione Posti
+                <ng-container *ngIf="!hasManualSeatSelection()">
+                  <span class="text-xs text-green-600 ml-1">(Automatica)</span>
+                </ng-container>
+                <ng-container *ngIf="hasManualSeatSelection()">
+                  <span class="text-xs text-blue-600 ml-1">({{ getStopoverSeatSelectionInfo() }})</span>
+                </ng-container>
+              </span>
+              <span class="text-gray-900">
+                <ng-container *ngIf="hasManualSeatSelection()">
+                  {{ seatSelectionPrice | number:'1.2-2' }}€
+                </ng-container>
+                <ng-container *ngIf="!hasManualSeatSelection()">
+                  <span class="text-green-600">Gratuita</span>
+                </ng-container>
+              </span>
+            </div>
           </div>
-          <div class="flex justify-between mb-2">
-            <span class="text-gray-600">Extra</span>
-            <span class="text-gray-900">{{ totalExtrasPrice | number:'1.2-2' }}€</span>
+          
+          <!-- Riepilogo per voli singoli -->
+          <div *ngIf="!isStopover">
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">Biglietti ({{ passengers.length }})</span>
+              <span class="text-gray-900">{{ (baseTicketPrice * passengers.length) | number:'1.2-2' }}€</span>
+            </div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">Extra</span>
+              <span class="text-gray-900">{{ totalExtrasPrice | number:'1.2-2' }}€</span>
+            </div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">
+                Selezione Posti
+                <ng-container *ngIf="!isSeatsManuallySelected()">
+                  <span class="text-xs text-green-600 ml-1">(Automatica)</span>
+                </ng-container>
+              </span>
+              <span class="text-gray-900">
+                <ng-container *ngIf="isSeatsManuallySelected()">
+                  {{ seatSelectionPrice | number:'1.2-2' }}€
+                </ng-container>
+                <ng-container *ngIf="!isSeatsManuallySelected()">
+                  <span class="text-green-600">Gratuita</span>
+                </ng-container>
+              </span>
+            </div>
           </div>
-          <div class="flex justify-between mb-2">
-            <span class="text-gray-600">
-              Selezione Posti
-              <ng-container *ngIf="!isSeatsManuallySelected()">
-                <span class="text-xs text-green-600 ml-1">(Automatica)</span>
-              </ng-container>
-            </span>
-            <span class="text-gray-900">
-              <ng-container *ngIf="isSeatsManuallySelected()">
-                {{ seatSelectionPrice | number:'1.2-2' }}€
-              </ng-container>
-              <ng-container *ngIf="!isSeatsManuallySelected()">
-                <span class="text-green-600">Gratuita</span>
-              </ng-container>
-            </span>
-          </div>
+          
           <div class="border-t border-gray-200 pt-2 mt-2">
             <div class="flex justify-between">
               <span class="text-lg font-bold text-gray-900">Totale</span>

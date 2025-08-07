@@ -11,6 +11,7 @@ import { LuggagesComponent } from './luggages/luggages.component';
 import { SeatsSelectionComponent } from './seats-selection/seats-selection.component';
 import { PaymentComponent } from './payment/payment.component';
 import { TicketComponent } from '../ticket/ticket.component';
+import { StopoverBookingComponent } from './stopover-booking/stopover-booking.component';
 import { FirstLoginPasswordChangeComponent } from './first-login-password-change/first-login-password-change.component';
 
 
@@ -29,5 +30,6 @@ export const routes: Routes = [
   { path: 'luggages', component: LuggagesComponent},
   { path: 'seats-selection', component: SeatsSelectionComponent},
   { path: 'payment', component: PaymentComponent},
-  { path: 'ticket', component: TicketComponent}
+  { path: 'ticket', component: TicketComponent},
+  { path: 'stopover-booking', component: StopoverBookingComponent}
 ];
