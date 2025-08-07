@@ -36,10 +36,12 @@
       <div class="text-center">
         <p class="text-xl font-bold flex items-center justify-center">{{ flightData.departureCity }} ✈ {{ flightData.arrivalCity }}</p>
         <p class="text-gray-500 mt-1">{{ flightData.departureTime }} • {{ flightData.arrivalTime }}</p>
+        <p *ngIf="isStopoverFlight()" class="text-blue-600 font-medium mt-1">{{ getCurrentStepInfo() }}</p>
       </div>
       <div class="flex items-center justify-end">
         <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
-          <span class="text-sm font-medium uppercase text-gray-400">Totale</span>
+          <span class="text-sm font-medium uppercase text-gray-400" *ngIf="!isStopoverFlight()">Totale</span>
+          <span class="text-sm font-medium uppercase text-gray-400" *ngIf="isStopoverFlight()">Volo corrente</span>
           <div class="flex items-baseline">
             <span class="text-4xl font-extrabold text-gray-900 mr-1">{{ totalPrice | number:'1.2-2' }}</span>
             <span class="text-xl font-medium text-gray-900">€</span>
@@ -76,7 +78,8 @@
   <!-- PASSEGGERI SELETTORE -->
   <div class="flex justify-center px-6 mt-6">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl p-8">
-      <h2 class="text-2xl font-bold text-gray-800 mb-4">SELEZIONA EXTRA PER PASSEGGERO</h2>
+      <h2 class="text-2xl font-bold text-gray-800 mb-4" *ngIf="!isStopoverFlight()">SELEZIONA EXTRA PER PASSEGGERO</h2>
+      <h2 class="text-2xl font-bold text-gray-800 mb-4" *ngIf="isStopoverFlight()">{{ getCurrentStepInfo().toUpperCase() }} - SELEZIONA EXTRA PER PASSEGGERO</h2>
       <p class="text-gray-600 mb-6">Seleziona i servizi extra che desideri per ogni passeggero.</p>
       
       <!-- Selettore passeggeri -->

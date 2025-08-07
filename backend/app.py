@@ -195,14 +195,17 @@ def login():
         # Se non è un passeggero, verifica se è una compagnia aerea
         airline = Airline.query.filter_by(email=email).first()
         if airline:
-            # Verifica status
-            if airline.requestStatus != 'accepted':
-                return jsonify({'error': 'La tua richiesta di registrazione è ancora ' + ('in attesa di approvazione' if airline.requestStatus == 'pending' else 'stata rifiutata')}), 403
+            # Verifica status - ora permettiamo login anche per status 'pending' (primo accesso)
+            if airline.requestStatus == 'denied':
+                return jsonify({'error': 'La tua richiesta di registrazione è stata rifiutata'}), 403
             
             # Verifica password
             if bcrypt.checkpw(password.encode('utf-8'), airline.passwordHash.encode('utf-8')):
                 # Crea token JWT
                 access_token = create_access_token(identity=email)
+                
+                # Determina se è il primo accesso (status pending)
+                is_first_login = airline.requestStatus == 'pending'
                 
                 response = jsonify({
                     'message': 'Login completato con successo',
@@ -212,7 +215,9 @@ def login():
                         'iataCode': airline.iataCode,
                         'icaoCode': airline.icaoCode,
                         'email': airline.email,
-                        'type': 'airline'
+                        'type': 'airline',
+                        'isFirstLogin': is_first_login,
+                        'requestStatus': airline.requestStatus
                     },
                     'access_token': access_token
                 })
@@ -254,9 +259,12 @@ def get_user():
         # Verifica se è una compagnia aerea
         airline = Airline.query.filter_by(email=current_user_email).first()
         if airline:
-            # Controlla se la compagnia aerea è stata approvata
-            if airline.requestStatus != 'accepted':
-                return jsonify({'error': 'La tua richiesta di registrazione è ancora ' + ('in attesa di approvazione' if airline.requestStatus == 'pending' else 'stata rifiutata')}), 403
+            # Controlla se la compagnia aerea è stata rifiutata
+            if airline.requestStatus == 'denied':
+                return jsonify({'error': 'La tua richiesta di registrazione è stata rifiutata'}), 403
+            
+            # Determina se è il primo accesso
+            is_first_login = airline.requestStatus == 'pending'
                 
             return jsonify({
                 'id': airline.id,
@@ -265,7 +273,9 @@ def get_user():
                 'icaoCode': airline.icaoCode,
                 'country': airline.country,
                 'email': airline.email,
-                'type': 'airline'
+                'type': 'airline',
+                'isFirstLogin': is_first_login,
+                'requestStatus': airline.requestStatus
             }), 200
             
         # Se non è né un passeggero né una compagnia aerea

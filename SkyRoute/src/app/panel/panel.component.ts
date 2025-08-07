@@ -49,6 +49,7 @@ interface NewExtra {
 })
 export class PanelComponent implements OnInit {
   pendingAirlines: Airline[] = [];
+  approvedAirlines: Airline[] = [];
   airportExtras: Extra[] = [];
   cities: City[] = [];
   airports: Airport[] = [];
@@ -56,18 +57,31 @@ export class PanelComponent implements OnInit {
   airportSpecificExtras: Extra[] = [];
   
   loading = true;
+  loadingApproved = false;
   loadingExtras = false;
   loadingCities = false;
   loadingAirports = false;
   loadingAirportExtras = false;
+  savingAirline = false;
   
   errorMessage = '';
   searchTerm = '';
   activeTab = 'airlines';
   
+  // Modal states
+  showAddAirlineModal = false;
+  
   // Form data
   newCity = { name: '' };
   newAirport = { name: '', idCity: 0 };
+  newAirline = {
+    name: '',
+    iataCode: '',
+    icaoCode: '',
+    country: '',
+    email: '',
+    password: ''
+  };
   
   // Form per gli extra
   extraForm: FormGroup;
@@ -93,12 +107,14 @@ export class PanelComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadPendingAirlines();
+    this.loadApprovedAirlines();
   }
 
   setActiveTab(tab: string): void {
     this.activeTab = tab;
     if (tab === 'airlines') {
       this.loadPendingAirlines();
+      this.loadApprovedAirlines();
     } else if (tab === 'airportExtras') {
       this.loadAirportExtras();
     } else if (tab === 'cities') {
@@ -119,6 +135,21 @@ export class PanelComponent implements OnInit {
         console.error('Errore nel caricamento delle richieste:', error);
         this.errorMessage = 'Errore nel caricamento delle richieste. Riprova più tardi.';
         this.loading = false;
+      }
+    });
+  }
+
+  loadApprovedAirlines(): void {
+    this.loadingApproved = true;
+    this.airlineService.getAllApprovedAirlines().subscribe({
+      next: (airlines: Airline[]) => {
+        this.approvedAirlines = airlines;
+        this.loadingApproved = false;
+      },
+      error: (error: any) => {
+        console.error('Errore nel caricamento delle compagnie aeree approvate:', error);
+        this.errorMessage = 'Errore nel caricamento delle compagnie aeree approvate. Riprova più tardi.';
+        this.loadingApproved = false;
       }
     });
   }
@@ -376,34 +407,50 @@ export class PanelComponent implements OnInit {
     }
   }
 
-  approveAirline(airline: Airline): void {
-    this.airlineService.approveAirline(airline.id.toString()).subscribe({
-      next: (response) => {
-        console.log('Compagnia aerea approvata:', response);
-        this.pendingAirlines = this.pendingAirlines.filter(a => a.id !== airline.id);
+  // Metodi per salvare nuove compagnie aeree
+  saveNewAirline(): void {
+    if (!this.isNewAirlineFormValid()) {
+      return;
+    }
+    
+    this.savingAirline = true;
+    this.airlineService.addAirline(this.newAirline).subscribe({
+      next: (response: any) => {
+        console.log('Compagnia aerea aggiunta con successo:', response);
+        this.pendingAirlines.push(response.airline);
+        this.toggleAddAirlineModal();
+        this.savingAirline = false;
       },
       error: (error: any) => {
-        console.error('Errore nell\'approvazione della compagnia aerea:', error);
-        this.errorMessage = 'Errore nell\'approvazione della richiesta. Riprova più tardi.';
+        console.error('Errore nell\'aggiunta della compagnia aerea:', error);
+        this.errorMessage = 'Errore nell\'aggiunta della compagnia aerea. Riprova più tardi.';
+        this.savingAirline = false;
       }
     });
   }
 
-  denyAirline(airline: Airline): void {
-    this.airlineService.denyAirline(airline.id.toString()).subscribe({
-      next: (response) => {
-        console.log('Compagnia aerea rifiutata:', response);
-        this.pendingAirlines = this.pendingAirlines.filter(a => a.id !== airline.id);
-      },
-      error: (error: any) => {
-        console.error('Errore nel rifiuto della compagnia aerea:', error);
-        this.errorMessage = 'Errore nel rifiuto della richiesta. Riprova più tardi.';
-      }
-    });
+  isNewAirlineFormValid(): boolean {
+    return !!(
+      this.newAirline.name.trim() &&
+      this.newAirline.iataCode.trim() &&
+      this.newAirline.icaoCode.trim() &&
+      this.newAirline.country.trim() &&
+      this.newAirline.email.trim() &&
+      this.newAirline.password.trim()
+    );
   }
 
   get filteredAirlines(): Airline[] {
     return this.pendingAirlines.filter(airline => 
+      airline.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      airline.iataCode.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      airline.email.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      airline.country.toLowerCase().includes(this.searchTerm.toLowerCase())
+    );
+  }
+
+  get filteredApprovedAirlines(): Airline[] {
+    return this.approvedAirlines.filter(airline => 
       airline.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
       airline.iataCode.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
       airline.email.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
@@ -485,5 +532,20 @@ export class PanelComponent implements OnInit {
         this.loadingAirports = false;
       }
     });
+  }
+  
+  toggleAddAirlineModal(): void {
+    this.showAddAirlineModal = !this.showAddAirlineModal;
+    if (!this.showAddAirlineModal) {
+      // Reset form when closing modal
+      this.newAirline = {
+        name: '',
+        iataCode: '',
+        icaoCode: '',
+        country: '',
+        email: '',
+        password: ''
+      };
+    }
   }
 }

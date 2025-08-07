@@ -320,8 +320,13 @@ export class FlightsComponent implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    // Per i voli con scalo, usiamo il primo volo come base
-    this.priceService.saveSelectedFlight(stopover.firstFlight);
+    
+    console.log('✈️✈️ FLIGHTS - Selezionato volo con scalo:', stopover);
+    
+    // Inizializza il PriceService per gestire un volo con scalo
+    this.priceService.initializeStopoverFlight(stopover.firstFlight, stopover.secondFlight);
+    
+    console.log('✈️✈️ FLIGHTS - PriceService inizializzato per volo con scalo');
   }
 
   // Metodi helper per il template

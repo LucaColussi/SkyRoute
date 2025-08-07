@@ -63,12 +63,22 @@ export class AirlineService {
     return this.getAirlinePendingRequests();
   }
 
+  // Metodo per ottenere tutte le compagnie aeree approvate
+  getAllApprovedAirlines(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/public/airlines`);
+  }
+
   approveAirline(airlineId: string): Observable<any> {
     return this.http.put(`${this.apiUrl}/airlines/${airlineId}/approve`, {});
   }
 
   denyAirline(airlineId: string): Observable<any> {
     return this.http.put(`${this.apiUrl}/airlines/${airlineId}/deny`, {});
+  }
+
+  // Metodo per aggiungere direttamente una compagnia aerea dall'admin
+  addAirline(airlineData: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/admin/airlines`, airlineData);
   }
 
   // Metodo per ottenere gli aeroplani della compagnia aerea
