@@ -56,15 +56,15 @@ export class PaymentComponent implements OnInit {
   // Passeggeri e dati del volo
   passengers: Passenger[] = [];
   flightData = {
-    airlineName: 'Ryanair Airlines',
-    departureCity: 'Roma',
-    arrivalCity: 'Parigi',
-    departureTime: '5 Maggio 2025',
-    arrivalTime: '10 Maggio 2025',
+    airlineName: '',
+    departureCity: '',
+    arrivalCity: '',
+    departureTime: '',
+    arrivalTime: '',
     flightCode: '',
     flightId: 0,
-    departureAirportId: 1,
-    arrivalAirportId: 2
+    departureAirportId: 0,
+    arrivalAirportId: 0
   };
   
   // Dati per voli con scalo
@@ -115,6 +115,10 @@ export class PaymentComponent implements OnInit {
       if (this.isStopover) {
         this.loadStopoverData();
       } else {
+        // Per voli singoli, pulisci i dati di stopover dal localStorage
+        // per evitare che il PriceService li rilevi erroneamente
+        this.clearStopoverData();
+        
         this.loadPassengersFromLocalStorage();
         this.loadFlightData();
         this.loadExtrasData();
@@ -161,6 +165,49 @@ export class PaymentComponent implements OnInit {
     } else {
       this.error = 'Dati del volo con scalo non trovati';
     }
+  }
+
+  clearStopoverData(): void {
+    // Pulisce tutti i dati di stopover dal localStorage per evitare confusione
+    // quando si tratta di voli singoli
+    localStorage.removeItem('stopoverFlightData'); // Chiave utilizzata dal PriceService
+    localStorage.removeItem('stopoverBookingData'); // Chiave utilizzata dal componente payment
+    localStorage.removeItem('stopoverData');
+    localStorage.removeItem('firstFlightSeats');
+    localStorage.removeItem('secondFlightSeats');
+    localStorage.removeItem('currentFlightStep');
+    
+    // IMPORTANTE: Verifica se i dati del volo corrente sono consistenti
+    // Se il selectedFlightId nel localStorage è diverso dal volo realmente selezionato,
+    // potrebbe essere un residuo di un volo con scalo precedente
+    const currentFlightId = localStorage.getItem('selectedFlightId');
+    const breakdown = this.priceService.getPriceBreakdown();
+    
+    if (breakdown && currentFlightId) {
+      // Se abbiamo un breakdown del prezzo ma l'ID non corrisponde,
+      // significa che c'è stata una contaminazione da voli con scalo
+      const selectedFlight = localStorage.getItem('selectedFlight');
+      if (selectedFlight) {
+        try {
+          const flightData = JSON.parse(selectedFlight);
+          if (flightData.id && flightData.id.toString() !== currentFlightId) {
+            console.log('🔄 PAYMENT DEBUG - Correggendo ID volo inconsistente:', {
+              oldId: currentFlightId,
+              correctId: flightData.id,
+              flightCode: flightData.flightCode
+            });
+            
+            // Ripristina l'ID e il codice corretti
+            localStorage.setItem('selectedFlightId', flightData.id.toString());
+            localStorage.setItem('selectedFlightCode', flightData.flightCode);
+          }
+        } catch (error) {
+          console.error('Errore nel parsing dei dati del volo selezionato:', error);
+        }
+      }
+    }
+    
+    console.log('🧹 PAYMENT DEBUG - Dati stopover puliti per volo singolo');
   }
   
   // Nuova funzione per gestire l'assegnazione casuale dei posti
@@ -230,8 +277,43 @@ export class PaymentComponent implements OnInit {
     const flightCode = localStorage.getItem('selectedFlightCode');
     const basePrice = localStorage.getItem('baseTicketPrice');
     
+    console.log('🔍 PAYMENT DEBUG - loadFlightData() chiamato con:', {
+      flightId,
+      flightCode,
+      basePrice,
+      isStopover: this.isStopover
+    });
+    
     if (flightId) {
       this.flightData.flightId = parseInt(flightId, 10);
+      
+      // Carica i dettagli completi del volo dall'API per avere dati aggiornati
+      this.http.get<any>(`${environment.apiUrl}/public/flights/id/${parseInt(flightId)}`).subscribe({
+        next: (flight) => {
+          console.log('🔍 PAYMENT DEBUG - Dettagli volo caricati dall\'API:', flight);
+          
+          this.flightData = {
+            airlineName: flight.airline?.name || 'Compagnia Aerea',
+            departureCity: flight.departureCity || '',
+            arrivalCity: flight.arrivalCity || '',
+            departureTime: flight.departureRealTime ? new Date(flight.departureRealTime).toLocaleString('it-IT') : '',
+            arrivalTime: flight.arrivalRealTime ? new Date(flight.arrivalRealTime).toLocaleString('it-IT') : '',
+            flightCode: flight.flightCode || flightCode || '',
+            flightId: flight.id || parseInt(flightId),
+            departureAirportId: flight.departureAirportId || 0,
+            arrivalAirportId: flight.arrivalAirportId || 0
+          };
+          
+          console.log('✅ PAYMENT DEBUG - flightData aggiornato:', this.flightData);
+        },
+        error: (err) => {
+          console.error('Errore nel caricamento dei dettagli del volo:', err);
+          // Fallback con i dati dal localStorage
+          if (flightCode) {
+            this.flightData.flightCode = flightCode;
+          }
+        }
+      });
     }
     
     if (flightCode) {
@@ -572,6 +654,10 @@ export class PaymentComponent implements OnInit {
         localStorage.removeItem('selectedFlightCode');
         localStorage.removeItem('baseTicketPrice');
         localStorage.removeItem('stopoverBookingData'); // Rimuove i dati del volo con scalo
+        localStorage.removeItem('stopoverFlightData'); // Rimuove i dati del PriceService
+        localStorage.removeItem('isSeatsManuallySelected');
+        localStorage.removeItem('seatSelectionPrice');
+        localStorage.removeItem('selectedRandomClass');
         // Non rimuoviamo airlineExtras e airportExtras perché servono per calcolare i prezzi nel ticket component
         
         // Naviga alla pagina del biglietto dopo 2 secondi
@@ -735,9 +821,12 @@ export class PaymentComponent implements OnInit {
   private cleanupAfterPayment(): void {
     // Pulisce i dati dello stopover dal localStorage
     localStorage.removeItem('stopoverData');
+    localStorage.removeItem('stopoverFlightData'); // Chiave del PriceService
+    localStorage.removeItem('stopoverBookingData'); // Chiave del componente payment
     localStorage.removeItem('firstFlightSeats');
     localStorage.removeItem('secondFlightSeats');
     localStorage.removeItem('isSeatsManuallySelected');
+    localStorage.removeItem('currentFlightStep');
   }
 
   private getFlightPriceByClass(flight: any, ticketClass: string): number {

@@ -345,7 +345,7 @@
               <!-- Pulsante per utenti autenticati -->
               <a *ngIf="isUserLoggedIn()" 
                  (click)="selectStopoverFlight(stopover)" 
-                 [routerLink]="['/stopover-booking']" 
+                 [routerLink]="['/ticket']" 
                  [queryParams]="{
                    firstFlightId: stopover.firstFlight.id,
                    secondFlightId: stopover.secondFlight.id,

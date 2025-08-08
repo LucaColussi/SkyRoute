@@ -76,6 +76,9 @@ export class LuggagesComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Pulisce i dati di stopover se non stiamo gestendo un volo con scalo valido
+    this.checkAndCleanStopoverData();
+    
     this.loadPassengersFromLocalStorage();
     
     // Recupera i dati del volo (che caricherà anche gli extra degli aeroporti)
@@ -160,6 +163,50 @@ export class LuggagesComponent implements OnInit {
       // Selezione automatica o gratuita
       console.log('💰 LUGGAGES DEBUG - Azzerando costo posti (selezione automatica)');
       this.priceService.updateSeatsPrice(0);
+    }
+  }
+  
+  checkAndCleanStopoverData(): void {
+    // Controlla se stiamo gestendo un volo singolo normale
+    // Se non ci sono parametri di query che indicano uno stopover valido,
+    // pulisci i dati residui di stopover dal localStorage
+    const currentUrl = this.router.url;
+    const hasStopoverParams = currentUrl.includes('firstFlightId') && currentUrl.includes('secondFlightId');
+    
+    if (!hasStopoverParams) {
+      // Non stiamo gestendo uno stopover valido, pulisci i dati residui
+      console.log('🧹 LUGGAGES DEBUG - Pulisco dati stopover residui per volo singolo');
+      localStorage.removeItem('stopoverFlightData'); // Chiave utilizzata dal PriceService
+      localStorage.removeItem('stopoverBookingData'); 
+      localStorage.removeItem('stopoverData');
+      localStorage.removeItem('currentFlightStep');
+      localStorage.removeItem('firstFlightSeats');
+      localStorage.removeItem('secondFlightSeats');
+      
+      // Verifica la consistenza dei dati del volo
+      const currentFlightId = localStorage.getItem('selectedFlightId');
+      const selectedFlight = localStorage.getItem('selectedFlight');
+      
+      if (selectedFlight && currentFlightId) {
+        try {
+          const flightData = JSON.parse(selectedFlight);
+          if (flightData.id && flightData.id.toString() !== currentFlightId) {
+            console.log('🔄 LUGGAGES DEBUG - Correggendo ID volo inconsistente:', {
+              oldId: currentFlightId,
+              correctId: flightData.id,
+              flightCode: flightData.flightCode
+            });
+            
+            // Ripristina l'ID e il codice corretti
+            localStorage.setItem('selectedFlightId', flightData.id.toString());
+            localStorage.setItem('selectedFlightCode', flightData.flightCode);
+          }
+        } catch (error) {
+          console.error('Errore nel parsing dei dati del volo selezionato:', error);
+        }
+      }
+    } else {
+      console.log('🔄 LUGGAGES DEBUG - Volo con scalo rilevato, mantengo dati stopover');
     }
   }
   

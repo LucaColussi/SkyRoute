@@ -332,7 +332,7 @@ export class TicketComponent implements OnInit {
   // Metodo per la navigazione alla pagina dei posti
   navigateToSeats(): void {
     // Log dei passeggeri prima del salvataggio
-    console.log('🚀 Navigazione a /seats - Salvando passeggeri:');
+    console.log('🚀 Navigazione - Salvando passeggeri:');
     this.passengers.forEach((p, index) => {
       console.log(`Passeggero ${index + 1}:`, {
         type: p.type,
@@ -344,25 +344,45 @@ export class TicketComponent implements OnInit {
     });
     
     // Salva i dati del volo selezionato nel localStorage
-    // Questi dati verranno utilizzati dalla pagina seats
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     
     // Salva i dati dei passeggeri
     localStorage.setItem('passengers', JSON.stringify(this.passengers));
     console.log('💾 Passeggeri salvati nel localStorage');
     
-    // Inizializza il prezzo della selezione del posto (sarà aggiornato se l'utente seleziona manualmente)
+    // Inizializza il prezzo della selezione del posto
     localStorage.setItem('seatSelectionPrice', '0.00');
     localStorage.setItem('totalSeatSelectionPrice', '0.00');
     localStorage.setItem('isSeatsManuallySelected', 'false');
     
-    // Se il volo ha un ID, salvarlo nel localStorage
+    // Controlla se si tratta di un volo con scalo o singolo
     this.route.queryParams.subscribe(params => {
-      if (params['flightId']) {
-        localStorage.setItem('selectedFlightId', params['flightId']);
-      } else if (params['firstFlightId']) {
-        // Nel caso di voli con scalo, utilizziamo l'ID del primo volo
+      const isStopover = params['isStopover'] === 'true';
+      
+      if (isStopover && params['firstFlightId'] && params['secondFlightId']) {
+        // Volo con scalo - naviga al stopover-booking
+        console.log('✈️✈️ Navigazione a stopover-booking per volo con scalo');
+        
+        // Salva gli ID dei voli per il stopover-booking
         localStorage.setItem('selectedFlightId', params['firstFlightId']);
+        
+        this.router.navigate(['/stopover-booking'], {
+          queryParams: {
+            firstFlightId: params['firstFlightId'],
+            secondFlightId: params['secondFlightId'],
+            isStopover: 'true'
+          }
+        });
+      } else if (params['flightId']) {
+        // Volo singolo - naviga alla selezione dei posti
+        console.log('✈️ Navigazione a seats per volo singolo');
+        localStorage.setItem('selectedFlightId', params['flightId']);
+        
+        this.router.navigate(['/seats'], {
+          queryParams: { flightId: params['flightId'] }
+        });
+      } else {
+        console.error('❌ Parametri di volo non validi per la navigazione');
       }
     });
   }
