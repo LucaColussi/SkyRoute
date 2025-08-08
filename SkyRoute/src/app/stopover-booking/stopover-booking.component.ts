@@ -60,6 +60,9 @@ interface Extra {
   templateUrl: './stopover-booking.component.html'
 })
 export class StopoverBookingComponent implements OnInit {
+  // Passeggeri e selezione corrente
+  passengers: { index: number; firstName?: string; lastName?: string; salutation?: string }[] = [];
+  selectedPassengerId: number = 1;
   stopoverFlight: FlightWithStopover | null = null;
   loading = true;
   error = '';
@@ -84,18 +87,19 @@ export class StopoverBookingComponent implements OnInit {
   // Extra dei voli
   firstFlightExtras: Extra[] = [];
   secondFlightExtras: Extra[] = [];
-  selectedFirstFlightExtras: { [key: number]: boolean } = {};
-  selectedSecondFlightExtras: { [key: number]: boolean } = {};
+  // Selezioni extra per passeggero
+  selectedFirstFlightExtrasByPassenger: { [passengerId: number]: { [extraId: number]: boolean } } = {};
+  selectedSecondFlightExtrasByPassenger: { [passengerId: number]: { [extraId: number]: boolean } } = {};
 
-  // Selezione posti primo volo
-  firstFlightSeatSelection: 'auto' | 'manual' = 'auto';
-  firstFlightAutoClass: 'economy' | 'business' | 'first' = 'economy';
-  selectedFirstFlightSeat = '';
+  // Selezione posti primo volo (per passeggero)
+  firstFlightSeatSelectionMap: { [passengerId: number]: 'auto' | 'manual' } = {};
+  firstFlightAutoClassMap: { [passengerId: number]: 'economy' | 'business' | 'first' } = {};
+  selectedFirstFlightSeatMap: { [passengerId: number]: string } = {};
 
-  // Selezione posti secondo volo
-  secondFlightSeatSelection: 'auto' | 'manual' = 'auto';
-  secondFlightAutoClass: 'economy' | 'business' | 'first' = 'economy';
-  selectedSecondFlightSeat = '';
+  // Selezione posti secondo volo (per passeggero)
+  secondFlightSeatSelectionMap: { [passengerId: number]: 'auto' | 'manual' } = {};
+  secondFlightAutoClassMap: { [passengerId: number]: 'economy' | 'business' | 'first' } = {};
+  selectedSecondFlightSeatMap: { [passengerId: number]: string } = {};
 
   // Prezzi classi (caricati dal database per la configurazione dell'aereo)
   firstFlightEconomyPrice = 0;
@@ -119,6 +123,8 @@ export class StopoverBookingComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Carica passeggeri dal localStorage e inizializza strutture
+    this.loadPassengers();
     // Recupera i parametri dalla query string
     this.route.queryParams.subscribe(params => {
       this.firstFlightId = params['firstFlightId'];
@@ -133,6 +139,36 @@ export class StopoverBookingComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  private loadPassengers(): void {
+    try {
+      const stored = localStorage.getItem('passengers');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        this.passengers = parsed.map((p: any) => ({
+          index: p.index,
+          firstName: p.firstName,
+          lastName: p.lastName,
+          salutation: p.salutation
+        }));
+        for (const p of this.passengers) {
+          this.firstFlightSeatSelectionMap[p.index] = this.firstFlightSeatSelectionMap[p.index] || 'auto';
+          this.firstFlightAutoClassMap[p.index] = this.firstFlightAutoClassMap[p.index] || 'economy';
+          this.selectedFirstFlightSeatMap[p.index] = this.selectedFirstFlightSeatMap[p.index] || '';
+
+          this.secondFlightSeatSelectionMap[p.index] = this.secondFlightSeatSelectionMap[p.index] || 'auto';
+          this.secondFlightAutoClassMap[p.index] = this.secondFlightAutoClassMap[p.index] || 'economy';
+          this.selectedSecondFlightSeatMap[p.index] = this.selectedSecondFlightSeatMap[p.index] || '';
+
+          this.selectedFirstFlightExtrasByPassenger[p.index] = this.selectedFirstFlightExtrasByPassenger[p.index] || {};
+          this.selectedSecondFlightExtrasByPassenger[p.index] = this.selectedSecondFlightExtrasByPassenger[p.index] || {};
+        }
+        if (this.passengers.length > 0) this.selectedPassengerId = this.passengers[0].index;
+      }
+    } catch (e) {
+      console.error('Errore nel caricamento dei passeggeri:', e);
+    }
   }
 
   private loadStopoverFlight(firstFlightId: string, secondFlightId: string): void {
@@ -305,41 +341,76 @@ export class StopoverBookingComponent implements OnInit {
   proceedToPayment(): void {
     if (this.canProceedToPayment()) {
       // Prepara i dati per il pagamento
+      const passengersData = this.passengers.map(p => {
+        const firstSel = this.firstFlightSeatSelectionMap[p.index];
+        const secondSel = this.secondFlightSeatSelectionMap[p.index];
+        const firstSeat = this.selectedFirstFlightSeatMap[p.index] || '';
+        const secondSeat = this.selectedSecondFlightSeatMap[p.index] || '';
+        const firstAuto = this.firstFlightAutoClassMap[p.index];
+        const secondAuto = this.secondFlightAutoClassMap[p.index];
+        const firstClass = firstSel === 'manual' && firstSeat ? this.getSelectedSeatClass(firstSeat) : firstAuto;
+        const secondClass = secondSel === 'manual' && secondSeat ? this.getSelectedSeatClass(secondSeat) : secondAuto;
+        const firstExtrasIds = this.getSelectedExtrasForPassenger(this.selectedFirstFlightExtrasByPassenger[p.index]);
+        const secondExtrasIds = this.getSelectedExtrasForPassenger(this.selectedSecondFlightExtrasByPassenger[p.index]);
+        const firstExtrasTotal = this.sumExtrasPrice(firstExtrasIds, this.firstFlightExtras);
+        const secondExtrasTotal = this.sumExtrasPrice(secondExtrasIds, this.secondFlightExtras);
+        return {
+          passengerId: p.index,
+          firstFlight: {
+            seatSelection: firstSel,
+            autoClass: firstAuto,
+            selectedSeat: firstSeat,
+            ticketClass: firstClass,
+            selectedExtras: firstExtrasIds,
+            extrasTotal: firstExtrasTotal
+          },
+          secondFlight: {
+            seatSelection: secondSel,
+            autoClass: secondAuto,
+            selectedSeat: secondSeat,
+            ticketClass: secondClass,
+            selectedExtras: secondExtrasIds,
+            extrasTotal: secondExtrasTotal
+          }
+        };
+      });
+
+      // Costruisci le mappe posto -> id per entrambi i voli per consentire il salvataggio del posto manuale in /payment
+      const firstFlightSeatMap = Object.fromEntries((this.firstFlightSeats || []).map(s => [`${s.rowNumber}${s.seatLetter}`, s.id]));
+      const secondFlightSeatMap = Object.fromEntries((this.secondFlightSeats || []).map(s => [`${s.rowNumber}${s.seatLetter}`, s.id]));
+
       const stopoverData = {
         firstFlight: {
           id: this.firstFlightId,
           code: this.firstFlightCode,
           flight: this.firstFlight,
-          seatSelection: this.firstFlightSeatSelection,
-          autoClass: this.getFirstFlightEffectiveClass(), // Usa la classe effettiva (manuale o automatica)
-          selectedSeat: this.selectedFirstFlightSeat,
-          selectedExtras: this.getSelectedExtras(this.selectedFirstFlightExtras),
-          extrasTotal: this.getFirstFlightExtrasTotal()
+          seatSelection: 'custom',
+          autoClass: 'economy',
+          selectedSeat: '',
+          selectedExtras: [],
+          extrasTotal: this.getFirstFlightExtrasTotal(),
+          seatMap: firstFlightSeatMap
         },
         secondFlight: {
           id: this.secondFlightId,
           code: this.secondFlightCode,
           flight: this.secondFlight,
-          seatSelection: this.secondFlightSeatSelection,
-          autoClass: this.getSecondFlightEffectiveClass(), // Usa la classe effettiva (manuale o automatica)
-          selectedSeat: this.selectedSecondFlightSeat,
-          selectedExtras: this.getSelectedExtras(this.selectedSecondFlightExtras),
-          extrasTotal: this.getSecondFlightExtrasTotal()
+          seatSelection: 'custom',
+          autoClass: 'economy',
+          selectedSeat: '',
+          selectedExtras: [],
+          extrasTotal: this.getSecondFlightExtrasTotal(),
+          seatMap: secondFlightSeatMap
         },
         totalExtrasPrice: this.getTotalExtrasPrice(),
-        isStopover: true
+        isStopover: true,
+        passengers: passengersData
       };
 
       // Salva i dati nel localStorage per il pagamento
       localStorage.setItem('stopoverBookingData', JSON.stringify(stopoverData));
       
       console.log('Proceeding to payment with stopover data:', stopoverData);
-      console.log('First flight effective class:', this.getFirstFlightEffectiveClass());
-      console.log('Second flight effective class:', this.getSecondFlightEffectiveClass());
-      console.log('First flight seat selection:', this.firstFlightSeatSelection);
-      console.log('Second flight seat selection:', this.secondFlightSeatSelection);
-      console.log('Selected first flight seat:', this.selectedFirstFlightSeat);
-      console.log('Selected second flight seat:', this.selectedSecondFlightSeat);
       
       // Naviga al pagamento
       this.router.navigate(['/payment'], { 
@@ -350,10 +421,13 @@ export class StopoverBookingComponent implements OnInit {
 
   // Validazione per procedere
   canProceedToFirstFlightExtras(): boolean {
-    if (this.firstFlightSeatSelection === 'auto') {
-      return true; // La classe è già impostata di default
+    for (const p of this.passengers) {
+      const sel = this.firstFlightSeatSelectionMap[p.index];
+      if (sel === 'manual' && !this.selectedFirstFlightSeatMap[p.index]) {
+        return false;
+      }
     }
-    return this.firstFlightSeatSelection === 'manual' && this.selectedFirstFlightSeat !== '';
+    return true;
   }
 
   canProceedToSecondFlight(): boolean {
@@ -362,10 +436,13 @@ export class StopoverBookingComponent implements OnInit {
   }
 
   canProceedToSecondFlightExtras(): boolean {
-    if (this.secondFlightSeatSelection === 'auto') {
-      return true; // La classe è già impostata di default
+    for (const p of this.passengers) {
+      const sel = this.secondFlightSeatSelectionMap[p.index];
+      if (sel === 'manual' && !this.selectedSecondFlightSeatMap[p.index]) {
+        return false;
+      }
     }
-    return this.secondFlightSeatSelection === 'manual' && this.selectedSecondFlightSeat !== '';
+    return true;
   }
 
   canProceedToPayment(): boolean {
@@ -375,22 +452,29 @@ export class StopoverBookingComponent implements OnInit {
 
   // Gestione selezione extra
   toggleFirstFlightExtra(extraId: number): void {
-    this.selectedFirstFlightExtras[extraId] = !this.selectedFirstFlightExtras[extraId];
+    const pid = this.selectedPassengerId;
+    this.selectedFirstFlightExtrasByPassenger[pid] = this.selectedFirstFlightExtrasByPassenger[pid] || {};
+    this.selectedFirstFlightExtrasByPassenger[pid][extraId] = !this.selectedFirstFlightExtrasByPassenger[pid][extraId];
   }
 
   toggleSecondFlightExtra(extraId: number): void {
-    this.selectedSecondFlightExtras[extraId] = !this.selectedSecondFlightExtras[extraId];
+    const pid = this.selectedPassengerId;
+    this.selectedSecondFlightExtrasByPassenger[pid] = this.selectedSecondFlightExtrasByPassenger[pid] || {};
+    this.selectedSecondFlightExtrasByPassenger[pid][extraId] = !this.selectedSecondFlightExtrasByPassenger[pid][extraId];
   }
 
   isFirstFlightExtraSelected(extraId: number): boolean {
-    return !!this.selectedFirstFlightExtras[extraId];
+    const pid = this.selectedPassengerId;
+    return !!(this.selectedFirstFlightExtrasByPassenger[pid] && this.selectedFirstFlightExtrasByPassenger[pid][extraId]);
   }
 
   isSecondFlightExtraSelected(extraId: number): boolean {
-    return !!this.selectedSecondFlightExtras[extraId];
+    const pid = this.selectedPassengerId;
+    return !!(this.selectedSecondFlightExtrasByPassenger[pid] && this.selectedSecondFlightExtrasByPassenger[pid][extraId]);
   }
 
-  getSelectedExtras(selectedExtras: { [key: number]: boolean }): number[] {
+  private getSelectedExtrasForPassenger(selectedExtras: { [key: number]: boolean } | undefined): number[] {
+    if (!selectedExtras) return [];
     return Object.keys(selectedExtras)
       .filter(key => selectedExtras[parseInt(key)])
       .map(key => parseInt(key));
@@ -398,15 +482,21 @@ export class StopoverBookingComponent implements OnInit {
 
   // Calcolo prezzi extra
   getFirstFlightExtrasTotal(): number {
-    return this.firstFlightExtras
-      .filter(extra => this.isFirstFlightExtraSelected(extra.id))
-      .reduce((total, extra) => total + extra.price, 0);
+    let total = 0;
+    for (const p of this.passengers) {
+      const ids = this.getSelectedExtrasForPassenger(this.selectedFirstFlightExtrasByPassenger[p.index]);
+      total += this.sumExtrasPrice(ids, this.firstFlightExtras);
+    }
+    return total;
   }
 
   getSecondFlightExtrasTotal(): number {
-    return this.secondFlightExtras
-      .filter(extra => this.isSecondFlightExtraSelected(extra.id))
-      .reduce((total, extra) => total + extra.price, 0);
+    let total = 0;
+    for (const p of this.passengers) {
+      const ids = this.getSelectedExtrasForPassenger(this.selectedSecondFlightExtrasByPassenger[p.index]);
+      total += this.sumExtrasPrice(ids, this.secondFlightExtras);
+    }
+    return total;
   }
 
   getTotalExtrasPrice(): number {
@@ -416,89 +506,85 @@ export class StopoverBookingComponent implements OnInit {
   // Metodo per ottenere il prezzo totale della selezione posti manuale
   getTotalManualSeatPrice(): number {
     let total = 0;
-    
-    if (this.firstFlightSeatSelection === 'manual' && this.selectedFirstFlightSeat) {
-      total += this.getFirstFlightSeatPrice(this.selectedFirstFlightSeat);
+    for (const p of this.passengers) {
+      if (this.firstFlightSeatSelectionMap[p.index] === 'manual' && this.selectedFirstFlightSeatMap[p.index]) {
+        total += this.getFirstFlightSeatPrice(this.selectedFirstFlightSeatMap[p.index]);
+      }
+      if (this.secondFlightSeatSelectionMap[p.index] === 'manual' && this.selectedSecondFlightSeatMap[p.index]) {
+        total += this.getSecondFlightSeatPrice(this.selectedSecondFlightSeatMap[p.index]);
+      }
     }
-    
-    if (this.secondFlightSeatSelection === 'manual' && this.selectedSecondFlightSeat) {
-      total += this.getSecondFlightSeatPrice(this.selectedSecondFlightSeat);
-    }
-    
     return total;
   }
 
   // Metodo per ottenere il prezzo totale della selezione automatica per classe
   getTotalAutoClassPrice(): number {
     let total = 0;
-    
-    if (this.firstFlightSeatSelection === 'auto') {
-      total += this.getFirstFlightClassPrice(this.firstFlightAutoClass);
-    } else if (this.firstFlightSeatSelection === 'manual' && this.selectedFirstFlightSeat) {
-      total += this.getFirstFlightClassPrice(this.getSelectedSeatClass(this.selectedFirstFlightSeat));
+    for (const p of this.passengers) {
+      const firstClass = (this.firstFlightSeatSelectionMap[p.index] === 'manual' && this.selectedFirstFlightSeatMap[p.index])
+        ? this.getSelectedSeatClass(this.selectedFirstFlightSeatMap[p.index])
+        : this.firstFlightAutoClassMap[p.index] || 'economy';
+      const secondClass = (this.secondFlightSeatSelectionMap[p.index] === 'manual' && this.selectedSecondFlightSeatMap[p.index])
+        ? this.getSelectedSeatClass(this.selectedSecondFlightSeatMap[p.index])
+        : this.secondFlightAutoClassMap[p.index] || 'economy';
+      total += this.getFirstFlightClassPrice(firstClass) + this.getSecondFlightClassPrice(secondClass);
     }
-    
-    if (this.secondFlightSeatSelection === 'auto') {
-      total += this.getSecondFlightClassPrice(this.secondFlightAutoClass);
-    } else if (this.secondFlightSeatSelection === 'manual' && this.selectedSecondFlightSeat) {
-      total += this.getSecondFlightClassPrice(this.getSelectedSeatClass(this.selectedSecondFlightSeat));
-    }
-    
     return total;
   }
 
   // Metodo per ottenere informazioni sui posti selezionati per il riepilogo
-  getFirstFlightSeatInfo(): { type: string; price: number; description: string } {
-    if (this.firstFlightSeatSelection === 'auto') {
-      return {
-        type: 'auto',
-        price: this.getFirstFlightClassPrice(this.firstFlightAutoClass),
-        description: `Assegnazione automatica - ${this.firstFlightAutoClass.charAt(0).toUpperCase() + this.firstFlightAutoClass.slice(1)} Class`
-      };
-    } else if (this.selectedFirstFlightSeat) {
-      const seatClass = this.getSelectedSeatClass(this.selectedFirstFlightSeat);
-      return {
-        type: 'manual',
-        price: this.getFirstFlightSeatPrice(this.selectedFirstFlightSeat),
-        description: `Posto selezionato: ${this.selectedFirstFlightSeat} (${seatClass.charAt(0).toUpperCase() + seatClass.slice(1)} Class)`
-      };
+  getFirstFlightSeatInfoForCurrent(): { type: string; price: number; description: string } {
+    const pid = this.selectedPassengerId;
+    const sel = this.firstFlightSeatSelectionMap[pid];
+    if (sel === 'auto') {
+      const cls = this.firstFlightAutoClassMap[pid] || 'economy';
+      return { type: 'auto', price: this.getFirstFlightClassPrice(cls), description: `Assegnazione automatica - ${cls.charAt(0).toUpperCase() + cls.slice(1)} Class` };
+    }
+    const seat = this.selectedFirstFlightSeatMap[pid];
+    if (sel === 'manual' && seat) {
+      const seatClass = this.getSelectedSeatClass(seat);
+      return { type: 'manual', price: this.getFirstFlightSeatPrice(seat), description: `Posto selezionato: ${seat} (${seatClass.charAt(0).toUpperCase() + seatClass.slice(1)} Class)` };
     }
     return { type: 'none', price: 0, description: 'Nessun posto selezionato' };
   }
 
-  getSecondFlightSeatInfo(): { type: string; price: number; description: string } {
-    if (this.secondFlightSeatSelection === 'auto') {
-      return {
-        type: 'auto',
-        price: this.getSecondFlightClassPrice(this.secondFlightAutoClass),
-        description: `Assegnazione automatica - ${this.secondFlightAutoClass.charAt(0).toUpperCase() + this.secondFlightAutoClass.slice(1)} Class`
-      };
-    } else if (this.selectedSecondFlightSeat) {
-      const seatClass = this.getSelectedSeatClass(this.selectedSecondFlightSeat);
-      return {
-        type: 'manual',
-        price: this.getSecondFlightSeatPrice(this.selectedSecondFlightSeat),
-        description: `Posto selezionato: ${this.selectedSecondFlightSeat} (${seatClass.charAt(0).toUpperCase() + seatClass.slice(1)} Class)`
-      };
+  getSecondFlightSeatInfoForCurrent(): { type: string; price: number; description: string } {
+    const pid = this.selectedPassengerId;
+    const sel = this.secondFlightSeatSelectionMap[pid];
+    if (sel === 'auto') {
+      const cls = this.secondFlightAutoClassMap[pid] || 'economy';
+      return { type: 'auto', price: this.getSecondFlightClassPrice(cls), description: `Assegnazione automatica - ${cls.charAt(0).toUpperCase() + cls.slice(1)} Class` };
+    }
+    const seat = this.selectedSecondFlightSeatMap[pid];
+    if (sel === 'manual' && seat) {
+      const seatClass = this.getSelectedSeatClass(seat);
+      return { type: 'manual', price: this.getSecondFlightSeatPrice(seat), description: `Posto selezionato: ${seat} (${seatClass.charAt(0).toUpperCase() + seatClass.slice(1)} Class)` };
     }
     return { type: 'none', price: 0, description: 'Nessun posto selezionato' };
   }
 
   // Selezione posti
   selectFirstFlightSeat(seat: string): void {
-    if (!this.isFirstFlightSeatOccupied(seat)) {
-      this.selectedFirstFlightSeat = seat;
+    const pid = this.selectedPassengerId;
+    if (!this.isFirstFlightSeatOccupied(seat) && !this.isSeatAlreadyChosen('first', seat, pid)) {
+      this.selectedFirstFlightSeatMap[pid] = seat;
       const seatClass = this.getSelectedSeatClass(seat);
-      console.log(`Posto selezionato primo volo: ${seat}, Classe: ${seatClass}, Prezzo: ${this.getFirstFlightSeatPrice(seat)}€`);
+      console.log(`Posto selezionato primo volo [P${pid}]: ${seat}, Classe: ${seatClass}, Prezzo: ${this.getFirstFlightSeatPrice(seat)}€`);
     }
   }
 
   selectSecondFlightSeat(seat: string): void {
-    if (!this.isSecondFlightSeatOccupied(seat)) {
-      this.selectedSecondFlightSeat = seat;
+    const pid = this.selectedPassengerId;
+    if (!this.isSecondFlightSeatOccupied(seat) && !this.isSeatAlreadyChosen('second', seat, pid)) {
+      this.selectedSecondFlightSeatMap[pid] = seat;
       const seatClass = this.getSelectedSeatClass(seat);
-      console.log(`Posto selezionato secondo volo: ${seat}, Classe: ${seatClass}, Prezzo: ${this.getSecondFlightSeatPrice(seat)}€`);
+      console.log(`Posto selezionato secondo volo [P${pid}]: ${seat}, Classe: ${seatClass}, Prezzo: ${this.getSecondFlightSeatPrice(seat)}€`);
     }
+  }
+
+  private isSeatAlreadyChosen(which: 'first' | 'second', seat: string, currentPid: number): boolean {
+    const map = which === 'first' ? this.selectedFirstFlightSeatMap : this.selectedSecondFlightSeatMap;
+    return Object.entries(map).some(([pid, s]) => Number(pid) !== currentPid && s === seat);
   }
 
   // Verifica se un posto è occupato
@@ -520,7 +606,7 @@ export class StopoverBookingComponent implements OnInit {
   getFirstFlightSeatClass(seat: string): string {
     if (this.isFirstFlightSeatOccupied(seat)) {
       return 'bg-gray-200 border-2 border-gray-400 cursor-not-allowed';
-    } else if (this.selectedFirstFlightSeat === seat) {
+    } else if (this.selectedFirstFlightSeatMap[this.selectedPassengerId] === seat) {
       return this.getSeatSelectedClass(seat);
     } else {
       return this.getSeatAvailableClass(seat);
@@ -530,7 +616,7 @@ export class StopoverBookingComponent implements OnInit {
   getSecondFlightSeatClass(seat: string): string {
     if (this.isSecondFlightSeatOccupied(seat)) {
       return 'bg-gray-200 border-2 border-gray-400 cursor-not-allowed';
-    } else if (this.selectedSecondFlightSeat === seat) {
+    } else if (this.selectedSecondFlightSeatMap[this.selectedPassengerId] === seat) {
       return this.getSeatSelectedClass(seat);
     } else {
       return this.getSeatAvailableClass(seat);
@@ -646,19 +732,26 @@ export class StopoverBookingComponent implements OnInit {
 
   // Metodo per ottenere la classe effettiva del primo volo (manuale o automatica)
   getFirstFlightEffectiveClass(): string {
-    if (this.firstFlightSeatSelection === 'manual' && this.selectedFirstFlightSeat) {
-      return this.getSelectedSeatClass(this.selectedFirstFlightSeat);
-    } else {
-      return this.firstFlightAutoClass;
+    const pid = this.selectedPassengerId;
+    if (this.firstFlightSeatSelectionMap[pid] === 'manual' && this.selectedFirstFlightSeatMap[pid]) {
+      return this.getSelectedSeatClass(this.selectedFirstFlightSeatMap[pid]);
     }
+    return this.firstFlightAutoClassMap[pid] || 'economy';
   }
 
   // Metodo per ottenere la classe effettiva del secondo volo (manuale o automatica)
   getSecondFlightEffectiveClass(): string {
-    if (this.secondFlightSeatSelection === 'manual' && this.selectedSecondFlightSeat) {
-      return this.getSelectedSeatClass(this.selectedSecondFlightSeat);
-    } else {
-      return this.secondFlightAutoClass;
+    const pid = this.selectedPassengerId;
+    if (this.secondFlightSeatSelectionMap[pid] === 'manual' && this.selectedSecondFlightSeatMap[pid]) {
+      return this.getSelectedSeatClass(this.selectedSecondFlightSeatMap[pid]);
     }
+    return this.secondFlightAutoClassMap[pid] || 'economy';
+  }
+
+  private sumExtrasPrice(ids: number[], list: Extra[]): number {
+    return ids.reduce((sum, id) => {
+      const found = list.find(e => e.id === id);
+      return sum + (found ? found.price : 0);
+    }, 0);
   }
 }

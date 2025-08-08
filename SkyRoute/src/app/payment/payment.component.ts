@@ -371,48 +371,49 @@ export class PaymentComponent implements OnInit {
   
   calculateTotalPrice(): void {
     if (this.isStopover && this.stopoverData) {
-      // Calcolo per voli con scalo
+      // Calcolo per voli con scalo (supporto per selezioni per passeggero)
       const firstFlight = this.stopoverData.firstFlight;
       const secondFlight = this.stopoverData.secondFlight;
-      
-      // Calcola il prezzo base per ogni volo in base alla classe selezionata
-      const firstFlightPrice = this.getFlightPriceByClass(firstFlight.flight, firstFlight.autoClass);
-      const secondFlightPrice = this.getFlightPriceByClass(secondFlight.flight, secondFlight.autoClass);
-      
-      const totalFlightPrice = (firstFlightPrice + secondFlightPrice) * this.passengers.length;
-      
-      // Usa i prezzi degli extra già calcolati dal stopover-booking component
-      const firstFlightExtrasPrice = firstFlight.extrasTotal || 0;
-      const secondFlightExtrasPrice = secondFlight.extrasTotal || 0;
-      
-      this.totalExtrasPrice = (firstFlightExtrasPrice + secondFlightExtrasPrice) * this.passengers.length;
-      
-      // Calcola il prezzo della selezione posti per voli con scalo
-      this.seatSelectionPrice = this.calculateStopoverSeatSelectionPrice();
-      
-      this.totalPrice = totalFlightPrice + this.totalExtrasPrice + this.seatSelectionPrice;
-      
-      console.log('Stopover price calculation:', {
-        firstFlightPrice,
-        secondFlightPrice,
-        firstFlightClass: firstFlight.autoClass,
-        secondFlightClass: secondFlight.autoClass,
-        firstFlightSeatSelection: firstFlight.seatSelection,
-        secondFlightSeatSelection: secondFlight.seatSelection,
-        firstFlightSelectedSeat: firstFlight.selectedSeat,
-        secondFlightSelectedSeat: secondFlight.selectedSeat,
-        firstFlightExtrasPrice,
-        secondFlightExtrasPrice,
-        firstFlightExtrasData: firstFlight.selectedExtras,
-        secondFlightExtrasData: secondFlight.selectedExtras,
-        firstFlightExtrasTotal: firstFlight.extrasTotal,
-        secondFlightExtrasTotal: secondFlight.extrasTotal,
-        totalFlightPrice,
-        totalExtrasPrice: this.totalExtrasPrice,
-        seatSelectionPrice: this.seatSelectionPrice,
-        totalPrice: this.totalPrice,
-        passengerCount: this.passengers.length
-      });
+
+      if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+        // Calcolo per-passenger
+        let flightsTotal = 0;
+        let extrasTotal = 0;
+        const seatFeeTotal = this.calculateStopoverSeatSelectionPrice();
+
+        for (const ps of this.stopoverData.passengers) {
+          const firstClass = ps.firstFlight?.ticketClass || firstFlight.autoClass;
+          const secondClass = ps.secondFlight?.ticketClass || secondFlight.autoClass;
+          flightsTotal += this.getFlightPriceByClass(firstFlight.flight, firstClass);
+          flightsTotal += this.getFlightPriceByClass(secondFlight.flight, secondClass);
+
+          const pFirstExtras = ps.firstFlight?.extrasTotal || 0;
+          const pSecondExtras = ps.secondFlight?.extrasTotal || 0;
+          extrasTotal += (pFirstExtras + pSecondExtras);
+        }
+
+        this.totalExtrasPrice = extrasTotal;
+        this.seatSelectionPrice = seatFeeTotal;
+        this.totalPrice = flightsTotal + this.totalExtrasPrice + this.seatSelectionPrice;
+
+        console.log('Stopover price calculation (per passenger):', {
+          flightsTotal,
+          extrasTotal: this.totalExtrasPrice,
+          seatFeeTotal: this.seatSelectionPrice,
+          totalPrice: this.totalPrice,
+          passengers: this.stopoverData.passengers
+        });
+      } else {
+        // Compatibilità: calcolo aggregato precedente
+        const firstFlightPrice = this.getFlightPriceByClass(firstFlight.flight, firstFlight.autoClass);
+        const secondFlightPrice = this.getFlightPriceByClass(secondFlight.flight, secondFlight.autoClass);
+        const totalFlightPrice = (firstFlightPrice + secondFlightPrice) * this.passengers.length;
+        const firstFlightExtrasPrice = firstFlight.extrasTotal || 0;
+        const secondFlightExtrasPrice = secondFlight.extrasTotal || 0;
+        this.totalExtrasPrice = (firstFlightExtrasPrice + secondFlightExtrasPrice) * this.passengers.length;
+        this.seatSelectionPrice = this.calculateStopoverSeatSelectionPrice();
+        this.totalPrice = totalFlightPrice + this.totalExtrasPrice + this.seatSelectionPrice;
+      }
     } else {
       // Calcolo per voli singoli (logica esistente)
       // Usa il PriceService per ottenere il prezzo totale corretto
@@ -688,19 +689,10 @@ export class PaymentComponent implements OnInit {
 
   private processStopoverPayment(): void {
     console.log('Processing stopover payment...');
-    
-    // Per i voli con scalo, creiamo due ordini separati
-    const firstFlightPayment = this.createStopoverPaymentData(
-      parseInt(this.stopoverData.firstFlight.id),
-      this.stopoverData.firstFlight.selectedExtras,
-      this.stopoverData.firstFlight.autoClass
-    );
 
-    const secondFlightPayment = this.createStopoverPaymentData(
-      parseInt(this.stopoverData.secondFlight.id),
-      this.stopoverData.secondFlight.selectedExtras,
-      this.stopoverData.secondFlight.autoClass
-    );
+    // Genera i payload per ciascun volo usando i dati per-passenger
+    const firstFlightPayment = this.createStopoverPaymentDataByFlight('first');
+    const secondFlightPayment = this.createStopoverPaymentDataByFlight('second');
 
     console.log('First flight payment data:', firstFlightPayment);
     console.log('Second flight payment data:', secondFlightPayment);
@@ -709,35 +701,21 @@ export class PaymentComponent implements OnInit {
     this.http.post(`${environment.apiUrl}/tickets/purchase`, firstFlightPayment).subscribe({
       next: (firstResponse: any) => {
         console.log('First flight payment successful:', firstResponse);
-        
-        // Processa il secondo volo
         this.http.post(`${environment.apiUrl}/tickets/purchase`, secondFlightPayment).subscribe({
           next: (secondResponse: any) => {
             console.log('Second flight payment successful:', secondResponse);
-            
             this.loading = false;
             this.successMessage = 'Pagamento completato con successo per entrambi i voli!';
-            
-            // Combina i biglietti di entrambi i voli
             const allTickets = [
               ...(firstResponse.tickets || []),
               ...(secondResponse.tickets || [])
             ];
-            
             const totalAmount = (firstResponse.totalAmount || 0) + (secondResponse.totalAmount || 0);
-            
-            // Salva i dati combinati nel localStorage
             localStorage.setItem('purchasedTickets', JSON.stringify(allTickets));
             localStorage.setItem('totalAmount', totalAmount.toString());
             localStorage.setItem('isStopoverTicket', 'true');
-            
-            // Pulisce i dati temporanei
             this.cleanupAfterPayment();
-            
-            // Naviga alla pagina del biglietto dopo 2 secondi
-            setTimeout(() => {
-              this.router.navigate(['/ticket']);
-            }, 2000);
+            setTimeout(() => { this.router.navigate(['/ticket']); }, 2000);
           },
           error: (err) => {
             this.loading = false;
@@ -754,66 +732,64 @@ export class PaymentComponent implements OnInit {
     });
   }
 
-  private createStopoverPaymentData(flightId: number, selectedExtras: number[], ticketClass: string): any {
-    // Crea gli extra selezionati nel formato richiesto dal backend
-    const extrasForPassengers = this.passengers.map(passenger => {
-      const passengerExtras: { [key: string]: boolean } = {};
-      selectedExtras.forEach(extraId => {
-        passengerExtras[extraId.toString()] = true;
-      });
-      return passengerExtras;
+  private createStopoverPaymentDataByFlight(which: 'first' | 'second') {
+    const isFirst = which === 'first';
+    const flightInfo = isFirst ? this.stopoverData.firstFlight : this.stopoverData.secondFlight;
+    const otherFlightInfo = isFirst ? this.stopoverData.secondFlight : this.stopoverData.firstFlight;
+
+    const flightId = parseInt(flightInfo.id);
+    const flight = flightInfo.flight;
+    const seatMap: Record<string, number> = flightInfo.seatMap || {};
+
+    // Calcola totalAmount per questo volo sommando per passeggero
+    let flightsTotal = 0;
+    let extrasTotal = 0;
+    let seatFeesTotal = 0;
+
+    const passengersPayload = this.passengers.map((p) => {
+      // Trova i dati per-passenger dal booking stopover
+      const ps = (this.stopoverData.passengers || []).find((x: any) => x.passengerId === p.index);
+      const perFlight = isFirst ? ps?.firstFlight : ps?.secondFlight;
+
+      const ticketClass = this.capitalizeFirstLetter(perFlight?.ticketClass || flightInfo.autoClass || 'economy');
+      const selectedSeatCode: string | undefined = (perFlight?.seatSelection === 'manual' && perFlight?.selectedSeat) ? perFlight.selectedSeat : undefined;
+      const assignedSeatId = selectedSeatCode ? (seatMap[selectedSeatCode] ?? null) : -1; // -1 => auto
+      const isSeatManuallySelected = !!selectedSeatCode;
+      const seatSelectionPrice = isSeatManuallySelected ? 15.0 : 0.0;
+
+      const selectedExtrasIds: number[] = Array.isArray(perFlight?.selectedExtras) ? perFlight.selectedExtras : [];
+      const selectedExtrasMap: Record<string, boolean> = {};
+      selectedExtrasIds.forEach(id => selectedExtrasMap[id.toString()] = true);
+
+      // Accumuli per totalAmount
+      flightsTotal += this.getFlightPriceByClass(flight, ticketClass);
+      extrasTotal += selectedExtrasIds.reduce((tot, id) => tot + this.getExtraPrice(id), 0);
+      seatFeesTotal += seatSelectionPrice;
+
+      return {
+        index: p.index,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        type: p.type,
+        ticketClass,
+        salutation: p.salutation,
+        assignedSeatId: assignedSeatId === null ? null : assignedSeatId, // null o numero; -1 indica auto
+        selectedExtras: selectedExtrasMap,
+        isSeatManuallySelected,
+        seatSelectionPrice
+      };
     });
 
-    // Calcola il prezzo per questo specifico volo
-    const flight = flightId === parseInt(this.stopoverData.firstFlight.id) 
-      ? this.stopoverData.firstFlight.flight 
-      : this.stopoverData.secondFlight.flight;
-    
-    const flightData = flightId === parseInt(this.stopoverData.firstFlight.id) 
-      ? this.stopoverData.firstFlight 
-      : this.stopoverData.secondFlight;
-    
-    const flightPrice = this.getFlightPriceByClass(flight, ticketClass);
-    const extrasPrice = selectedExtras.reduce((total: number, extraId: number) => {
-      return total + this.getExtraPrice(extraId);
-    }, 0);
-    
-    // Calcola il prezzo della selezione posti per questo volo
-    const seatSelectionPrice = (flightData.seatSelection === 'manual' && flightData.selectedSeat) ? 15.00 : 0;
-    
-    const singleFlightTotal = (flightPrice + extrasPrice + seatSelectionPrice) * this.passengers.length;
-
     const paymentData = {
-      flightId: flightId,
-      passengers: this.passengers.map((passenger, index) => ({
-        index: passenger.index,
-        firstName: passenger.firstName,
-        lastName: passenger.lastName,
-        type: passenger.type,
-        ticketClass: this.capitalizeFirstLetter(ticketClass),
-        salutation: passenger.salutation,
-        assignedSeatId: (flightData.seatSelection === 'manual' && flightData.selectedSeat) ? null : null, // Gestito dal backend
-        selectedExtras: extrasForPassengers[index] || {},
-        isSeatManuallySelected: flightData.seatSelection === 'manual' && flightData.selectedSeat,
-        seatSelectionPrice: seatSelectionPrice
-      })),
+      flightId,
+      passengers: passengersPayload,
       paymentDetails: {
         cardNumber: this.paymentForm.cardNumber.replace(/\s/g, ''),
         cardHolderName: this.paymentForm.cardHolderName,
-        totalAmount: singleFlightTotal // Prezzo corretto per questo singolo volo incluso il posto
+        totalAmount: flightsTotal + extrasTotal + seatFeesTotal
       },
       billingAddress: this.paymentForm.billingAddress
     };
-
-    console.log(`Payment data for flight ${flightId}:`, {
-      flightPrice,
-      extrasPrice,
-      seatSelectionPrice,
-      seatSelection: flightData.seatSelection,
-      selectedSeat: flightData.selectedSeat,
-      singleFlightTotal,
-      passengerCount: this.passengers.length
-    });
 
     return paymentData;
   }
@@ -888,24 +864,29 @@ export class PaymentComponent implements OnInit {
       return 0;
     }
 
-    const firstFlight = this.stopoverData.firstFlight;
-    const secondFlight = this.stopoverData.secondFlight;
-    let totalSeatPrice = 0;
-
     // Prezzo standard per la selezione manuale dei posti (come nei voli singoli)
     const seatSelectionPrice = 15.00;
 
-    // Primo volo
-    if (firstFlight.seatSelection === 'manual' && firstFlight.selectedSeat) {
-      totalSeatPrice += seatSelectionPrice;
+    // Se abbiamo dati per-passenger, somma per ciascun passeggero
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      let total = 0;
+      for (const ps of this.stopoverData.passengers) {
+        if (ps.firstFlight?.seatSelection === 'manual' && ps.firstFlight?.selectedSeat) {
+          total += seatSelectionPrice;
+        }
+        if (ps.secondFlight?.seatSelection === 'manual' && ps.secondFlight?.selectedSeat) {
+          total += seatSelectionPrice;
+        }
+      }
+      return total;
     }
 
-    // Secondo volo
-    if (secondFlight.seatSelection === 'manual' && secondFlight.selectedSeat) {
-      totalSeatPrice += seatSelectionPrice;
-    }
-
-    // Moltiplica per il numero di passeggeri
+    // Compatibilità: calcolo aggregato precedente
+    const firstFlight = this.stopoverData.firstFlight;
+    const secondFlight = this.stopoverData.secondFlight;
+    let totalSeatPrice = 0;
+    if (firstFlight.seatSelection === 'manual' && firstFlight.selectedSeat) totalSeatPrice += seatSelectionPrice;
+    if (secondFlight.seatSelection === 'manual' && secondFlight.selectedSeat) totalSeatPrice += seatSelectionPrice;
     return totalSeatPrice * this.passengers.length;
   }
 
@@ -914,10 +895,14 @@ export class PaymentComponent implements OnInit {
     if (!this.isStopover || !this.stopoverData) {
       return this.isSeatsManuallySelected();
     }
-
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      return this.stopoverData.passengers.some((ps: any) =>
+        (ps.firstFlight?.seatSelection === 'manual' && ps.firstFlight?.selectedSeat) ||
+        (ps.secondFlight?.seatSelection === 'manual' && ps.secondFlight?.selectedSeat)
+      );
+    }
     const firstFlight = this.stopoverData.firstFlight;
     const secondFlight = this.stopoverData.secondFlight;
-
     return (firstFlight.seatSelection === 'manual' && firstFlight.selectedSeat) ||
            (secondFlight.seatSelection === 'manual' && secondFlight.selectedSeat);
   }
@@ -927,23 +912,23 @@ export class PaymentComponent implements OnInit {
     if (!this.isStopover || !this.stopoverData) {
       return '';
     }
-
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      let firstCount = 0;
+      let secondCount = 0;
+      for (const ps of this.stopoverData.passengers) {
+        if (ps.firstFlight?.seatSelection === 'manual' && ps.firstFlight?.selectedSeat) firstCount++;
+        if (ps.secondFlight?.seatSelection === 'manual' && ps.secondFlight?.selectedSeat) secondCount++;
+      }
+      if (firstCount + secondCount > 0) {
+        return `Posti manuali - Primo: ${firstCount}, Secondo: ${secondCount}`;
+      }
+      return 'Assegnazione automatica';
+    }
     const firstFlight = this.stopoverData.firstFlight;
     const secondFlight = this.stopoverData.secondFlight;
-    const manualSeats = [];
-
-    if (firstFlight.seatSelection === 'manual' && firstFlight.selectedSeat) {
-      manualSeats.push(`Primo volo: ${firstFlight.selectedSeat}`);
-    }
-
-    if (secondFlight.seatSelection === 'manual' && secondFlight.selectedSeat) {
-      manualSeats.push(`Secondo volo: ${secondFlight.selectedSeat}`);
-    }
-
-    if (manualSeats.length > 0) {
-      return `Posti selezionati manualmente (${manualSeats.join(', ')})`;
-    }
-
-    return 'Assegnazione automatica';
+    const manualSeats = [] as string[];
+    if (firstFlight.seatSelection === 'manual' && firstFlight.selectedSeat) manualSeats.push(`Primo volo: ${firstFlight.selectedSeat}`);
+    if (secondFlight.seatSelection === 'manual' && secondFlight.selectedSeat) manualSeats.push(`Secondo volo: ${secondFlight.selectedSeat}`);
+    return manualSeats.length > 0 ? `Posti selezionati manualmente (${manualSeats.join(', ')})` : 'Assegnazione automatica';
   }
 }
