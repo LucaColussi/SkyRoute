@@ -135,30 +135,46 @@ export class PriceService {
   // Inizializza il breakdown dei prezzi basato sui posti selezionati
   initializePriceBreakdownFromSeats(selectedSeats: any[]): void {
     const flight = this.getSelectedFlight();
-    if (!flight) return;
-
-    // Determina la classe in base ai posti selezionati
-    const selectedClass = this.determineClassFromSeats(selectedSeats);
-    
-    // Aggiorna la classe selezionata nel volo
-    flight.selectedClass = selectedClass;
-    localStorage.setItem(PriceService.STORAGE_KEYS.SELECTED_FLIGHT, JSON.stringify(flight));
-    localStorage.setItem(PriceService.STORAGE_KEYS.SELECTED_CLASS, selectedClass);
+    if (!flight || !selectedSeats || selectedSeats.length === 0) return;
 
     const passengerCount = this.getPassengerCount();
-    const basePrice = this.getBasePriceForClass(flight, selectedClass);
-    
-    // Il prezzo "selezione posti" è solo il costo aggiuntivo per la selezione manuale
-    // Non il prezzo completo della classe (che è già incluso in basePrice)
-    const seatSelectionPrice = 15.00; // Costo fisso per la selezione manuale del posto
+
+    // Calcola la somma dei prezzi base per ogni passeggero in base alla classe del posto selezionato
+    const toClass = (c: string): 'economy' | 'business' | 'first' => {
+      const lc = (c || '').toLowerCase();
+      if (lc.includes('first')) return 'first';
+      if (lc.includes('business')) return 'business';
+      return 'economy';
+    };
+
+    const priceForSeatClass = (cls: 'economy' | 'business' | 'first'): number => {
+      switch (cls) {
+        case 'economy': return flight.economyPrice;
+        case 'business': return flight.businessPrice;
+        case 'first': return flight.firstClassPrice;
+      }
+    };
+
+    const classes = selectedSeats.map(seat => toClass(seat.seatClass));
+    const baseSum = classes.reduce((sum, cls) => sum + priceForSeatClass(cls), 0);
+
+    // Classe rappresentativa: la più alta presente
+    const representativeClass: 'economy' | 'business' | 'first' = classes.includes('first')
+      ? 'first'
+      : (classes.includes('business') ? 'business' : 'economy');
+
+    const avgBasePrice = passengerCount > 0 ? baseSum / passengerCount : 0;
+
+    // Prezzo fisso per selezione manuale posto (per passeggero)
+    const seatSelectionPrice = 15.00;
     const totalSeatsPrice = seatSelectionPrice * passengerCount;
 
     const breakdown: PriceBreakdown = {
-      basePrice: basePrice,
-      ticketClass: selectedClass,
+      basePrice: avgBasePrice,
+      ticketClass: representativeClass,
       seatsPrice: totalSeatsPrice,
       extrasPrice: 0,
-      totalPrice: (basePrice * passengerCount) + totalSeatsPrice,
+      totalPrice: (avgBasePrice * passengerCount) + totalSeatsPrice,
       passengerCount: passengerCount
     };
 

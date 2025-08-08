@@ -96,54 +96,70 @@ export class LuggagesComponent implements OnInit {
   
   // Nuova funzione per inizializzare il prezzo base
   initializeBasePricing(): void {
-    if (this.passengers.length > 0) {
-      // Usa la classe del primo passeggero (dovrebbero essere tutti uguali per assegnazione casuale)
-      const firstPassengerClass = this.passengers[0].ticketClass?.toLowerCase() || 'economy';
-      
-      // Carica i dettagli del volo per ottenere i prezzi
-      const flightId = localStorage.getItem('selectedFlightId');
-      if (flightId) {
-        this.http.get<any>(`${environment.apiUrl}/public/flights/id/${parseInt(flightId)}`).subscribe({
-          next: (flight) => {
-            let basePrice = 0;
-            switch (firstPassengerClass) {
-              case 'economy':
-                basePrice = flight.economyPrice || 99.99;
-                break;
-              case 'business':
-                basePrice = flight.businessPrice || 199.99;
-                break;
-              case 'first':
-              case 'first class':
-                basePrice = flight.firstClassPrice || 399.99;
-                break;
-              default:
-                basePrice = flight.economyPrice || 99.99;
-            }
-            
-            console.log('💰 LUGGAGES DEBUG - initializeBasePricing():');
-            console.log('💰 LUGGAGES DEBUG - Classe selezionata:', firstPassengerClass);
-            console.log('💰 LUGGAGES DEBUG - Prezzo base per classe:', basePrice);
-            console.log('💰 LUGGAGES DEBUG - Numero passeggeri:', this.passengers.length);
-            
-            // Inizializza il PriceService con il prezzo corretto
-            this.priceService.initializePriceBreakdown(
-              basePrice,
-              firstPassengerClass as 'economy' | 'business' | 'first',
-              this.passengers.length
-            );
-            
-            this.calculateTotalPrice();
-          },
-          error: (err) => {
-            console.error('Errore nel caricamento del volo per i prezzi:', err);
-            // Fallback con prezzi di default
-            this.priceService.initializePriceBreakdown(99.99, 'economy', this.passengers.length);
-            this.calculateTotalPrice();
-          }
-        });
-      }
+    if (this.passengers.length === 0) {
+      return;
     }
+
+    const flightId = localStorage.getItem('selectedFlightId');
+    if (!flightId) {
+      return;
+    }
+
+    this.http.get<any>(`${environment.apiUrl}/public/flights/id/${parseInt(flightId)}`).subscribe({
+      next: (flight) => {
+        // Mappa helper per normalizzare la classe
+        const normalize = (cls: string | undefined): 'economy' | 'business' | 'first' => {
+          const c = (cls || 'economy').toLowerCase();
+          if (c.includes('first')) return 'first';
+          if (c.includes('business')) return 'business';
+          return 'economy';
+        };
+
+        // Prezzo per classe dal volo
+        const priceByClass = (cls: 'economy' | 'business' | 'first') => {
+          switch (cls) {
+            case 'economy': return flight.economyPrice || 0;
+            case 'business': return flight.businessPrice || 0;
+            case 'first': return flight.firstClassPrice || 0;
+          }
+        };
+
+        // Somma dinamica per passeggero
+        const perPassengerPrices = this.passengers.map(p => priceByClass(normalize(p.ticketClass)));
+        const baseSum = perPassengerPrices.reduce((a, b) => a + b, 0);
+        const count = this.passengers.length;
+
+        // Classe rappresentativa per il label (la più alta presente)
+        const hasFirst = this.passengers.some(p => normalize(p.ticketClass) === 'first');
+        const hasBusiness = this.passengers.some(p => normalize(p.ticketClass) === 'business');
+        const representativeClass: 'economy' | 'business' | 'first' = hasFirst ? 'first' : (hasBusiness ? 'business' : 'economy');
+
+        const avgBasePrice = count > 0 ? baseSum / count : 0;
+
+        console.log('💰 LUGGAGES DEBUG - initializeBasePricing() dinamico:');
+        console.log('💰 Somma base per passeggeri:', baseSum);
+        console.log('💰 Conteggio passeggeri:', count);
+        console.log('💰 Prezzo medio base:', avgBasePrice);
+        console.log('💰 Classe rappresentativa:', representativeClass);
+
+        // Inizializza il breakdown con prezzo medio così che basePrice*passengerCount = baseSum
+        this.priceService.initializePriceBreakdown(
+          avgBasePrice,
+          representativeClass,
+          count
+        );
+
+        this.calculateTotalPrice();
+      },
+      error: (err) => {
+        console.error('Errore nel caricamento del volo per i prezzi:', err);
+        // Fallback: considera tutti economy
+        const count = this.passengers.length;
+        const base = 99.99;
+        this.priceService.initializePriceBreakdown(base, 'economy', count);
+        this.calculateTotalPrice();
+      }
+    });
   }
   
   // Nuova funzione per gestire il prezzo dei posti
@@ -238,15 +254,32 @@ export class LuggagesComponent implements OnInit {
   loadFlightData(): void {
     const flightId = localStorage.getItem('selectedFlightId');
     const flightCode = localStorage.getItem('selectedFlightCode');
-    
-    if (flightId) {
-      this.flightData.flightId = parseInt(flightId, 10);
+
+    // Se ID/codice mancanti o incoerenti, prova a ripristinare da selectedFlight
+    if (!flightId || !flightCode) {
+      const selectedFlight = localStorage.getItem('selectedFlight');
+      if (selectedFlight) {
+        try {
+          const f = JSON.parse(selectedFlight);
+          if (f?.id && f?.flightCode) {
+            localStorage.setItem('selectedFlightId', String(f.id));
+            localStorage.setItem('selectedFlightCode', f.flightCode);
+          }
+        } catch {}
+      }
     }
     
-    if (flightCode) {
-      this.flightData.flightCode = flightCode;
+    const finalFlightId = parseInt(localStorage.getItem('selectedFlightId') || '0', 10);
+
+    if (finalFlightId > 0) {
+      this.flightData.flightId = finalFlightId;
+    }
+    
+    const finalFlightCode = localStorage.getItem('selectedFlightCode') || '';
+    if (finalFlightCode) {
+      this.flightData.flightCode = finalFlightCode;
       
-      // Carica i dettagli completi del volo per ottenere gli ID degli aeroporti
+      // Carica i dettagli completi del volo (route, prezzi aggiornati)
       this.http.get<any>(`${environment.apiUrl}/public/flights/id/${this.flightData.flightId}`).subscribe({
         next: (flight) => {
           console.log('Dettagli volo caricati:', flight);
@@ -258,15 +291,23 @@ export class LuggagesComponent implements OnInit {
             
             if (flight.route.departureCityName) {
               this.flightData.departureCity = flight.route.departureCityName;
+            } else if (flight.departureCity) {
+              this.flightData.departureCity = flight.departureCity;
             }
             if (flight.route.arrivalCityName) {
               this.flightData.arrivalCity = flight.route.arrivalCityName;
+            } else if (flight.arrivalCity) {
+              this.flightData.arrivalCity = flight.arrivalCity;
             }
+          } else {
+            // Fallback a campi piani
+            if (flight.departureCity) this.flightData.departureCity = flight.departureCity;
+            if (flight.arrivalCity) this.flightData.arrivalCity = flight.arrivalCity;
           }
           
-          if (flight.airlineName) {
-            this.flightData.airlineName = flight.airlineName;
-          }
+          if (flight.airline?.name) this.flightData.airlineName = flight.airline.name;
+          if (flight.flightCode) this.flightData.flightCode = flight.flightCode;
+          if (flight.id) this.flightData.flightId = flight.id;
           
           // Dopo aver caricato i dati del volo, carica gli extra degli aeroporti
           this.loadAirportExtras();

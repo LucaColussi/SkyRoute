@@ -150,6 +150,24 @@ export class SeatsSelectionComponent implements OnInit {
         this.flight = flight;
         this.flightId = flight.id;
         this.flightCode = flight.flightCode;
+
+        // Sync: aggiorna subito il volo selezionato nel PriceService e nel localStorage
+        // per evitare inconsistenze quando si passa a /luggages
+        try {
+          this.priceService.saveSelectedFlight(flight);
+        } catch (e) {
+          // Fallback in caso di errori imprevisti
+          localStorage.setItem('selectedFlightId', String(flight.id));
+          localStorage.setItem('selectedFlightCode', flight.flightCode);
+          localStorage.setItem('selectedFlight', JSON.stringify({
+            id: flight.id,
+            flightCode: flight.flightCode,
+            economyPrice: flight.economyPrice,
+            businessPrice: flight.businessPrice,
+            firstClassPrice: flight.firstClassPrice,
+            selectedClass: 'economy'
+          }));
+        }
         
         // Aggiorna le informazioni del volo visualizzate
         this.flightInfo = {
