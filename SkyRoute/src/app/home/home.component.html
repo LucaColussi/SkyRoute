@@ -6,7 +6,7 @@
       <script src="https://cdn.tailwindcss.com"></script>
       <title>SkyRoute - Prenota il tuo volo</title>
    </head>
-   <body class="bg-gray-200 min-h-screen text-gray-800 flex flex-col">
+   <body class="bg-gray-200 min-h-screen text-gray-900 flex flex-col">
     
       <!-- NAVBAR -->
     <nav class="bg-gray-900 text-white">
@@ -20,9 +20,9 @@
           @if (isLoggedIn) {
             <div class="relative">
               <button 
-                class="flex items-center space-x-1 text-sm font-medium tracking-wide text-gray-200 hover:text-blue-400 transition-colors"
+                class="flex items-center space-x-1 text-sm font-medium tracking-wide text-white hover:text-blue-400 transition-colors"
                 (click)="navigateToProfile()">
-                <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white">
+                <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-white text-gray-900">
                   {{userName.charAt(0).toUpperCase()}}
                 </span>
                 <span>{{userName}}</span>
@@ -32,15 +32,15 @@
             <!-- Se l'utente non è loggato, mostra login e register -->
             <a
               routerLink="/login"
-              class="text-sm font-medium uppercase tracking-wide text-gray-200 
-                     hover:text-blue-400 transition-colors"
+              class="text-sm font-medium uppercase tracking-wide text-white 
+                     hover:text-gray-400 transition-colors"
             >
               Login
             </a>
             <a
               routerLink="/register"
-              class="text-sm font-medium uppercase tracking-wide 
-                     bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition"
+              class="text-sm font-medium uppercase tracking-wide text-white 
+                     hover:text-gray-400 transition-colors"
             >
               Register
             </a>
@@ -54,8 +54,7 @@
          <!-- HERO + SEARCH FORM -->
          <header class="relative h-[70vh] bg-cover bg-center">
             <div class="container mx-auto h-full flex flex-col justify-center items-center text-center px-4">
-               <h1 class="text-4xl md:text-5xl font-extrabold mb-3">Trova il tuo volo ideale</h1>
-               <p class="text-lg text-gray-200 mb-8">Cerca voli specifici o esplora tutte le destinazioni disponibili.</p>
+               <h1 class="text-gray-900 text-4xl md:text-5xl font-extrabold mb-11">Trova il tuo volo ideale</h1>
                <form (ngSubmit)="searchFlights()" class="w-full max-w-4xl bg-white rounded-xl shadow-xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                      <label for="from" class="block text-sm font-medium text-gray-700">Partenza</label>
@@ -85,13 +84,13 @@
                         [(ngModel)]="departureDate"
                         name="departureDate"
                         class="mt-1 w-full border border-gray-300 rounded-md shadow-sm px-3 py-2
-                        focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
                         />
                   </div>
                   <button
                      type="submit"
-                     class="col-span-full bg-blue-600 text-white px-6 py-3 font-semibold rounded-xl
-                     hover:bg-blue-700 transition"
+                     class="col-span-full bg-gray-900 text-white px-6 py-3 font-semibold rounded-xl
+                     hover:bg-gray-700 transition"
                      >
                    Cerca voli
                   </button>
@@ -100,7 +99,7 @@
          </header>
       </main>
       <!-- FOOTER -->
-      <footer class="bg-gray-900 text-gray-400 py-6">
+      <footer class="bg-gray-900 text-white py-6">
          <div class="container mx-auto text-center">
             <p>© 2025 SkyRoute. Tutti i diritti riservati.</p>
             <div class="mt-2 flex justify-center gap-4">

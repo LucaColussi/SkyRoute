@@ -47,7 +47,7 @@ import { Subject } from 'rxjs';
 })
 export class CityAutocompleteComponent implements OnInit {
   @Input() placeholder = 'Inserisci città...';
-  @Input() inputClass = 'mt-1 w-full border border-gray-300 rounded-md shadow-sm px-3 py-2 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500';
+  @Input() inputClass = 'mt-1 w-full border border-gray-300 rounded-md shadow-sm px-3 py-2 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900';
   @Input() required = false;
   @Input() value = '';
   

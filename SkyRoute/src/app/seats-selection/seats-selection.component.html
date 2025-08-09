@@ -10,7 +10,6 @@
     </div>
   </nav>
 
-  <!-- PROGRESS BAR -->
   <div class="flex items-center justify-center py-4">
     <img src="/assets/icons/passeggero_grigio_transparent.png" alt="Passeggero" class="w-8 h-8 object-contain" />
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -20,7 +19,11 @@
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
     </svg>
-    <img src="/assets/icons/bagagli_grigio_transparent.png" alt="Bagagli" class="w-8 h-8 object-contain" />
+    <img src="/assets/icons/extra_grigio_transparent.png" alt="Bagagli" class="w-8 h-8 object-contain" />
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+    <img src="/assets/icons/payment_gray_transparent.png" alt="Pagamento" class="w-10 h-10 object-contain" />
   </div>
   
   <!-- STATO DI CARICAMENTO -->
@@ -57,11 +60,11 @@
     <!-- VOLO CARD -->
     <div class="sticky top-16 z-40 px-6">
       <div class="flex justify-center items-start">
-        <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-7xl flex items-center justify-between">
+        <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-7xl relative flex items-center justify-between">
           <div class="text-2xl font-semibold text-gray-800">{{ flightInfo.airline }}</div>
-          <div class="text-center">
+          <div class="absolute left-1/2 transform -translate-x-1/2">
             <p class="text-xl font-bold flex items-center justify-center">{{ flightInfo.departure }} ✈ {{ flightInfo.arrival }}</p>
-            <p class="text-gray-500 mt-1">{{ flightInfo.departureDate }} • {{ flightInfo.departureTime }}</p>
+            <p class="text-gray-500 mt-1 text-center">{{ flightInfo.departureDate }} • {{ flightInfo.departureTime }}</p>
           </div>
           <div class="flex items-center justify-end">
             <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
@@ -78,9 +81,7 @@
 
     <!-- TITOLO SEZIONE -->
     <div class="max-w-7xl mx-auto mt-8 px-6">
-      <h1 class="text-3xl font-bold text-gray-800">Seleziona i posti dei passeggeri</h1>
-      <p class="text-gray-600 mt-2">Scegli i posti migliori per ciascun passeggero</p>
-      
+      <h1 class="text-3xl font-bold text-gray-800">Seleziona i posti dei passeggeri</h1>      
       <!-- Selezione passeggeri -->
       <div class="mt-6 bg-white rounded-xl p-6 shadow-md">
         <h2 class="text-lg font-semibold mb-4">Passeggeri</h2>
@@ -102,7 +103,6 @@
               </div>
               <div>
                 <div class="font-medium">{{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}</div>
-                <div class="text-sm text-gray-500">{{ passenger.type }}</div>
               </div>
             </div>
             
@@ -119,11 +119,6 @@
           </div>
         </div>
         
-        <div class="mt-4 p-3 bg-yellow-50 border-l-4 border-yellow-500 rounded">
-          <p class="text-sm text-yellow-800">
-            <strong>Istruzioni:</strong> Seleziona un passeggero e poi clicca su un posto disponibile per assegnarlo.
-          </p>
-        </div>
       </div>
     </div>
 
@@ -151,14 +146,6 @@
             </div>
             <span class="text-sm text-gray-800">Non disponibile</span>
           </div>
-          <div class="flex items-center">
-            <div class="w-10 h-10 border-2 border-blue-500 bg-blue-100 rounded-lg mr-2 flex items-center justify-center text-blue-500">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <span class="text-sm text-gray-800">Selezionato</span>
-          </div>
         </div>
       </div>
     </div>
@@ -167,7 +154,7 @@
     <div class="max-w-7xl mx-auto mt-6 px-6">
       <div class="bg-white rounded-xl shadow-md p-6 overflow-x-auto">
         <!-- CABINA AEREO -->
-        <div class="min-w-max relative">
+        <div class="min-w-max relative flex flex-col items-center">
           <!-- Corridoio e posti -->
           <div class="h-12 w-1/2 mx-auto mb-8 bg-gray-200 rounded-t-full flex items-center justify-center">
             <span class="text-sm text-gray-600">Cabina di pilotaggio</span>
@@ -179,10 +166,10 @@
               <h3 class="text-lg font-bold text-purple-800">First Class</h3>
             </div>
             
-            <div *ngFor="let row of getRowsForClass('first')" class="flex items-center mb-4">
-              <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+            <div *ngFor="let row of getRowsForClass('first')" class="mb-4 relative">
+              <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
               
-              <div class="flex gap-1">
+              <div class="flex gap-1 justify-center">
                 <ng-container *ngFor="let seat of getSeatsForRow(row); let i = index">
                   <!-- Spazio corridoio -->
                   <div *ngIf="i === getSeatsForRow(row).length / 2" class="w-8"></div>
@@ -220,10 +207,10 @@
               <h3 class="text-lg font-bold text-blue-800">Business Class</h3>
             </div>
             
-            <div *ngFor="let row of getRowsForClass('business')" class="flex items-center mb-4">
-              <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+            <div *ngFor="let row of getRowsForClass('business')" class="mb-4 relative">
+              <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
               
-              <div class="flex gap-1">
+              <div class="flex gap-1 justify-center">
                 <ng-container *ngFor="let seat of getSeatsForRow(row); let i = index">
                   <!-- Spazio corridoio -->
                   <div *ngIf="i === getSeatsForRow(row).length / 2" class="w-8"></div>
@@ -261,10 +248,10 @@
               <h3 class="text-lg font-bold text-green-800">Economy Class</h3>
             </div>
             
-            <div *ngFor="let row of getRowsForClass('economy')" class="flex items-center mb-4">
-              <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+            <div *ngFor="let row of getRowsForClass('economy')" class="mb-4 relative">
+              <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
               
-              <div class="flex gap-1">
+              <div class="flex gap-1 justify-center">
                 <ng-container *ngFor="let seat of getSeatsForRow(row); let i = index">
                   <!-- Spazio corridoio -->
                   <div *ngIf="i === getSeatsForRow(row).length / 2" class="w-8"></div>

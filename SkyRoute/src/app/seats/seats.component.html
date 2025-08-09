@@ -29,12 +29,11 @@
 <!-- VOLO CARD -->
 <div class="sticky top-16 z-40 px-6">
   <div class="flex justify-center items-start">
-    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
+    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 relative flex items-center justify-between">
       <div class="text-2xl font-semibold text-gray-800">{{ flightData.airline }}</div>
-      <div class="text-center">
+      <div class="absolute left-1/2 transform -translate-x-1/2">
         <p class="text-xl font-bold flex items-center justify-center">{{ flightData.departure }} ✈ {{ flightData.arrival }}</p>
-        <p class="text-gray-500 mt-1">{{ flightData.departureDate }}</p>
-        <p *ngIf="isStopoverFlight()" class="text-blue-600 font-medium mt-1">{{ getCurrentStepInfo() }}</p>
+        <p class="text-gray-500 mt-1 text-center">{{ flightData.departureDate }}</p>
       </div>
       <div class="flex items-center justify-end">
         <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
@@ -59,7 +58,7 @@
             POSTI PER IL TUO VOLO
           </h2>
           <h2 class="text-2xl font-bold text-gray-800 flex items-center" *ngIf="isStopoverFlight()">
-            POSTI PER {{ getCurrentStepInfo().toUpperCase() }}
+            SELEZIONE POSTI
           </h2>
           <p class="mt-4 text-gray-600">
             Viaggia più comodamente e accanto ai tuoi amici di viaggio a partire da 15,00€
@@ -75,13 +74,9 @@
                 </div>
                 <div>
                   <span class="font-medium">{{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}</span>
-                  <span class="text-sm text-gray-500 ml-2">({{ passenger.type }})</span>
                 </div>
               </li>
             </ul>
-            <p class="mt-3 text-sm text-gray-600">
-              Nella prossima schermata potrai selezionare un posto a sedere per ogni passeggero.
-            </p>
           </div>
         </div>
       </div>
@@ -89,20 +84,32 @@
       <!-- LATO DESTRO: OPZIONI -->
       <div class="space-y-6">
 <!-- Opzione 1: selezione manuale dei posti -->
-<div class="border border-gray-200 rounded-2xl p-6 flex items-center justify-between">
-  <div class="flex items-center space-x-4">
-    <div>
-      <div class="font-semibold text-lg">Scegliere i migliori posti disponibili</div>
-      <div class="text-gray-500">A partire da 15,00€ per tratta.</div>
+<div
+  class="border rounded-2xl p-6 transition-transform cursor-pointer"
+  [ngClass]="{
+    'border-blue-800 bg-blue-50 scale-105': selectedOption === 'best',
+    'border-gray-200': selectedOption !== 'best'
+  }"
+  (click)="selectOption('best')"
+>
+  <div class="flex items-center justify-between">
+    <div class="flex items-center space-x-4">
+      <div>
+        <div class="font-semibold text-lg text-gray-700">Scegliere i migliori posti disponibili</div>
+        <div class="text-gray-500">A partire da 15,00€ per tratta.</div>
+      </div>
     </div>
+    <button
+      class="w-12 h-12 border-2 rounded-full flex items-center justify-center transition"
+      [ngClass]="{
+        'border-blue-800 text-blue-800 bg-blue-100': selectedOption === 'best',
+        'border-blue-800 text-blue-800': selectedOption !== 'best'
+      }"
+    >
+      <span *ngIf="selectedOption === 'best'" class="text-2xl font-bold">✓</span>
+      <span *ngIf="selectedOption !== 'best'" class="text-2xl font-bold">+</span>
+    </button>
   </div>
-  <button
-    class="w-12 h-12 border-2 rounded-full flex items-center justify-center transition
-           border-blue-800 text-blue-800"
-    (click)="navigateToSeatSelection()"
-  >
-    <span class="text-2xl font-bold">+</span>
-  </button>
 </div>
 
         <!-- Opzione 2: Assegnazione casuale -->
@@ -152,7 +159,7 @@
                 <div class="flex items-center space-x-3">
                   <div class="text-right">
                     <div class="font-semibold text-gray-800">€{{ getClassPrice('economy').toFixed(2) }}</div>
-                    <div class="text-xs text-gray-500">per persona</div>
+                    <div class="text-xs text-gray-500"></div>
                   </div>
                   <div class="w-5 h-5 rounded-full border-2"
                        [ngClass]="{
@@ -180,7 +187,7 @@
                 <div class="flex items-center space-x-3">
                   <div class="text-right">
                     <div class="font-semibold text-gray-800">€{{ getClassPrice('business').toFixed(2) }}</div>
-                    <div class="text-xs text-gray-500">per persona</div>
+                    <div class="text-xs text-gray-500"></div>
                   </div>
                   <div class="w-5 h-5 rounded-full border-2"
                        [ngClass]="{
@@ -208,7 +215,7 @@
                 <div class="flex items-center space-x-3">
                   <div class="text-right">
                     <div class="font-semibold text-gray-800">€{{ getClassPrice('first').toFixed(2) }}</div>
-                    <div class="text-xs text-gray-500">per persona</div>
+                    <div class="text-xs text-gray-500"></div>
                   </div>
                   <div class="w-5 h-5 rounded-full border-2"
                        [ngClass]="{
@@ -230,9 +237,19 @@
 <!-- BOTTONE CONTINUA -->
 <div class="flex justify-center mt-4 px-6 mb-8">
   <div class="w-full max-w-5xl flex justify-end">
-    <!-- Bottone per selezione manuale -->
+    <!-- Bottone per selezione manuale dei posti -->
     <button
-      *ngIf="selectedOption !== 'random'"
+      *ngIf="selectedOption === 'best'"
+      (click)="navigateToSeatSelection()"
+      class="font-semibold uppercase px-6 py-3 rounded-lg transition
+             bg-blue-900 text-white hover:bg-blue-700"
+    >
+      Seleziona Posti
+    </button>
+    
+    <!-- Bottone per continuare senza selezione -->
+    <button
+      *ngIf="selectedOption !== 'random' && selectedOption !== 'best'"
       routerLink="/luggages"
       [disabled]="!selectedOption"
       class="font-semibold uppercase px-6 py-3 rounded-lg transition
