@@ -96,7 +96,7 @@ export class AirlineDashboardComponent implements OnInit {
       hasWifi: [false],
       // Campi per la configurazione
       totalRows: [10, [Validators.required, Validators.min(1)]],
-      seatsPerRow: [6, [Validators.required, Validators.min(1)]],
+      seatsPerRow: [6, [Validators.required, Validators.min(1), Validators.max(8)]],
       firstClassRows: [1, [Validators.required, Validators.min(0)]],
       businessClassRows: [2, [Validators.required, Validators.min(0)]],
       economyClassRows: [7, [Validators.required, Validators.min(0)]]
@@ -798,4 +798,4 @@ export class AirlineDashboardComponent implements OnInit {
     
     return Array.from({ length: maxSeatsToShow }, (_, i) => seatLetters[i]);
   }
-} 
+}

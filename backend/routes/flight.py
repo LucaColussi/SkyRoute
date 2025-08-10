@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Airline, Flight, Route, City, Airplane, AirlineRoute, Ticket, AirplaneConfiguration
+from database import db, Airline, Flight, Route, City, Airplane, AirlineRoute, Ticket, AirplaneConfiguration, FlightExtra
 from .blueprint import routes_bp, create_preflight_response
 
 @routes_bp.route('/airline/routes/<int:route_id>/previous-flight-code', methods=['GET'])

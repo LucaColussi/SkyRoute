@@ -128,16 +128,20 @@
                 </div>
               </div>
               <div>
-                <label for="seatsPerRow" class="block text-sm font-medium text-gray-700 mb-1">Posti per riga</label>
+                <label for="seatsPerRow" class="block text-sm font-medium text-gray-700 mb-1">Posti per riga <span class="text-gray-400">(max 8)</span></label>
                 <input 
                   type="number"
                   id="seatsPerRow"
                   formControlName="seatsPerRow"
                   class="w-full p-2 border border-gray-300 rounded-md"
                   min="1"
+                  max="8"
                 >
                 <div *ngIf="airplaneForm.get('seatsPerRow')?.errors?.['required'] && airplaneForm.get('seatsPerRow')?.touched" class="text-red-500 text-sm mt-1">
                   Numero di posti per riga obbligatorio
+                </div>
+                <div *ngIf="airplaneForm.get('seatsPerRow')?.errors?.['max'] && airplaneForm.get('seatsPerRow')?.touched" class="text-red-500 text-sm mt-1">
+                  Il numero massimo consentito è 8
                 </div>
               </div>
             </div>
@@ -1013,4 +1017,4 @@
       </div>
     </div>
   </main>
-</div> 
+</div>

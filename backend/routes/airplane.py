@@ -142,11 +142,17 @@ def add_airplane_with_config():
         db.session.add(airplane)
         db.session.flush()  # Flush per ottenere l'ID prima del commit
         
+        # Validazione seatsPerRow (1..8)
+        seats_per_row = int(config_data['seatsPerRow'])
+        if seats_per_row < 1 or seats_per_row > 8:
+            db.session.rollback()
+            return jsonify({"error": "Il numero di posti per riga deve essere compreso tra 1 e 8"}), 400
+        
         # Poi crea la configurazione
         config = AirplaneConfiguration(
             idAirplane=airplane.registration,
             totalRows=config_data['totalRows'],
-            seatsPerRow=config_data['seatsPerRow'],
+            seatsPerRow=seats_per_row,
             firstClassRows=config_data['firstClassRows'],
             businessClassRows=config_data['businessClassRows'],
             economyClassRows=config_data['economyClassRows'],
@@ -163,7 +169,7 @@ def add_airplane_with_config():
         
         # Genera posti First Class
         for row in range(current_row, current_row + config_data['firstClassRows']):
-            for col in range(config_data['seatsPerRow']):
+            for col in range(seats_per_row):
                 seat = Seat(
                     rowNumber=row,
                     seatLetter=seat_letters[col],
@@ -177,7 +183,7 @@ def add_airplane_with_config():
         
         # Genera posti Business Class
         for row in range(current_row, current_row + config_data['businessClassRows']):
-            for col in range(config_data['seatsPerRow']):
+            for col in range(seats_per_row):
                 seat = Seat(
                     rowNumber=row,
                     seatLetter=seat_letters[col],
@@ -191,9 +197,9 @@ def add_airplane_with_config():
         
         # Genera posti Economy Class
         for row in range(current_row, current_row + config_data['economyClassRows']):
-            for col in range(config_data['seatsPerRow']):
+            for col in range(seats_per_row):
                 # Solo i posti del corridoio o finestrino in economy hanno più spazio
-                has_more_space = col == 0 or col == config_data['seatsPerRow'] - 1
+                has_more_space = col == 0 or col == seats_per_row - 1
                 seat = Seat(
                     rowNumber=row,
                     seatLetter=seat_letters[col],

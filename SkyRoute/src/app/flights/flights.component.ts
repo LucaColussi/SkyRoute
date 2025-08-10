@@ -96,11 +96,32 @@ export class FlightsComponent implements OnInit {
     this.flightService.searchFlights(filters).subscribe({
       next: (flights) => {
         this.flights = flights;
-        // Calcola i voli con scali
-        this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
+        // Se entrambe le città sono impostate, calcoliamo gli scali usando l'intero set di voli
+        if (this.searchParams?.from && this.searchParams?.to) {
+          this.flightService.getFlights().subscribe({
+            next: (allFlights) => {
+              const allStopovers = this.flightService.calculateFlightsWithStopovers(allFlights);
+              const fromVal = (this.searchParams && this.searchParams.from) ? this.searchParams.from.trim().toLowerCase() : '';
+              const toVal = (this.searchParams && this.searchParams.to) ? this.searchParams.to.trim().toLowerCase() : '';
+              this.flightsWithStopovers = allStopovers.filter(s =>
+                s.firstFlight.departureCity.toLowerCase() === fromVal &&
+                s.secondFlight.arrivalCity.toLowerCase() === toVal
+              );
+              this.loading = false;
+            },
+            error: () => {
+              // fallback: nessuno scalo
+              this.flightsWithStopovers = [];
+              this.loading = false;
+            }
+          });
+        } else {
+          // Comportamento precedente: calcolo scali sui voli filtrati
+          this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
+          this.loading = false;
+        }
         console.log('🔍 Risultati ricerca - Voli diretti:', this.flights.length);
         console.log('🔍 Risultati ricerca - Voli con scali:', this.flightsWithStopovers.length);
-        this.loading = false;
       },
       error: (err) => {
         this.error = 'Errore nella ricerca dei voli. Riprova più tardi.';
@@ -169,9 +190,28 @@ export class FlightsComponent implements OnInit {
     this.flightService.searchFlights(filters).subscribe({
       next: (flights) => {
         this.flights = flights;
-        // Calcola i voli con scali dopo aver filtrato i voli diretti
-        this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
-        this.loading = false;
+        // Se la ricerca ha entrambe le città, ricalcola gli scali con tutti i voli e filtra per from/to richiesti
+        if (this.searchParams?.from && this.searchParams?.to) {
+          this.flightService.getFlights().subscribe({
+            next: (allFlights) => {
+              const allStopovers = this.flightService.calculateFlightsWithStopovers(allFlights);
+              const fromVal = (this.searchParams && this.searchParams.from) ? this.searchParams.from.trim().toLowerCase() : '';
+              const toVal = (this.searchParams && this.searchParams.to) ? this.searchParams.to.trim().toLowerCase() : '';
+              this.flightsWithStopovers = allStopovers.filter(s =>
+                s.firstFlight.departureCity.toLowerCase() === fromVal &&
+                s.secondFlight.arrivalCity.toLowerCase() === toVal
+              );
+              this.loading = false;
+            },
+            error: () => {
+              this.flightsWithStopovers = [];
+              this.loading = false;
+            }
+          });
+        } else {
+          this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
+          this.loading = false;
+        }
       },
       error: (err) => {
         this.error = 'Errore nell\'applicazione dei filtri. Riprova più tardi.';
