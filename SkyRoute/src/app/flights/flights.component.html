@@ -51,7 +51,8 @@
            <div class="space-y-3">
               <label class="flex items-center space-x-3 cursor-pointer">
               <input type="checkbox" 
-                    class="form-checkbox h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500" 
+                    class="h-4 w-4 rounded border-gray-300 focus:ring-blue-900" 
+                    style="accent-color: #1e3a8a;"
                     [checked]="showStopovers"
                     (change)="toggleStopovers($event)">
               <span class="text-sm text-gray-700">Mostra voli con scalo</span>
@@ -115,7 +116,8 @@
               <label *ngFor="let airline of airlines" class="flex items-center space-x-3 cursor-pointer">
                 <input 
                   type="checkbox" 
-                  class="form-checkbox h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500" 
+                  class="h-4 w-4 rounded border-gray-300 focus:ring-blue-900" 
+                  style="accent-color: #1e3a8a;"
                   [checked]="isAirlineSelected(airline.iataCode)"
                   (change)="onAirlineChange($event, airline.iataCode)">
                 <span class="text-sm text-gray-700">{{ airline.name }}</span>
@@ -207,8 +209,8 @@
           <!-- Card dinamica per ogni volo diretto -->
           <div *ngFor="let flight of flights" class="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 border border-gray-100 mb-4 overflow-hidden">
              <!-- Header con compagnia aerea -->
-             <div class="bg-gradient-to-r from-blue-50 to-blue-100 px-6 py-4 border-b border-blue-200">
-                <div class="text-lg font-semibold text-blue-800">{{ flight.airline?.name || 'Compagnia Sconosciuta' }}</div>
+             <div class="bg-gradient-to-r from-blue-900/40 to-blue-950/60 px-6 py-4 border-b border-blue-200">
+                <div class="text-lg font-semibold text-gray-900">{{ flight.airline?.name || 'Compagnia Sconosciuta' }}</div>
              </div>
              
              <!-- Contenuto principale -->
@@ -246,21 +248,21 @@
                    
                    <!-- Prezzo e pulsante -->
                    <div class="text-right ml-6">
-                      <div class="text-2xl font-bold text-blue-600 mb-2">€{{ flight.economyPrice }}</div>
+                      <div class="text-2xl font-bold text-gray-900 mb-2">€{{ flight.economyPrice }}</div>
                       
                       <!-- Pulsante per utenti autenticati -->
                       <a *ngIf="isUserLoggedIn()" 
                          (click)="selectFlight(flight)" 
                          [routerLink]="['/ticket']" 
                          [queryParams]="{flightId: flight.id}" 
-                         class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
+                         class="bg-gray-900 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
                          Seleziona
                       </a>
                       
                       <!-- Pulsante per utenti non autenticati - redirect al login -->
                       <button *ngIf="!isUserLoggedIn()"
                               (click)="selectFlight(flight)" 
-                              class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
+                              class="bg-gray-900 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium text-sm inline-block cursor-pointer">
                         Seleziona
                       </button>
                    </div>

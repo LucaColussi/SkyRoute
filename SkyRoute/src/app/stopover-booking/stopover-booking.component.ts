@@ -627,11 +627,11 @@ export class StopoverBookingComponent implements OnInit {
     const row = parseInt(seat);
     
     if (this.firstClassRows.includes(row)) {
-      return 'bg-purple-200 border-2 border-purple-500 hover:bg-purple-300';
+      return 'bg-purple-200 hover:bg-purple-300';
     } else if (this.businessClassRows.includes(row)) {
-      return 'bg-blue-200 border-2 border-blue-500 hover:bg-blue-300';
+      return 'bg-blue-200 hover:bg-blue-300';
     } else {
-      return 'bg-green-200 border-2 border-green-500 hover:bg-green-300';
+      return 'bg-green-200 hover:bg-green-300';
     }
   }
 

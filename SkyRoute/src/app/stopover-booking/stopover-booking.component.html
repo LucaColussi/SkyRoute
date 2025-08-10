@@ -219,20 +219,12 @@
               </div>
               <span class="text-sm text-gray-800">Non disponibile</span>
             </div>
-            <div class="flex items-center">
-              <div class="w-10 h-10 border-2 border-blue-500 bg-blue-100 rounded-lg mr-2 flex items-center justify-center text-blue-500">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <span class="text-sm text-gray-800">Selezionato</span>
-            </div>
           </div>
         </div>
 
         <!-- Airplane cabin -->
         <div class="bg-white rounded-xl shadow-md p-6 overflow-x-auto">
-          <div class="min-w-max relative">
+          <div class="min-w-max relative flex flex-col items-center">
             <!-- Cockpit -->
             <div class="h-12 w-1/2 mx-auto mb-8 bg-gray-200 rounded-t-full flex items-center justify-center">
               <span class="text-sm text-gray-600">Cabina di pilotaggio</span>
@@ -244,10 +236,10 @@
                 <h4 class="text-lg font-bold text-purple-800">First Class</h4>
               </div>
               
-              <div *ngFor="let row of firstClassRows" class="flex items-center mb-4">
-                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              <div *ngFor="let row of firstClassRows" class="mb-4 relative">
+                <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
                 
-                <div class="flex gap-1">
+                <div class="flex gap-1 justify-center">
                   <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
                     <!-- Corridor space -->
                     <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
@@ -274,10 +266,10 @@
                 <h4 class="text-lg font-bold text-blue-800">Business Class</h4>
               </div>
               
-              <div *ngFor="let row of businessClassRows" class="flex items-center mb-4">
-                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              <div *ngFor="let row of businessClassRows" class="mb-4 relative">
+                <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
                 
-                <div class="flex gap-1">
+                <div class="flex gap-1 justify-center">
                   <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
                     <!-- Corridor space -->
                     <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
@@ -304,10 +296,10 @@
                 <h4 class="text-lg font-bold text-green-800">Economy Class</h4>
               </div>
               
-              <div *ngFor="let row of economyClassRows" class="flex items-center mb-4">
-                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              <div *ngFor="let row of economyClassRows" class="mb-4 relative">
+                <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
                 
-                <div class="flex gap-1">
+                <div class="flex gap-1 justify-center">
                   <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
                     <!-- Corridor space -->
                     <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
@@ -352,7 +344,7 @@
           (click)="proceedToFirstFlightExtras()"
           [disabled]="!canProceedToFirstFlightExtras()"
           [class]="canProceedToFirstFlightExtras() ? 
-            'bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium' :
+            'bg-gray-900 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium' :
             'bg-gray-300 text-gray-500 px-6 py-2 rounded-lg cursor-not-allowed font-medium'">
           Continua agli Extra
         </button>
@@ -574,7 +566,7 @@
 
         <!-- Airplane cabin -->
         <div class="bg-white rounded-xl shadow-md p-6 overflow-x-auto">
-          <div class="min-w-max relative">
+          <div class="min-w-max relative flex flex-col items-center">
             <!-- Cockpit -->
             <div class="h-12 w-1/2 mx-auto mb-8 bg-gray-200 rounded-t-full flex items-center justify-center">
               <span class="text-sm text-gray-600">Cabina di pilotaggio</span>
@@ -586,10 +578,10 @@
                 <h4 class="text-lg font-bold text-purple-800">First Class</h4>
               </div>
               
-              <div *ngFor="let row of firstClassRows" class="flex items-center mb-4">
-                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              <div *ngFor="let row of firstClassRows" class="mb-4 relative">
+                <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
                 
-                <div class="flex gap-1">
+                <div class="flex gap-1 justify-center">
                   <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
                     <!-- Corridor space -->
                     <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
@@ -616,10 +608,10 @@
                 <h4 class="text-lg font-bold text-blue-800">Business Class</h4>
               </div>
               
-              <div *ngFor="let row of businessClassRows" class="flex items-center mb-4">
-                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              <div *ngFor="let row of businessClassRows" class="mb-4 relative">
+                <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
                 
-                <div class="flex gap-1">
+                <div class="flex gap-1 justify-center">
                   <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
                     <!-- Corridor space -->
                     <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>
@@ -646,10 +638,10 @@
                 <h4 class="text-lg font-bold text-green-800">Economy Class</h4>
               </div>
               
-              <div *ngFor="let row of economyClassRows" class="flex items-center mb-4">
-                <div class="w-10 text-right mr-4 font-semibold">{{ row }}</div>
+              <div *ngFor="let row of economyClassRows" class="mb-4 relative">
+                <div class="absolute -left-12 top-1/2 transform -translate-y-1/2 w-10 text-right font-semibold">{{ row }}</div>
                 
-                <div class="flex gap-1">
+                <div class="flex gap-1 justify-center">
                   <ng-container *ngFor="let seatLetter of seatLetters; let i = index">
                     <!-- Corridor space -->
                     <div *ngIf="i === seatLetters.length / 2" class="w-8"></div>

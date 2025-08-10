@@ -28,7 +28,7 @@
 </div>
 
 <!-- VOLO CARD -->
-<div class="sticky top-16 z-40 px-6">
+
   <div class="flex justify-center items-start">
     <!-- Volo Singolo -->
     <div *ngIf="!isStopover" class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-260 flex items-center justify-between">
@@ -46,7 +46,7 @@
           </div>
         </div>
       </div>
-    </div>
+
 
     <!-- Volo con Scalo -->
     <div *ngIf="isStopover && stopoverData" class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-full">
@@ -158,7 +158,7 @@
                 (input)="formatCardNumber()"
                 placeholder="1234 5678 9012 3456"
                 maxlength="19"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent card-input"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 card-input"
                 required
               />
               <div class="card-logos">
@@ -179,7 +179,7 @@
                 (input)="formatExpiryDate()"
                 placeholder="MM/AA"
                 maxlength="5"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 required
               />
             </div>
@@ -196,7 +196,7 @@
                 (input)="formatCVV()"
                 placeholder="123"
                 maxlength="3"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 required
               />
             </div>
@@ -210,8 +210,8 @@
                 type="text"
                 id="cardHolderName"
                 [(ngModel)]="paymentForm.cardHolderName"
-                placeholder="Nome come appare sulla carta"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase"
+                placeholder="Nome e Cognome"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 uppercase"
                 required
               />
             </div>
@@ -233,7 +233,7 @@
                 id="street"
                 [(ngModel)]="paymentForm.billingAddress.street"
                 placeholder="Via, numero civico"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 required
               />
             </div>
@@ -248,7 +248,7 @@
                 id="city"
                 [(ngModel)]="paymentForm.billingAddress.city"
                 placeholder="Città"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 required
               />
             </div>
@@ -263,7 +263,7 @@
                 id="postalCode"
                 [(ngModel)]="paymentForm.billingAddress.postalCode"
                 placeholder="12345"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 required
               />
             </div>
@@ -276,7 +276,7 @@
               <select
                 id="country"
                 [(ngModel)]="paymentForm.billingAddress.country"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 required
               >
                 <option value="Italia">Italia</option>
@@ -314,7 +314,7 @@
                       <span class="text-blue-600">🪑 Posto selezionato manualmente</span>
                     </ng-container>
                     <ng-container *ngIf="!passenger.assignedSeatId || passenger.assignedSeatId === -1">
-                      <span class="text-green-600">🎲 Posto assegnato automaticamente</span>
+                      <span class="text-green-600"> Posto assegnato automaticamente</span>
                     </ng-container>
                   </p>
                 </div>
@@ -428,7 +428,7 @@
     
     <button
       (click)="processPayment()"
-      class="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+      class="px-8 py-3 bg-gray-900 text-white font-semibold rounded-lg hover:bg-gray-700 transition-colors flex items-center"
       [disabled]="loading"
     >
       <div *ngIf="loading" class="loading-spinner mr-2"></div>

@@ -242,7 +242,7 @@
       *ngIf="selectedOption === 'best'"
       (click)="navigateToSeatSelection()"
       class="font-semibold uppercase px-6 py-3 rounded-lg transition
-             bg-blue-900 text-white hover:bg-blue-700"
+             bg-gray-900 text-white hover:bg-gray-700"
     >
       Seleziona Posti
     </button>
@@ -253,7 +253,7 @@
       routerLink="/luggages"
       [disabled]="!selectedOption"
       class="font-semibold uppercase px-6 py-3 rounded-lg transition
-             bg-blue-900 text-white hover:bg-blue-700
+             bg-gray-900 text-white hover:bg-gray-700
              disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       Continua
@@ -265,7 +265,7 @@
       (click)="continueWithRandomSeats()"
       [disabled]="!selectedRandomClass"
       class="font-semibold uppercase px-6 py-3 rounded-lg transition
-             bg-blue-900 text-white hover:bg-blue-700
+             bg-gray-900 text-white hover:bg-gray-700
              disabled:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       Continua con assegnazione casuale

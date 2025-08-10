@@ -36,7 +36,7 @@
       <div class="text-center">
         <p class="text-xl font-bold flex items-center justify-center">{{ flightData.departureCity }} ✈ {{ flightData.arrivalCity }}</p>
         <p class="text-gray-500 mt-1">{{ flightData.departureTime }} • {{ flightData.arrivalTime }}</p>
-        <p *ngIf="isStopoverFlight()" class="text-blue-600 font-medium mt-1">{{ getCurrentStepInfo() }}</p>
+        <p *ngIf="isStopoverFlight()" class="text-gray-900 font-medium mt-1">{{ getCurrentStepInfo() }}</p>
       </div>
       <div class="flex items-center justify-end">
         <div class="border border-gray-200 rounded-lg px-4 py-2 flex flex-col items-end hover:scale-110 transition-transform">
@@ -133,44 +133,38 @@
       </div>
 
       <!-- Grid degli extra della compagnia aerea -->
-      <div class="grid gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div *ngFor="let extra of airlineExtras"
-          class="border-2 rounded-2xl p-6 transition-all duration-200 cursor-pointer hover:shadow-lg transform hover:-translate-y-1"
+          class="border-2 rounded-xl p-4 transition-all duration-200 cursor-pointer hover:shadow-md"
           [ngClass]="{
-            'border-blue-500 bg-gradient-to-r from-blue-50 to-blue-100 shadow-md': isExtraSelected(extra.id),
+            'border-blue-500 bg-gradient-to-r from-blue-50 to-blue-100 shadow-sm': isExtraSelected(extra.id),
             'border-gray-200 hover:border-blue-300 bg-white': !isExtraSelected(extra.id)
           }"
           (click)="toggleExtra(extra.id)"
         >
+          <div class="flex items-start justify-between mb-2">
+            <h3 class="text-lg font-bold text-gray-800 flex-1 mr-3">{{ extra.name }}</h3>
+            <button
+              class="w-8 h-8 border-2 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0"
+              [ngClass]="{
+                'border-blue-500 text-blue-500 bg-blue-50': isExtraSelected(extra.id),
+                'border-gray-300 text-gray-400 hover:border-blue-400 hover:text-blue-400': !isExtraSelected(extra.id)
+              }"
+            >
+              <span *ngIf="isExtraSelected(extra.id)" class="text-lg font-bold">✓</span>
+              <span *ngIf="!isExtraSelected(extra.id)" class="text-lg font-bold">+</span>
+            </button>
+          </div>
+          
+          <p class="text-gray-600 mb-3 text-sm leading-relaxed">{{ extra.description }}</p>
+          
           <div class="flex items-center justify-between">
-            <div class="flex-1">
-              <div class="flex items-start justify-between mb-3">
-                <h3 class="text-xl font-bold text-gray-800">{{ extra.name }}</h3>
-                <div class="ml-4">
-                  <button
-                    class="w-12 h-12 border-2 rounded-full flex items-center justify-center transition-all duration-200"
-                    [ngClass]="{
-                      'border-blue-500 text-blue-500 bg-blue-50 shadow-sm': isExtraSelected(extra.id),
-                      'border-gray-300 text-gray-400 hover:border-blue-400 hover:text-blue-400': !isExtraSelected(extra.id)
-                    }"
-                  >
-                    <span *ngIf="isExtraSelected(extra.id)" class="text-2xl font-bold">✓</span>
-                    <span *ngIf="!isExtraSelected(extra.id)" class="text-2xl font-bold">+</span>
-                  </button>
-                </div>
-              </div>
-              
-              <p class="text-gray-600 mb-4 leading-relaxed">{{ extra.description }}</p>
-              
-              <div class="flex items-center justify-between">
-                <div class="flex items-center">
-                  <span class="text-2xl font-bold text-blue-700">{{ extra.price | number:'1.2-2' }}€</span>
-                  <span class="text-sm text-gray-500 ml-2">per passeggero</span>
-                </div>
-                <div *ngIf="isExtraSelected(extra.id)" class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
-                  Selezionato
-                </div>
-              </div>
+            <div class="flex items-center">
+              <span class="text-xl font-bold text-gray-900">{{ extra.price | number:'1.2-2' }}€</span>
+              <span class="text-xs text-gray-500 ml-1">per passeggero</span>
+            </div>
+            <div *ngIf="isExtraSelected(extra.id)" class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium">
+              Selezionato
             </div>
           </div>
         </div>
@@ -259,7 +253,7 @@
       <button
         (click)="continue()"
         class="font-semibold uppercase px-6 py-3 rounded-lg transition
-               bg-blue-900 text-white hover:bg-blue-700"
+               bg-gray-900 text-white hover:bg-gray-700"
       >
         Continua
       </button>
