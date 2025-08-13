@@ -451,6 +451,23 @@ export class StopoverBookingComponent implements OnInit {
   }
 
   // Gestione selezione extra
+  onFirstFlightSelectionModeChange(pid: number, mode: 'auto' | 'manual'): void {
+    this.firstFlightSeatSelectionMap[pid] = mode;
+    if (mode === 'auto') {
+      // Liberiamo l'eventuale posto manuale selezionato per non bloccare altri passeggeri
+      this.selectedFirstFlightSeatMap[pid] = '';
+    }
+  }
+
+  onSecondFlightSelectionModeChange(pid: number, mode: 'auto' | 'manual'): void {
+    this.secondFlightSeatSelectionMap[pid] = mode;
+    if (mode === 'auto') {
+      // Liberiamo l'eventuale posto manuale selezionato per non bloccare altri passeggeri
+      this.selectedSecondFlightSeatMap[pid] = '';
+    }
+  }
+
+  // Gestione selezione extra
   toggleFirstFlightExtra(extraId: number): void {
     const pid = this.selectedPassengerId;
     this.selectedFirstFlightExtrasByPassenger[pid] = this.selectedFirstFlightExtrasByPassenger[pid] || {};
@@ -566,6 +583,13 @@ export class StopoverBookingComponent implements OnInit {
   // Selezione posti
   selectFirstFlightSeat(seat: string): void {
     const pid = this.selectedPassengerId;
+    if (this.isFirstFlightSeatOccupied(seat)) {
+      return;
+    }
+    if (this.isSeatAlreadyChosen('first', seat, pid)) {
+      alert('Questo posto è già stato selezionato da un altro passeggero nella stessa prenotazione.');
+      return;
+    }
     if (!this.isFirstFlightSeatOccupied(seat) && !this.isSeatAlreadyChosen('first', seat, pid)) {
       this.selectedFirstFlightSeatMap[pid] = seat;
       const seatClass = this.getSelectedSeatClass(seat);
@@ -575,6 +599,13 @@ export class StopoverBookingComponent implements OnInit {
 
   selectSecondFlightSeat(seat: string): void {
     const pid = this.selectedPassengerId;
+    if (this.isSecondFlightSeatOccupied(seat)) {
+      return;
+    }
+    if (this.isSeatAlreadyChosen('second', seat, pid)) {
+      alert('Questo posto è già stato selezionato da un altro passeggero nella stessa prenotazione.');
+      return;
+    }
     if (!this.isSecondFlightSeatOccupied(seat) && !this.isSeatAlreadyChosen('second', seat, pid)) {
       this.selectedSecondFlightSeatMap[pid] = seat;
       const seatClass = this.getSelectedSeatClass(seat);
@@ -602,25 +633,80 @@ export class StopoverBookingComponent implements OnInit {
     return seatData ? seatData.booked : false;
   }
 
-  // Stili per i posti
-  getFirstFlightSeatClass(seat: string): string {
-    if (this.isFirstFlightSeatOccupied(seat)) {
-      return 'bg-gray-200 border-2 border-gray-400 cursor-not-allowed';
-    } else if (this.selectedFirstFlightSeatMap[this.selectedPassengerId] === seat) {
-      return this.getSeatSelectedClass(seat);
+  // Helper: un posto è disabilitato se occupato o selezionato da un altro passeggero
+  isFirstFlightSeatDisabled(seat: string): boolean {
+    return this.isFirstFlightSeatOccupied(seat) || this.isSeatAlreadyChosen('first', seat, this.selectedPassengerId);
+  }
+
+  isSecondFlightSeatDisabled(seat: string): boolean {
+    return this.isSecondFlightSeatOccupied(seat) || this.isSeatAlreadyChosen('second', seat, this.selectedPassengerId);
+  }
+
+  // Ritorna l'id del passeggero che ha selezionato il posto (se presente)
+  private getSeatOccupantId(which: 'first' | 'second', seat: string): number | null {
+    const map = which === 'first' ? this.selectedFirstFlightSeatMap : this.selectedSecondFlightSeatMap;
+    const found = Object.entries(map).find(([, s]) => s === seat);
+    return found ? Number(found[0]) : null;
+  }
+
+  getFirstFlightSeatOccupant(seat: string): number | null {
+    return this.getSeatOccupantId('first', seat);
+  }
+
+  getSecondFlightSeatOccupant(seat: string): number | null {
+    return this.getSeatOccupantId('second', seat);
+  }
+
+  private isSeatChosenByOther(which: 'first' | 'second', seat: string, currentPid: number = this.selectedPassengerId): boolean {
+    const occ = this.getSeatOccupantId(which, seat);
+    return occ !== null && occ !== currentPid;
+  }
+
+  // Classi per un posto selezionato da un altro passeggero (tono 300 per coerenza con flusso singolo)
+  private getSeatSelectedByOtherClass(seat: string): string {
+    const row = parseInt(seat);
+    if (this.firstClassRows.includes(row)) {
+      return 'bg-purple-300 border-2 border-purple-500 ring-2 ring-purple-500 cursor-not-allowed';
+    } else if (this.businessClassRows.includes(row)) {
+      return 'bg-blue-300 border-2 border-blue-500 ring-2 ring-blue-500 cursor-not-allowed';
     } else {
-      return this.getSeatAvailableClass(seat);
+      return 'bg-green-300 border-2 border-green-500 ring-2 ring-green-500 cursor-not-allowed';
     }
   }
 
+  // Stili per i posti
+  getFirstFlightSeatClass(seat: string): string {
+    // Prenotato a DB → grigio
+    if (this.isFirstFlightSeatOccupied(seat)) {
+      return 'bg-gray-200 border-2 border-gray-400 cursor-not-allowed';
+    }
+    // Selezionato da altro passeggero in questa prenotazione → tono 300 con outline
+    if (this.isSeatChosenByOther('first', seat)) {
+      return this.getSeatSelectedByOtherClass(seat);
+    }
+    // Selezionato dal passeggero corrente → tono 400 con outline
+    if (this.selectedFirstFlightSeatMap[this.selectedPassengerId] === seat) {
+      return this.getSeatSelectedClass(seat);
+    }
+    // Disponibile
+    return this.getSeatAvailableClass(seat);
+  }
+
   getSecondFlightSeatClass(seat: string): string {
+    // Prenotato a DB → grigio
     if (this.isSecondFlightSeatOccupied(seat)) {
       return 'bg-gray-200 border-2 border-gray-400 cursor-not-allowed';
-    } else if (this.selectedSecondFlightSeatMap[this.selectedPassengerId] === seat) {
-      return this.getSeatSelectedClass(seat);
-    } else {
-      return this.getSeatAvailableClass(seat);
     }
+    // Selezionato da altro passeggero in questa prenotazione → tono 300 con outline
+    if (this.isSeatChosenByOther('second', seat)) {
+      return this.getSeatSelectedByOtherClass(seat);
+    }
+    // Selezionato dal passeggero corrente → tono 400 con outline
+    if (this.selectedSecondFlightSeatMap[this.selectedPassengerId] === seat) {
+      return this.getSeatSelectedClass(seat);
+    }
+    // Disponibile
+    return this.getSeatAvailableClass(seat);
   }
 
   private getSeatAvailableClass(seat: string): string {

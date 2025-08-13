@@ -133,6 +133,7 @@
               name="firstFlightSelection" 
               value="auto"
               [(ngModel)]="firstFlightSeatSelectionMap[selectedPassengerId]"
+              (ngModelChange)="onFirstFlightSelectionModeChange(selectedPassengerId, $event)"
               class="mr-3">
             <label for="auto-first" class="font-medium text-gray-800">Selezione Automatica</label>
           </div>
@@ -183,6 +184,7 @@
               name="firstFlightSelection" 
               value="manual"
               [(ngModel)]="firstFlightSeatSelectionMap[selectedPassengerId]"
+              (ngModelChange)="onFirstFlightSelectionModeChange(selectedPassengerId, $event)"
               class="mr-3">
             <label for="manual-first" class="font-medium text-gray-800">Selezione Manuale</label>
           </div>
@@ -254,6 +256,10 @@
                       <svg *ngIf="isFirstFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                       </svg>
+                      <div *ngIf="getFirstFlightSeatOccupant(row + seatLetter) !== null"
+                           class="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-gray-200 text-gray-700">
+                        {{ getFirstFlightSeatOccupant(row + seatLetter) }}
+                      </div>
                     </div>
                   </ng-container>
                 </div>
@@ -284,6 +290,10 @@
                       <svg *ngIf="isFirstFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                       </svg>
+                      <div *ngIf="getFirstFlightSeatOccupant(row + seatLetter) !== null"
+                           class="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-gray-200 text-gray-700">
+                        {{ getFirstFlightSeatOccupant(row + seatLetter) }}
+                      </div>
                     </div>
                   </ng-container>
                 </div>
@@ -314,6 +324,10 @@
                       <svg *ngIf="isFirstFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                       </svg>
+                      <div *ngIf="getFirstFlightSeatOccupant(row + seatLetter) !== null"
+                           class="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-gray-200 text-gray-700">
+                        {{ getFirstFlightSeatOccupant(row + seatLetter) }}
+                      </div>
                     </div>
                   </ng-container>
                 </div>
@@ -467,6 +481,7 @@
               name="secondFlightSelection" 
               value="auto"
               [(ngModel)]="secondFlightSeatSelectionMap[selectedPassengerId]"
+              (ngModelChange)="onSecondFlightSelectionModeChange(selectedPassengerId, $event)"
               class="mr-3">
             <label for="auto-second" class="font-medium text-gray-800">Selezione Automatica</label>
           </div>
@@ -517,6 +532,7 @@
               name="secondFlightSelection" 
               value="manual"
               [(ngModel)]="secondFlightSeatSelectionMap[selectedPassengerId]"
+              (ngModelChange)="onSecondFlightSelectionModeChange(selectedPassengerId, $event)"
               class="mr-3">
             <label for="manual-second" class="font-medium text-gray-800">Selezione Manuale</label>
           </div>
@@ -596,6 +612,10 @@
                       <svg *ngIf="isSecondFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                       </svg>
+                      <div *ngIf="getSecondFlightSeatOccupant(row + seatLetter) !== null"
+                           class="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-gray-200 text-gray-700">
+                        {{ getSecondFlightSeatOccupant(row + seatLetter) }}
+                      </div>
                     </div>
                   </ng-container>
                 </div>
@@ -626,6 +646,10 @@
                       <svg *ngIf="isSecondFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                       </svg>
+                      <div *ngIf="getSecondFlightSeatOccupant(row + seatLetter) !== null"
+                           class="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-gray-200 text-gray-700">
+                        {{ getSecondFlightSeatOccupant(row + seatLetter) }}
+                      </div>
                     </div>
                   </ng-container>
                 </div>
@@ -656,6 +680,10 @@
                       <svg *ngIf="isSecondFlightSeatOccupied(row + seatLetter)" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                       </svg>
+                      <div *ngIf="getSecondFlightSeatOccupant(row + seatLetter) !== null"
+                           class="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-gray-200 text-gray-700">
+                        {{ getSecondFlightSeatOccupant(row + seatLetter) }}
+                      </div>
                     </div>
                   </ng-container>
                 </div>
