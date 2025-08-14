@@ -329,8 +329,9 @@
               </div>
               <div class="text-right">
                 <p class="font-semibold text-gray-900">
-                  {{ (baseTicketPrice + getPassengerExtrasTotal(passenger)) | number:'1.2-2' }}€
+                  {{ (getPassengerBasePrice(passenger) + getPassengerExtrasTotal(passenger)) | number:'1.2-2' }}€
                 </p>
+                <p class="text-xs text-gray-500">Totale Biglietti</p>
               </div>
             </div>
           </div>
@@ -342,19 +343,19 @@
           <div *ngIf="isStopover && stopoverData">
             <div class="flex justify-between mb-2">
               <span class="text-gray-600">Primo Volo - {{ stopoverData.firstFlight.autoClass | titlecase }} ({{ passengers.length }})</span>
-              <span class="text-gray-900">{{ (getFirstFlightPrice() * passengers.length) | number:'1.2-2' }}€</span>
+              <span class="text-gray-900">{{ getFirstFlightTotalPrice() | number:'1.2-2' }}€</span>
             </div>
             <div class="flex justify-between mb-2">
               <span class="text-gray-600">Secondo Volo - {{ stopoverData.secondFlight.autoClass | titlecase }} ({{ passengers.length }})</span>
-              <span class="text-gray-900">{{ (getSecondFlightPrice() * passengers.length) | number:'1.2-2' }}€</span>
+              <span class="text-gray-900">{{ getSecondFlightTotalPrice() | number:'1.2-2' }}€</span>
             </div>
-            <div class="flex justify-between mb-2" *ngIf="getFirstFlightExtrasPrice() > 0">
+            <div class="flex justify-between mb-2" *ngIf="getFirstFlightTotalExtrasPrice() > 0">
               <span class="text-gray-600">Extra Primo Volo ({{ passengers.length }})</span>
-              <span class="text-gray-900">{{ (getFirstFlightExtrasPrice() * passengers.length) | number:'1.2-2' }}€</span>
+              <span class="text-gray-900">{{ getFirstFlightTotalExtrasPrice() | number:'1.2-2' }}€</span>
             </div>
-            <div class="flex justify-between mb-2" *ngIf="getSecondFlightExtrasPrice() > 0">
+            <div class="flex justify-between mb-2" *ngIf="getSecondFlightTotalExtrasPrice() > 0">
               <span class="text-gray-600">Extra Secondo Volo ({{ passengers.length }})</span>
-              <span class="text-gray-900">{{ (getSecondFlightExtrasPrice() * passengers.length) | number:'1.2-2' }}€</span>
+              <span class="text-gray-900">{{ getSecondFlightTotalExtrasPrice() | number:'1.2-2' }}€</span>
             </div>
             <div class="flex justify-between mb-2">
               <span class="text-gray-600">

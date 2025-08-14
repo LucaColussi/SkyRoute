@@ -439,6 +439,36 @@ export class PaymentComponent implements OnInit {
     return this.getSelectedExtrasIds(passenger)
       .reduce((total, extraId) => total + this.getExtraPrice(extraId), 0);
   }
+
+  // Metodo per calcolare il prezzo base per singolo passeggero (voli soltanto)
+  getPassengerBasePrice(passenger: Passenger): number {
+    if (this.isStopover && this.stopoverData) {
+      // Per voli con scalo: somma dei due voli per questo passeggero specifico
+      let flightPrice = 0;
+      
+      if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+        // Trova il passeggero corrispondente nei dati stopover
+        const stopoverPassenger = this.stopoverData.passengers[passenger.index];
+        if (stopoverPassenger) {
+          const firstClass = stopoverPassenger.firstFlight?.ticketClass || this.stopoverData.firstFlight.autoClass;
+          const secondClass = stopoverPassenger.secondFlight?.ticketClass || this.stopoverData.secondFlight.autoClass;
+          flightPrice += this.getFlightPriceByClass(this.stopoverData.firstFlight.flight, firstClass);
+          flightPrice += this.getFlightPriceByClass(this.stopoverData.secondFlight.flight, secondClass);
+        } else {
+          // Fallback: usa le classi automatiche
+          flightPrice += this.getFirstFlightPrice() + this.getSecondFlightPrice();
+        }
+      } else {
+        // Compatibilità: usa le classi automatiche
+        flightPrice += this.getFirstFlightPrice() + this.getSecondFlightPrice();
+      }
+      
+      return flightPrice;
+    } else {
+      // Per voli singoli
+      return this.baseTicketPrice;
+    }
+  }
   
   getSelectedExtrasIds(passenger: Passenger): number[] {
     if (!passenger.selectedExtras) return [];
@@ -930,5 +960,80 @@ export class PaymentComponent implements OnInit {
     if (firstFlight.seatSelection === 'manual' && firstFlight.selectedSeat) manualSeats.push(`Primo volo: ${firstFlight.selectedSeat}`);
     if (secondFlight.seatSelection === 'manual' && secondFlight.selectedSeat) manualSeats.push(`Secondo volo: ${secondFlight.selectedSeat}`);
     return manualSeats.length > 0 ? `Posti selezionati manualmente (${manualSeats.join(', ')})` : 'Assegnazione automatica';
+  }
+
+  // Metodi per ottenere il totale per tutti i passeggeri nei voli con scalo
+  getFirstFlightTotalPrice(): number {
+    if (!this.isStopover || !this.stopoverData) {
+      return 0;
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      // Logica per-passenger: somma i prezzi di tutti i passeggeri
+      let total = 0;
+      for (const ps of this.stopoverData.passengers) {
+        const firstClass = ps.firstFlight?.ticketClass || this.stopoverData.firstFlight.autoClass;
+        total += this.getFlightPriceByClass(this.stopoverData.firstFlight.flight, firstClass);
+      }
+      return total;
+    } else {
+      // Compatibilità: calcolo aggregato precedente
+      return this.getFirstFlightPrice() * this.passengers.length;
+    }
+  }
+
+  getSecondFlightTotalPrice(): number {
+    if (!this.isStopover || !this.stopoverData) {
+      return 0;
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      // Logica per-passenger: somma i prezzi di tutti i passeggeri
+      let total = 0;
+      for (const ps of this.stopoverData.passengers) {
+        const secondClass = ps.secondFlight?.ticketClass || this.stopoverData.secondFlight.autoClass;
+        total += this.getFlightPriceByClass(this.stopoverData.secondFlight.flight, secondClass);
+      }
+      return total;
+    } else {
+      // Compatibilità: calcolo aggregato precedente
+      return this.getSecondFlightPrice() * this.passengers.length;
+    }
+  }
+
+  getFirstFlightTotalExtrasPrice(): number {
+    if (!this.isStopover || !this.stopoverData) {
+      return 0;
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      // Logica per-passenger: somma gli extra di tutti i passeggeri
+      let total = 0;
+      for (const ps of this.stopoverData.passengers) {
+        total += ps.firstFlight?.extrasTotal || 0;
+      }
+      return total;
+    } else {
+      // Compatibilità: calcolo aggregato precedente
+      return this.getFirstFlightExtrasPrice() * this.passengers.length;
+    }
+  }
+
+  getSecondFlightTotalExtrasPrice(): number {
+    if (!this.isStopover || !this.stopoverData) {
+      return 0;
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      // Logica per-passenger: somma gli extra di tutti i passeggeri
+      let total = 0;
+      for (const ps of this.stopoverData.passengers) {
+        total += ps.secondFlight?.extrasTotal || 0;
+      }
+      return total;
+    } else {
+      // Compatibilità: calcolo aggregato precedente
+      return this.getSecondFlightExtrasPrice() * this.passengers.length;
+    }
   }
 }
