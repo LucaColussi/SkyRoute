@@ -183,7 +183,8 @@ def login():
                         'firstName': passenger.firstName,
                         'lastName': passenger.lastName,
                         'email': passenger.email,
-                        'type': 'passenger'
+                        'type': 'passenger',
+                        'isAdmin': bool(getattr(passenger, 'isAdmin', False))
                     },
                     'access_token': access_token
                 })
@@ -253,7 +254,8 @@ def get_user():
                 'lastName': passenger.lastName,
                 'email': passenger.email,
                 'birthDate': passenger.birthDate.isoformat() if passenger.birthDate else None,
-                'type': 'passenger'
+                'type': 'passenger',
+                'isAdmin': bool(getattr(passenger, 'isAdmin', False))
             }), 200
         
         # Verifica se è una compagnia aerea
@@ -351,13 +353,8 @@ def get_airline_id_from_token(token):
 if __name__ == '__main__':
     with app.app_context():
         init_db(app)
-        if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
-            try:
-                if not is_db_populated():
-                    populate_db(app)
-            except Exception as e:
-                print(f"Errore durante la popolazione del database: {e}")
+        # Database population via Python is disabled; rely on init.sql
+        # to seed initial data (including the admin user).
                 
     # Avvio del server Flask
     app.run(host='0.0.0.0', port=5000, debug=True)
-

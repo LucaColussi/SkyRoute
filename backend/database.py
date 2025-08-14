@@ -41,6 +41,8 @@ class Passenger(db.Model):
     email = db.Column(db.String(255), nullable=False, unique=True)
     passwordHash = db.Column(db.String(255), nullable=False)
     birthDate = db.Column(db.Date, nullable=False)
+    # Admin flag to identify admin users
+    isAdmin = db.Column(db.Boolean, nullable=False, default=False)
     
 class Airplane(db.Model):
     __tablename__ = 'Airplane'
@@ -301,6 +303,7 @@ def populate_db(app):
             passwordHash=bcrypt.hashpw("test".encode('utf-8'), salt).decode('utf-8'),     
             birthDate="1975-01-01"
         )
+
         
         db.session.add(passenger1)
         db.session.add(passenger2)

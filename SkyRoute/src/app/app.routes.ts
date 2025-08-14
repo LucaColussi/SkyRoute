@@ -3,6 +3,7 @@ import { RegisterComponent } from './register/register.component';
 import { LoginComponent } from './login/login.component';
 import { HomeComponent } from './home/home.component';
 import { PanelComponent} from './panel/panel.component'
+import { AdminGuard } from './guards/admin.guard';
 import { UserPageComponent } from './user-page/user-page.component';
 import { FlightsComponent } from './flights/flights.component';
 import { AirlineDashboardComponent } from './airline-dashboard/airline-dashboard.component';
@@ -21,7 +22,7 @@ export const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'login', component: LoginComponent },
   { path: 'home', component: HomeComponent },
-  { path: 'panel', component: PanelComponent},
+  { path: 'panel', component: PanelComponent, canActivate: [AdminGuard]},
   { path: 'user-page', component: UserPageComponent},
   { path: 'flights', component: FlightsComponent},
   { path: 'airline-dashboard', component: AirlineDashboardComponent},

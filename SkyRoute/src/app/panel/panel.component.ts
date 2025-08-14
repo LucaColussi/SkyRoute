@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AirlineService } from '../services/airline.service';
+import { AdminService } from '../services/admin.service';
 
 interface Airline {
   id: number;
@@ -67,6 +68,11 @@ export class PanelComponent implements OnInit {
   errorMessage = '';
   searchTerm = '';
   activeTab = 'airlines';
+
+  // Users tab state
+  newUserEmailToDelete = '';
+  deletingUser = false;
+  deleteResult: { message?: string; counts?: any; deleted?: boolean } | null = null;
   
   // Modal states
   showAddAirlineModal = false;
@@ -96,7 +102,7 @@ export class PanelComponent implements OnInit {
   selectedExtraToAssociate: Extra | null = null;
   extraAssociationPrice: number | null = null;
   
-  constructor(private airlineService: AirlineService, private fb: FormBuilder) {
+  constructor(private airlineService: AirlineService, private adminService: AdminService, private fb: FormBuilder) {
     this.extraForm = this.fb.group({
       name: ['', Validators.required],
       description: [''],
@@ -121,7 +127,44 @@ export class PanelComponent implements OnInit {
       this.loadCities();
     } else if (tab === 'airports') {
       this.loadAirports();
+    } else if (tab === 'users') {
+      // no preloading required yet
     }
+  }
+
+  // Admin user deletion helpers
+  deleteUserByEmail(): void {
+    this.deleteResult = null;
+    this.errorMessage = '';
+    const email = this.newUserEmailToDelete.trim();
+    if (!email) return;
+    if (!confirm(`Confermi l'eliminazione dell'utente ${email}?`)) return;
+    this.deletingUser = true;
+    this.adminService.deleteUserByEmail(email).subscribe({
+      next: (res) => {
+        this.deleteResult = res;
+        this.deletingUser = false;
+        // After delete, verify user no longer exists
+        this.verifyUserDeleted(email);
+      },
+      error: (err) => {
+        this.errorMessage = err?.error?.error || 'Errore durante l\'eliminazione utente';
+        this.deletingUser = false;
+      }
+    });
+  }
+
+  verifyUserDeleted(email: string): void {
+    this.adminService.checkUserExists(email).subscribe({
+      next: (res) => {
+        if (this.deleteResult) {
+          this.deleteResult.message = (this.deleteResult.message || 'Operazione completata') + (res.exists ? ' (ATTENZIONE: utente ancora presente)' : ' (Verifica OK: utente non presente)');
+        }
+      },
+      error: () => {
+        // No-op; we already have a server response
+      }
+    });
   }
 
   loadPendingAirlines(): void {

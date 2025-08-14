@@ -24,6 +24,9 @@ CREATE TABLE "Extra" (
     "type" VARCHAR(50) NOT NULL
 );
 
+-- Estensioni utili
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- Tabella Passenger
 CREATE TABLE "Passenger" (
     "id" SERIAL PRIMARY KEY,
@@ -31,7 +34,8 @@ CREATE TABLE "Passenger" (
     "lastName" VARCHAR(255) NOT NULL,
     "email" VARCHAR(255) NOT NULL UNIQUE,
     "passwordHash" VARCHAR(255) NOT NULL,
-    "birthDate" DATE NOT NULL
+    "birthDate" DATE NOT NULL,
+    "isAdmin" BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- Tabella Airplane
@@ -223,11 +227,14 @@ CREATE TABLE "TicketExtra" (
 INSERT INTO "City" ("name") VALUES 
 ('Roma'), ('Milano'), ('Parigi'), ('Londra'), ('New York'), ('Tokyo');
 
--- Inserimento compagnie aeree
+-- NOTA: Le password temporanee sono documentate nei commenti ma salvate cifrate (bcrypt) in DB.
+-- Air Italia (email: info@airitalia.com) - PASSWORD TEMP: airitalia
+-- Euro Wings (email: contact@euro-wings.com) - PASSWORD TEMP: eurowings
+-- Global Air (email: support@globalair.com) - PASSWORD TEMP: globalair
 INSERT INTO "Airline" ("name", "iataCode", "icaoCode", "country", "email", "passwordHash", "requestStatus") VALUES
-('Air Italia', 'AI', 'AIT', 'Italia', 'info@airitalia.com', '$2b$12$FGDRqQOUEoYkwtpIzL0.pO91p.xABGG1q.YJ1Zc5NRcku1wWXjHq.', 'pending'),
-('Euro Wings', 'EW', 'EWG', 'Germania', 'contact@euro-wings.com', '$2b$12$FGDRqQOUEoYkwtpIzL0.pO91p.xABGG1q.YJ1Zc5NRcku1wWXjHq.', 'pending'),
-('Global Air', 'GA', 'GAL', 'USA', 'support@globalair.com', '$2b$12$FGDRqQOUEoYkwtpIzL0.pO91p.xABGG1q.YJ1Zc5NRcku1wWXjHq.', 'pending');
+('Air Italia', 'AI', 'AIT', 'Italia', 'info@airitalia.com', crypt('airitalia', gen_salt('bf', 12)), 'pending'),
+('Euro Wings', 'EW', 'EWG', 'Germania', 'contact@euro-wings.com', crypt('eurowings', gen_salt('bf', 12)), 'pending'),
+('Global Air', 'GA', 'GAL', 'USA', 'support@globalair.com', crypt('globalair', gen_salt('bf', 12)), 'pending');
 
 -- Inserimento extra
 INSERT INTO "Extra" ("name", "description", "type") VALUES
@@ -248,6 +255,10 @@ INSERT INTO "Passenger" ("firstName", "lastName", "email", "passwordHash", "birt
 ('Luigi', 'Bianchi', 'luigi.bianchi@email.com', '$2b$12$FGDRqQOUEoYkwtpIzL0.pO91p.xABGG1q.YJ1Zc5NRcku1wWXjHq.', '1990-03-22'),
 ('Sophie', 'Martin', 'sophie.martin@email.com', '$2b$12$FGDRqQOUEoYkwtpIzL0.pO91p.xABGG1q.YJ1Zc5NRcku1wWXjHq.', '1988-11-05'),
 ('Professor', 'Test', 'test@gmail.com', '$2b$12$FGDRqQOUEoYkwtpIzL0.pO91p.xABGG1q.YJ1Zc5NRcku1wWXjHq.', '1975-01-01');
+
+-- Admin user (email: admin@gmail.com, password: admin)
+INSERT INTO "Passenger" ("firstName", "lastName", "email", "passwordHash", "birthDate", "isAdmin") VALUES
+('Admin', 'User', 'admin@gmail.com', crypt('admin', gen_salt('bf', 12)), '1970-01-01', TRUE);
 
 -- Inserimento aerei
 INSERT INTO "Airplane" ("registration", "model", "hasWifi", "idAirline") VALUES

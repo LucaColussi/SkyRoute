@@ -11,6 +11,7 @@ from . import flight
 from . import route
 from . import extra  # Ora questo modulo è stato convertito
 from . import ticket
+from . import admin
 
 # Esporta il blueprint principale
 from .blueprint import routes_bp 

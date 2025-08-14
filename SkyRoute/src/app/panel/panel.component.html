@@ -58,6 +58,45 @@
         {{ errorMessage }}
       </div>
 
+      <!-- TAB UTENTI (Admin) -->
+      <div class="mb-4">
+        <button
+          (click)="setActiveTab('users')"
+          class="py-2 px-3 mr-2 border-b-2 font-medium text-sm"
+          [ngClass]="activeTab === 'users' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+        >
+          Utenti
+        </button>
+      </div>
+
+      <div *ngIf="activeTab === 'users'" class="space-y-6">
+        <h3 class="text-lg font-semibold text-gray-800">Gestione Utenti</h3>
+
+        <div class="bg-gray-50 p-4 rounded border border-gray-200">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Email utente da eliminare</label>
+          <div class="flex space-x-2">
+            <input type="email" [(ngModel)]="newUserEmailToDelete" placeholder="utente@example.com"
+                   class="flex-1 px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button (click)="deleteUserByEmail()" [disabled]="deletingUser || !newUserEmailToDelete"
+                    class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50">
+              {{ deletingUser ? 'Eliminazione...' : 'Elimina Utente' }}
+            </button>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">L'eliminazione rimuove utente, biglietti, prenotazioni e relazioni.</p>
+        </div>
+
+        <div *ngIf="deleteResult" class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded">
+          <div class="font-medium">{{ deleteResult.message }}</div>
+          <div *ngIf="deleteResult.counts" class="text-sm mt-2">
+            <div>BookedSeats: {{ deleteResult.counts.bookedSeats }}</div>
+            <div>TicketExtras: {{ deleteResult.counts.ticketExtras }}</div>
+            <div>Tickets: {{ deleteResult.counts.tickets }}</div>
+            <div>Bookings: {{ deleteResult.counts.bookings }}</div>
+            <div>Passenger: {{ deleteResult.counts.passenger }}</div>
+          </div>
+        </div>
+      </div>
+
       <!-- TAB COMPAGNIE AEREE -->
       <div *ngIf="activeTab === 'airlines'">
         <!-- Caricamento -->
@@ -783,4 +822,3 @@
     </div>
   </div>
 </body>
-
