@@ -78,6 +78,14 @@ export class TicketComponent implements OnInit {
     console.log('🔍 URL corrente:', window.location.href);
     localStorage.removeItem('purchasedTickets');
     localStorage.removeItem('totalAmount');
+    // Evita effetti di dati di scalo/price precedenti che potrebbero cambiare il volo corrente
+    try {
+      // Chiavi principali usate per flusso con scalo e breakdown
+      localStorage.removeItem('stopoverFlightData');
+      localStorage.removeItem('currentFlightStep');
+      localStorage.removeItem('priceBreakdown_first');
+      localStorage.removeItem('priceBreakdown_second');
+    } catch {}
     
     // Avvia sempre la configurazione di un nuovo volo
     console.log('👥 Generazione passeggeri...');
@@ -374,9 +382,12 @@ export class TicketComponent implements OnInit {
           }
         });
       } else if (params['flightId']) {
-        // Volo singolo - naviga alla selezione dei posti
+        // Volo singolo - naviga alla pagina con scelta manuale/automatica
         console.log('✈️ Navigazione a seats per volo singolo');
         localStorage.setItem('selectedFlightId', params['flightId']);
+        if (this.flightData?.flightCode) {
+          localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
+        }
         
         this.router.navigate(['/seats'], {
           queryParams: { flightId: params['flightId'] }

@@ -1,7 +1,7 @@
 // seats.component.ts
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../environments/environment';
@@ -50,6 +50,7 @@ export class SeatsComponent implements OnInit {
 
   constructor(
     public router: Router,
+    private route: ActivatedRoute,
     private http: HttpClient,
     private priceService: PriceService
   ) {}
@@ -57,7 +58,19 @@ export class SeatsComponent implements OnInit {
   ngOnInit(): void {
     this.loading = true;
     
-    // Recupera l'ID del volo dal localStorage
+    // Query params hanno priorità e sincronizzano nel localStorage
+    const qp = this.route.snapshot.queryParams;
+    const qpFlightId = qp['flightId'] ? String(qp['flightId']) : null;
+    const qpFlightCode = qp['flightCode'] ? String(qp['flightCode']) : null;
+
+    if (qpFlightId) {
+      localStorage.setItem('selectedFlightId', qpFlightId);
+    }
+    if (qpFlightCode) {
+      localStorage.setItem('selectedFlightCode', qpFlightCode);
+    }
+
+    // Recupera l'ID/codice del volo dal localStorage (aggiornato)
     const flightId = localStorage.getItem('selectedFlightId');
     const flightCode = localStorage.getItem('selectedFlightCode');
     

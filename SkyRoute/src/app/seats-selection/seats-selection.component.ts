@@ -106,9 +106,25 @@ export class SeatsSelectionComponent implements OnInit {
   ) {}
   
   ngOnInit(): void {
-    // Ottieni il codice del volo dai parametri della rotta o dal localStorage
-    this.flightCode = this.route.snapshot.queryParams['flightCode'] || localStorage.getItem('selectedFlightCode') || '';
-    this.flightId = parseInt(localStorage.getItem('selectedFlightId') || '0', 10);
+    // Leggi prima i parametri espliciti della rotta, poi fallback al localStorage
+    const qp = this.route.snapshot.queryParams;
+    const qpFlightId = qp['flightId'] ? parseInt(qp['flightId'], 10) : 0;
+    const qpFlightCode = qp['flightCode'] || '';
+
+    // Se presenti, i parametri query hanno priorità e sincronizzano il localStorage
+    if (qpFlightId && qpFlightId > 0) {
+      this.flightId = qpFlightId;
+      localStorage.setItem('selectedFlightId', String(qpFlightId));
+    } else {
+      this.flightId = parseInt(localStorage.getItem('selectedFlightId') || '0', 10);
+    }
+
+    if (qpFlightCode) {
+      this.flightCode = qpFlightCode;
+      localStorage.setItem('selectedFlightCode', qpFlightCode);
+    } else {
+      this.flightCode = localStorage.getItem('selectedFlightCode') || '';
+    }
     
     // Carica i passeggeri dal localStorage
     const savedPassengersString = localStorage.getItem('passengers');
