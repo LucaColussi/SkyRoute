@@ -434,6 +434,19 @@ export class PaymentComponent implements OnInit {
   }
   
   getPassengerExtrasTotal(passenger: Passenger): number {
+    // Per i voli con scalo, usa i dati già calcolati
+    if (this.isStopover && this.stopoverData && Array.isArray(this.stopoverData.passengers)) {
+      const arrayIndex = passenger.index - 1;
+      const stopoverPassenger = this.stopoverData.passengers[arrayIndex];
+      
+      if (stopoverPassenger) {
+        const firstExtras = stopoverPassenger.firstFlight?.extrasTotal || 0;
+        const secondExtras = stopoverPassenger.secondFlight?.extrasTotal || 0;
+        return firstExtras + secondExtras;
+      }
+    }
+    
+    // Per voli singoli o fallback
     if (!passenger.selectedExtras) return 0;
     
     return this.getSelectedExtrasIds(passenger)
@@ -447,20 +460,25 @@ export class PaymentComponent implements OnInit {
       let flightPrice = 0;
       
       if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
-        // Trova il passeggero corrispondente nei dati stopover
-        const stopoverPassenger = this.stopoverData.passengers[passenger.index];
+        // Correzione: passenger.index parte da 1, ma array parte da 0
+        const arrayIndex = passenger.index - 1;
+        const stopoverPassenger = this.stopoverData.passengers[arrayIndex];
+        
         if (stopoverPassenger) {
           const firstClass = stopoverPassenger.firstFlight?.ticketClass || this.stopoverData.firstFlight.autoClass;
           const secondClass = stopoverPassenger.secondFlight?.ticketClass || this.stopoverData.secondFlight.autoClass;
-          flightPrice += this.getFlightPriceByClass(this.stopoverData.firstFlight.flight, firstClass);
-          flightPrice += this.getFlightPriceByClass(this.stopoverData.secondFlight.flight, secondClass);
+          
+          const firstPrice = this.getFlightPriceByClass(this.stopoverData.firstFlight.flight, firstClass);
+          const secondPrice = this.getFlightPriceByClass(this.stopoverData.secondFlight.flight, secondClass);
+          
+          flightPrice = firstPrice + secondPrice;
         } else {
           // Fallback: usa le classi automatiche
-          flightPrice += this.getFirstFlightPrice() + this.getSecondFlightPrice();
+          flightPrice = this.getFirstFlightPrice() + this.getSecondFlightPrice();
         }
       } else {
         // Compatibilità: usa le classi automatiche
-        flightPrice += this.getFirstFlightPrice() + this.getSecondFlightPrice();
+        flightPrice = this.getFirstFlightPrice() + this.getSecondFlightPrice();
       }
       
       return flightPrice;
@@ -971,7 +989,8 @@ export class PaymentComponent implements OnInit {
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
       // Logica per-passenger: somma i prezzi di tutti i passeggeri
       let total = 0;
-      for (const ps of this.stopoverData.passengers) {
+      for (let i = 0; i < this.stopoverData.passengers.length; i++) {
+        const ps = this.stopoverData.passengers[i];
         const firstClass = ps.firstFlight?.ticketClass || this.stopoverData.firstFlight.autoClass;
         total += this.getFlightPriceByClass(this.stopoverData.firstFlight.flight, firstClass);
       }
@@ -990,7 +1009,8 @@ export class PaymentComponent implements OnInit {
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
       // Logica per-passenger: somma i prezzi di tutti i passeggeri
       let total = 0;
-      for (const ps of this.stopoverData.passengers) {
+      for (let i = 0; i < this.stopoverData.passengers.length; i++) {
+        const ps = this.stopoverData.passengers[i];
         const secondClass = ps.secondFlight?.ticketClass || this.stopoverData.secondFlight.autoClass;
         total += this.getFlightPriceByClass(this.stopoverData.secondFlight.flight, secondClass);
       }
@@ -1009,7 +1029,8 @@ export class PaymentComponent implements OnInit {
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
       // Logica per-passenger: somma gli extra di tutti i passeggeri
       let total = 0;
-      for (const ps of this.stopoverData.passengers) {
+      for (let i = 0; i < this.stopoverData.passengers.length; i++) {
+        const ps = this.stopoverData.passengers[i];
         total += ps.firstFlight?.extrasTotal || 0;
       }
       return total;
@@ -1027,7 +1048,8 @@ export class PaymentComponent implements OnInit {
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
       // Logica per-passenger: somma gli extra di tutti i passeggeri
       let total = 0;
-      for (const ps of this.stopoverData.passengers) {
+      for (let i = 0; i < this.stopoverData.passengers.length; i++) {
+        const ps = this.stopoverData.passengers[i];
         total += ps.secondFlight?.extrasTotal || 0;
       }
       return total;
@@ -1035,5 +1057,120 @@ export class PaymentComponent implements OnInit {
       // Compatibilità: calcolo aggregato precedente
       return this.getSecondFlightExtrasPrice() * this.passengers.length;
     }
+  }
+
+  // Metodi per ottenere le classi effettive selezionate dai passeggeri
+  getEffectiveFirstFlightClasses(): string {
+    if (!this.isStopover || !this.stopoverData) {
+      return 'Economy';
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      const classes = new Set<string>();
+      for (const ps of this.stopoverData.passengers) {
+        const className = ps.firstFlight?.ticketClass || this.stopoverData.firstFlight.autoClass;
+        classes.add(className);
+      }
+      return Array.from(classes).join(', ');
+    } else {
+      return this.stopoverData.firstFlight.autoClass || 'Economy';
+    }
+  }
+
+  getEffectiveSecondFlightClasses(): string {
+    if (!this.isStopover || !this.stopoverData) {
+      return 'Economy';
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      const classes = new Set<string>();
+      for (const ps of this.stopoverData.passengers) {
+        const className = ps.secondFlight?.ticketClass || this.stopoverData.secondFlight.autoClass;
+        classes.add(className);
+      }
+      return Array.from(classes).join(', ');
+    } else {
+      return this.stopoverData.secondFlight.autoClass || 'Economy';
+    }
+  }
+
+  // Metodo per ottenere la classe del biglietto per singolo passeggero nei voli con scalo
+  getPassengerStopoverClasses(passenger: Passenger): string {
+    if (!this.isStopover || !this.stopoverData) {
+      return passenger.ticketClass || 'Economy';
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      // Correzione: passenger.index parte da 1, ma array parte da 0
+      const arrayIndex = passenger.index - 1;
+      const stopoverPassenger = this.stopoverData.passengers[arrayIndex];
+      
+      if (stopoverPassenger) {
+        const firstClass = stopoverPassenger.firstFlight?.ticketClass || this.stopoverData.firstFlight.autoClass;
+        const secondClass = stopoverPassenger.secondFlight?.ticketClass || this.stopoverData.secondFlight.autoClass;
+        
+        if (firstClass === secondClass) {
+          return firstClass;
+        } else {
+          return `${firstClass} / ${secondClass}`;
+        }
+      }
+    }
+    
+    const firstClass = this.stopoverData.firstFlight.autoClass || 'Economy';
+    const secondClass = this.stopoverData.secondFlight.autoClass || 'Economy';
+    return firstClass === secondClass ? firstClass : `${firstClass} / ${secondClass}`;
+  }
+
+  // Metodo per ottenere gli extra dettagliati per singolo passeggero nei voli con scalo
+  getPassengerStopoverExtrasDetails(passenger: Passenger): Array<{name: string, price: number, flight: string}> {
+    const extras: Array<{name: string, price: number, flight: string}> = [];
+    
+    if (!this.isStopover || !this.stopoverData) {
+      // Per voli singoli, usa la logica esistente
+      const extraIds = this.getSelectedExtrasIds(passenger);
+      extraIds.forEach(extraId => {
+        const name = this.getExtraName(extraId);
+        if (name !== 'Extra non trovato') {
+          extras.push({
+            name: name,
+            price: this.getExtraPrice(extraId),
+            flight: ''
+          });
+        }
+      });
+      return extras;
+    }
+    
+    if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
+      // Correzione: passenger.index parte da 1, ma array parte da 0
+      const arrayIndex = passenger.index - 1;
+      const stopoverPassenger = this.stopoverData.passengers[arrayIndex];
+      
+      if (stopoverPassenger) {
+        // Per i voli con scalo, invece di mostrare singoli extra che potrebbero non essere trovati,
+        // mostriamo solo i totali se ci sono extra
+        const firstExtrasTotal = stopoverPassenger.firstFlight?.extrasTotal || 0;
+        const secondExtrasTotal = stopoverPassenger.secondFlight?.extrasTotal || 0;
+        
+        if (firstExtrasTotal > 0) {
+          extras.push({
+            name: 'Extra servizi',
+            price: firstExtrasTotal,
+            flight: 'Primo volo'
+          });
+        }
+        
+        if (secondExtrasTotal > 0) {
+          extras.push({
+            name: 'Extra servizi',
+            price: secondExtrasTotal,
+            flight: 'Secondo volo'
+          });
+        }
+      }
+    }
+    
+    return extras;
   }
 }

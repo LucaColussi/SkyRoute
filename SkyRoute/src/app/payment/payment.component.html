@@ -305,7 +305,7 @@
                 <p class="font-medium text-gray-900">
                   {{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}
                 </p>
-                <p class="text-sm text-gray-600">{{ passenger.type }} • {{ passenger.ticketClass }}</p>
+                <p class="text-sm text-gray-600">{{ passenger.type }} • {{ getPassengerStopoverClasses(passenger) }}</p>
                 
                 <!-- SEAT SELECTION INFO -->
                 <div class="mt-1">
@@ -320,10 +320,10 @@
                 </div>
                 
                 <!-- SELECTED EXTRAS -->
-                <div *ngIf="getSelectedExtrasIds(passenger).length > 0" class="mt-2">
+                <div *ngIf="getPassengerStopoverExtrasDetails(passenger).length > 0" class="mt-2">
                   <p class="text-xs text-gray-500 font-medium">Extra selezionati:</p>
-                  <div *ngFor="let extraId of getSelectedExtrasIds(passenger)" class="text-xs text-gray-600">
-                    • {{ getExtraName(extraId) }} (+{{ getExtraPrice(extraId) | number:'1.2-2' }}€)
+                  <div *ngFor="let extra of getPassengerStopoverExtrasDetails(passenger)" class="text-xs text-gray-600">
+                    • {{ extra.name }} <span *ngIf="extra.flight" class="text-gray-400">({{ extra.flight }})</span> (+{{ extra.price | number:'1.2-2' }}€)
                   </div>
                 </div>
               </div>
@@ -342,11 +342,11 @@
           <!-- Riepilogo per voli con scalo -->
           <div *ngIf="isStopover && stopoverData">
             <div class="flex justify-between mb-2">
-              <span class="text-gray-600">Primo Volo - {{ stopoverData.firstFlight.autoClass | titlecase }} ({{ passengers.length }})</span>
+              <span class="text-gray-600">Primo Volo - {{ getEffectiveFirstFlightClasses() | titlecase }} ({{ passengers.length }})</span>
               <span class="text-gray-900">{{ getFirstFlightTotalPrice() | number:'1.2-2' }}€</span>
             </div>
             <div class="flex justify-between mb-2">
-              <span class="text-gray-600">Secondo Volo - {{ stopoverData.secondFlight.autoClass | titlecase }} ({{ passengers.length }})</span>
+              <span class="text-gray-600">Secondo Volo - {{ getEffectiveSecondFlightClasses() | titlecase }} ({{ passengers.length }})</span>
               <span class="text-gray-900">{{ getSecondFlightTotalPrice() | number:'1.2-2' }}€</span>
             </div>
             <div class="flex justify-between mb-2" *ngIf="getFirstFlightTotalExtrasPrice() > 0">
