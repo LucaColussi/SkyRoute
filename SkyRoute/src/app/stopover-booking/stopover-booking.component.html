@@ -2,7 +2,7 @@
   <!-- Loading state -->
   <div *ngIf="loading" class="bg-white rounded-xl shadow-lg p-8">
     <div class="flex items-center justify-center">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mr-3"></div>
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mr-3"></div>
       <p class="text-lg text-gray-600">Caricamento volo con scalo...</p>
     </div>
   </div>
@@ -15,7 +15,7 @@
       <p class="text-gray-600 mb-4">{{ error }}</p>
       <button 
         (click)="goBackToFlights()"
-        class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium">
+        class="bg-gray-900 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium">
         Torna ai voli
       </button>
     </div>
@@ -36,7 +36,7 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center">
           <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
-               [ngClass]="currentStep === 'first-flight' ? 'bg-blue-600' : 
+               [ngClass]="currentStep === 'first-flight' ? 'bg-gray-900' : 
                           (currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-600' : 'bg-gray-300'">
             <svg *ngIf="currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -44,7 +44,7 @@
             <span *ngIf="currentStep === 'first-flight'">1</span>
           </div>
           <span class="text-sm font-medium" 
-                [ngClass]="currentStep === 'first-flight' ? 'text-blue-600' : 
+                [ngClass]="currentStep === 'first-flight' ? 'text-gray-900' : 
                            (currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras') ? 'text-green-600' : 'text-gray-600'">
             Primo Volo
           </span>
@@ -53,7 +53,7 @@
              [ngClass]="(currentStep === 'first-extras' || currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-300' : 'bg-gray-300'"></div>
         <div class="flex items-center">
           <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
-               [ngClass]="currentStep === 'first-extras' ? 'bg-blue-600' : 
+               [ngClass]="currentStep === 'first-extras' ? 'bg-gray-900' : 
                           (currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-600' : 'bg-gray-300'">
             <svg *ngIf="currentStep === 'second-flight' || currentStep === 'second-extras'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -61,7 +61,7 @@
             <span *ngIf="currentStep === 'first-flight' || currentStep === 'first-extras'">2</span>
           </div>
           <span class="text-sm font-medium" 
-                [ngClass]="currentStep === 'first-extras' ? 'text-blue-600' : 
+                [ngClass]="currentStep === 'first-extras' ? 'text-gray-900' : 
                            (currentStep === 'second-flight' || currentStep === 'second-extras') ? 'text-green-600' : 'text-gray-600'">
             Extra Primo
           </span>
@@ -70,7 +70,7 @@
              [ngClass]="(currentStep === 'second-flight' || currentStep === 'second-extras') ? 'bg-green-300' : 'bg-gray-300'"></div>
         <div class="flex items-center">
           <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
-               [ngClass]="currentStep === 'second-flight' ? 'bg-blue-600' : 
+               [ngClass]="currentStep === 'second-flight' ? 'bg-gray-900' : 
                           currentStep === 'second-extras' ? 'bg-green-600' : 'bg-gray-300'">
             <svg *ngIf="currentStep === 'second-extras'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -78,7 +78,7 @@
             <span *ngIf="currentStep === 'first-flight' || currentStep === 'first-extras' || currentStep === 'second-flight'">3</span>
           </div>
           <span class="text-sm font-medium" 
-                [ngClass]="currentStep === 'second-flight' ? 'text-blue-600' : 
+                [ngClass]="currentStep === 'second-flight' ? 'text-gray-900' : 
                            currentStep === 'second-extras' ? 'text-green-600' : 'text-gray-600'">
             Secondo Volo
           </span>
@@ -87,11 +87,11 @@
              [ngClass]="currentStep === 'second-extras' ? 'bg-green-300' : 'bg-gray-300'"></div>
         <div class="flex items-center">
           <div class="w-8 h-8 text-white rounded-full flex items-center justify-center font-bold text-sm mr-3"
-               [ngClass]="currentStep === 'second-extras' ? 'bg-blue-600' : 'bg-gray-300'">
+               [ngClass]="currentStep === 'second-extras' ? 'bg-gray-900' : 'bg-gray-300'">
             <span>4</span>
           </div>
           <span class="text-sm font-medium" 
-                [ngClass]="currentStep === 'second-extras' ? 'text-blue-600' : 'text-gray-600'">
+                [ngClass]="currentStep === 'second-extras' ? 'text-gray-900' : 'text-gray-600'">
             Extra Secondo
           </span>
         </div>
@@ -206,7 +206,7 @@
               <span class="text-sm text-gray-800">First Class ({{ getFirstFlightFirstClassPrice() }}€)</span>
             </div>
             <div class="flex items-center">
-              <div class="w-10 h-10 bg-blue-200 border-2 border-blue-500 rounded-lg mr-2"></div>
+              <div class="w-10 h-10 bg-gray-200 border-2 border-gray-900 rounded-lg mr-2"></div>
               <span class="text-sm text-gray-800">Business Class ({{ getFirstFlightBusinessPrice() }}€)</span>
             </div>
             <div class="flex items-center">

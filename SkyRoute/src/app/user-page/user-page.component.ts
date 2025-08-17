@@ -162,8 +162,6 @@ export class UserPageComponent implements OnInit {
         
         // Aggiungo i dati mancanti per flight e airline se non sono presenti
         this.tickets = tickets.map(ticket => {
-          console.log('🔧 MAPPING BIGLIETTO:', ticket);
-          
           // Proviamo a mappare i campi con nomi diversi
           const mappedTicket = {
             id: ticket.id || ticket.ticket_id || ticket.ticketId,
@@ -194,8 +192,6 @@ export class UserPageComponent implements OnInit {
             originalSeatSelectionPrice: ticket.seatSelectionPrice
           });
           
-          console.log('🔧 BIGLIETTO MAPPATO:', mappedTicket);
-          
           // Ora applichiamo la logica esistente al biglietto mappato
           
           // Assicuriamoci che flight esista
@@ -205,27 +201,27 @@ export class UserPageComponent implements OnInit {
               departureRealTime: mappedTicket.departureRealTime,
               arrivalRealTime: mappedTicket.arrivalRealTime,
               airline: {
-                name: 'Informazione non disponibile',
+                name: 'Compagnia aerea sconosciuta',
                 iataCode: '--'
               },
               airplane: {
-                registration: 'Informazione non disponibile',
-                model: 'Informazione non disponibile',
+                registration: 'Non disponibile',
+                model: 'Modello non disponibile',
                 hasWifi: false
               }
             };
           } else {
-            // Assicuriamoci che airline e airplane esistano
-            if (!mappedTicket.flight.airline) {
+            // Assicuriamoci che airline e airplane esistano solo se mancano completamente
+            if (!mappedTicket.flight.airline || mappedTicket.flight.airline === null) {
               mappedTicket.flight.airline = {
-                name: 'Informazione non disponibile',
+                name: 'Compagnia aerea sconosciuta',
                 iataCode: '--'
               };
             }
-            if (!mappedTicket.flight.airplane) {
+            if (!mappedTicket.flight.airplane || mappedTicket.flight.airplane === null) {
               mappedTicket.flight.airplane = {
-                registration: 'Informazione non disponibile',
-                model: 'Informazione non disponibile',
+                registration: 'Non disponibile',
+                model: 'Modello non disponibile',
                 hasWifi: false
               };
             }

@@ -85,9 +85,6 @@
                             <div>
                                 <p class="text-lg font-semibold text-gray-800">Volo {{ticket.flightCode || 'N/A'}}</p>
                                 <p class="text-gray-600">{{ticket.departure || 'Non specificato'}} → {{ticket.arrival || 'Non specificato'}}</p>
-                                <p class="text-xs text-gray-500" *ngIf="ticket.flight?.route?.departureAirportName || ticket.flight?.route?.arrivalAirportName">
-                                    Aeroporto: {{ticket.flight?.route?.departureAirportName || '-'}} → {{ticket.flight?.route?.arrivalAirportName || '-'}}
-                                </p>
                                 <p class="text-blue-600 font-medium text-sm">
                                     Passeggero: {{ticket.passengerFirstName}} {{ticket.passengerLastName}}
                                 </p>
@@ -135,8 +132,8 @@
 
     <!-- Modale Dettagli Biglietto -->
     @if (selectedTicket) {
-        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 modal-enter">
-            <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="fixed inset-0 backdrop-blur-sm bg-white/30 flex items-center justify-center p-4 z-50 modal-enter" (click)="closeTicketDetails()">
+            <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto" (click)="$event.stopPropagation()">
                 <div class="p-6">
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-2xl font-bold text-gray-800">Dettagli Biglietto</h3>
@@ -151,9 +148,6 @@
                             <div>
                                 <p class="text-lg font-bold">{{selectedTicket.flightCode || 'N/A'}}</p>
                                 <p>{{selectedTicket.departure || 'Non specificato'}} → {{selectedTicket.arrival || 'Non specificato'}}</p>
-                                <p class="text-sm opacity-90" *ngIf="selectedTicket.flight?.route?.departureAirportName || selectedTicket.flight?.route?.arrivalAirportName">
-                                    Aeroporto: {{selectedTicket.flight?.route?.departureAirportName || '-'}} → {{selectedTicket.flight?.route?.arrivalAirportName || '-'}}
-                                </p>
                             </div>
                             <div class="text-right">
                                 <p class="text-xl font-bold">€{{getTotalPrice(selectedTicket).toFixed(2)}}</p>
@@ -176,11 +170,11 @@
                             </div>
                             <div>
                                 <p class="text-gray-600">Aeroporto Partenza</p>
-                                <p class="font-medium text-gray-800">{{selectedTicket.flight?.route?.departureAirportName || '-'}}</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.departure || '-'}}</p>
                             </div>
                             <div>
                                 <p class="text-gray-600">Aeroporto Arrivo</p>
-                                <p class="font-medium text-gray-800">{{selectedTicket.flight?.route?.arrivalAirportName || '-'}}</p>
+                                <p class="font-medium text-gray-800">{{selectedTicket.arrival || '-'}}</p>
                             </div>
                             <div>
                                 <p class="text-gray-600">Passeggero</p>
@@ -317,7 +311,7 @@
                                 </div>
                                 <div class="text-xs text-gray-500">
                                     @if (selectedTicket.seat) {
-                                        <p>Il posto {{selectedTicket.seat?.rowNumber || '-'}}{{selectedTicket.seat?.seatLetter || '-'}} è stato assegnato automaticamente dal sistema</p>
+                                        <p>Il posto {{selectedTicket.seat.rowNumber || '-'}}{{selectedTicket.seat.seatLetter || '-'}} è stato assegnato automaticamente dal sistema</p>
                                     } @else {
                                         <p>Posto non ancora assegnato o assegnazione al check-in</p>
                                     }

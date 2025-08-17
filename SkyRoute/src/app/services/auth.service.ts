@@ -112,35 +112,43 @@ export class AuthService {
         // Aggiungi informazioni mancanti sui voli
         const processedTickets = tickets.map((ticket: any) => {
           console.log('🎫 Processando biglietto:', ticket);
-          
-          // Aggiungi informazioni dummy sulla compagnia aerea e l'aereo
-          // Dal momento che il backend potrebbe non fornire questi dati
+
+          // Preserva flight/airline/airplane del backend se presenti; usa fallback solo se mancanti
+          const flightFromBackend = ticket.flight || {};
+
+          const airline = flightFromBackend.airline || {
+            name: this.getAirlineNameFromCode(
+              (flightFromBackend.flightCode || ticket.flightCode || '').substring(0, 2) || 'XX'
+            ),
+            iataCode: (flightFromBackend.flightCode || ticket.flightCode || '').substring(0, 2) || 'XX'
+          };
+
+          const airplane = flightFromBackend.airplane || {
+            registration: 'Informazione non disponibile',
+            model: this.getAirplaneModelFromFlightCode(
+              flightFromBackend.flightCode || ticket.flightCode || ''
+            ),
+            hasWifi: false
+          };
+
+          const flight = {
+            flightCode: flightFromBackend.flightCode || ticket.flightCode || 'N/A',
+            departureRealTime: flightFromBackend.departureRealTime,
+            arrivalRealTime: flightFromBackend.arrivalRealTime,
+            route: flightFromBackend.route || undefined,
+            airline,
+            airplane
+          };
+
+          // Se il posto non ha un ID, assegna un valore fittizio (solo client-side)
+          const seat = ticket.seat
+            ? { ...ticket.seat, id: ticket.seat.id || Math.floor(Math.random() * 1000) }
+            : null;
+
           return {
             ...ticket,
-            // Aggiungi informazioni sul volo se non già presenti
-            flight: {
-              flightCode: ticket.flight?.flightCode || 'N/A',
-              departureRealTime: ticket.flight?.departureRealTime,
-              arrivalRealTime: ticket.flight?.arrivalRealTime,
-              // Preserva i dettagli di rotta con aeroporti se forniti dal backend
-              route: ticket.flight?.route || undefined,
-              // Informazioni sulla compagnia aerea
-              airline: {
-                name: this.getAirlineNameFromCode(ticket.flight?.flightCode?.substring(0, 2) || 'XX'),
-                iataCode: ticket.flight?.flightCode?.substring(0, 2) || 'XX'
-              },
-              // Informazioni sull'aereo
-              airplane: {
-                registration: 'Informazione richiedibile',
-                model: this.getAirplaneModelFromFlightCode(ticket.flight?.flightCode || ''),
-                hasWifi: true
-              }
-            },
-            // Se il posto non ha un ID, assegna un valore fittizio
-            seat: ticket.seat ? {
-              ...ticket.seat,
-              id: ticket.seat.id || Math.floor(Math.random() * 1000)
-            } : null
+            flight,
+            seat
           };
         });
         
