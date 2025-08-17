@@ -629,7 +629,7 @@ def dissociate_extra(extra_id):
             
         # Verifica se è utilizzato in voli o biglietti
         flight_extras = FlightExtra.query.join(
-            Flight, FlightExtra.idFlight == Flight.flightCode
+            Flight, FlightExtra.idFlight == Flight.id
         ).join(
             Airplane, Flight.idAirplane == Airplane.registration
         ).filter(
@@ -975,4 +975,3 @@ def get_public_flight_extras(flight_code):
 @routes_bp.route('/public/flights/<string:flight_code>/extras', methods=['OPTIONS'])
 def handle_public_flight_extras_preflight(flight_code):
     return create_preflight_response()
-
