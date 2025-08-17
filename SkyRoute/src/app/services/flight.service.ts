@@ -4,6 +4,17 @@ import { Observable, of, forkJoin } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
+export interface FlightRoute {
+  departureCityId?: number;
+  arrivalCityId?: number;
+  departureCityName?: string;
+  arrivalCityName?: string;
+  departureAirport?: number;
+  arrivalAirport?: number;
+  departureAirportName?: string;
+  arrivalAirportName?: string;
+}
+
 export interface Flight {
   id: number;
   flightCode: string;
@@ -20,6 +31,11 @@ export interface Flight {
     name: string;
     iataCode: string;
   };
+  departureAirportId?: number;
+  arrivalAirportId?: number;
+  departureAirportName?: string;
+  arrivalAirportName?: string;
+  route?: FlightRoute;
 }
 
 export interface FlightWithStopover {

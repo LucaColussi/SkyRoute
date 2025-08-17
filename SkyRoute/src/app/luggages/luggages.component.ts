@@ -76,6 +76,12 @@ export class LuggagesComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Pulisci eventuali cache di extra da sessioni precedenti
+    try {
+      localStorage.removeItem('airlineExtras');
+      localStorage.removeItem('airportExtras');
+    } catch {}
+
     // Pulisce i dati di stopover se non stiamo gestendo un volo con scalo valido
     this.checkAndCleanStopoverData();
     

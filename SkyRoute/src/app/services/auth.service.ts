@@ -122,6 +122,8 @@ export class AuthService {
               flightCode: ticket.flight?.flightCode || 'N/A',
               departureRealTime: ticket.flight?.departureRealTime,
               arrivalRealTime: ticket.flight?.arrivalRealTime,
+              // Preserva i dettagli di rotta con aeroporti se forniti dal backend
+              route: ticket.flight?.route || undefined,
               // Informazioni sulla compagnia aerea
               airline: {
                 name: this.getAirlineNameFromCode(ticket.flight?.flightCode?.substring(0, 2) || 'XX'),

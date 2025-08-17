@@ -951,20 +951,10 @@ def get_public_flight_extras(flight_code):
                     })
                     added_extra_ids.add(extra.id)
         
-        # 5. Recupera gli extra generici del biglietto (come assicurazione)
-        ticket_extras = Extra.query.filter_by(type='ticket').all()
-        for extra in ticket_extras:
-            if extra.id not in added_extra_ids:
-                price = get_extra_price(extra.id, flight.id)
-                extras_data.append({
-                    'id': extra.id,
-                    'name': extra.name,
-                    'description': extra.description,
-                    'type': extra.type,
-                    'price': price,
-                    'source': 'ticket'
-                })
-                added_extra_ids.add(extra.id)
+    # Nota: Non includiamo più automaticamente gli extra generici di tipo 'ticket'
+    # (es. assicurazione viaggio) per evitare che vengano mostrati di default
+    # se non esplicitamente associati tramite DB a livello di volo/compagnia/aeromobile/aeroporto.
+    # Se in futuro si volesse riabilitare, aggiungere qui una logica condizionata.
         
         return jsonify({
             'flightExtras': extras_data

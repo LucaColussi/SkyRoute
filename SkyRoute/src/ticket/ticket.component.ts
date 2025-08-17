@@ -187,8 +187,8 @@ export class TicketComponent implements OnInit {
       
     this.flightData = {
       airlineName: flight.airline?.name || 'Compagnia Sconosciuta',
-      departureCity: flight.departureCity,
-      arrivalCity: flight.arrivalCity,
+      departureCity: (flight as any).departureAirportName ? `${flight.departureCity} (${(flight as any).departureAirportName})` : flight.departureCity,
+      arrivalCity: (flight as any).arrivalAirportName ? `${flight.arrivalCity} (${(flight as any).arrivalAirportName})` : flight.arrivalCity,
       departureTime: new Date(flight.departureRealTime).toLocaleString('it-IT', {
         day: 'numeric',
         month: 'short',
@@ -502,8 +502,8 @@ export class TicketComponent implements OnInit {
       return totalExtrasPrice;
     } catch (error) {
       console.error('Errore nel calcolo del prezzo degli extra:', error);
-      // Fallback: prezzo fisso per extra
-      return ticket.selectedExtras.length * 25;
+  // Nessun fallback: se non riusciamo a calcolare, consideriamo 0 per evitare prezzi predefiniti.
+  return 0;
     }
   }
   

@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, FlightExtra, Route, City, Airplane, Airline, AirplaneExtra, SeatExtra
+from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, FlightExtra, Route, City, Airplane, Airline, AirplaneExtra, SeatExtra, Airport
 from datetime import datetime
 from .blueprint import routes_bp, create_preflight_response
 
@@ -420,6 +420,24 @@ def get_passenger_tickets(passenger_id):
         for ticket in tickets:
             # Recupera i dati del volo
             flight = Flight.query.get(ticket.idFlight)
+            departure_airport = None
+            arrival_airport = None
+            departure_city = None
+            arrival_city = None
+            if flight:
+                route = Route.query.get(flight.idRoute) if flight.idRoute else None
+                if route:
+                    departure_city = City.query.get(route.departureCity)
+                    arrival_city = City.query.get(route.arrivalCity)
+                    # aeroporti di default per città
+                    if departure_city:
+                        departure_airport = db.session.execute(
+                            db.select(Airport).where(Airport.idCity == departure_city.id).order_by(Airport.id.asc())
+                        ).scalars().first()
+                    if arrival_city:
+                        arrival_airport = db.session.execute(
+                            db.select(Airport).where(Airport.idCity == arrival_city.id).order_by(Airport.id.asc())
+                        ).scalars().first()
             
             # Recupera il posto prenotato
             booked_seat = BookedSeat.query.filter_by(idTicket=ticket.id).first()
@@ -457,11 +475,29 @@ def get_passenger_tickets(passenger_id):
                     'id': flight.id,
                     'flightCode': flight.flightCode,
                     'departureRealTime': flight.departureRealTime.isoformat() if flight.departureRealTime else None,
-                    'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None
+                    'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None,
+                    'route': {
+                        'departureCityId': departure_city.id if departure_city else None,
+                        'arrivalCityId': arrival_city.id if arrival_city else None,
+                        'departureCityName': departure_city.name if departure_city else None,
+                        'arrivalCityName': arrival_city.name if arrival_city else None,
+                        'departureAirport': departure_airport.id if departure_airport else None,
+                        'arrivalAirport': arrival_airport.id if arrival_airport else None,
+                        'departureAirportName': departure_airport.name if departure_airport else None,
+                        'arrivalAirportName': arrival_airport.name if arrival_airport else None
+                    } if flight else None,
+                    'departureAirportId': departure_airport.id if departure_airport else None,
+                    'arrivalAirportId': arrival_airport.id if arrival_airport else None,
+                    'departureAirportName': departure_airport.name if departure_airport else None,
+                    'arrivalAirportName': arrival_airport.name if arrival_airport else None
                 } if flight else None,
                 'seat': seat_info,
                 'extras': extras_data
             }
+            # Aggiunge comodi alias per testatine elenco
+            if departure_city or arrival_city:
+                ticket_data['departure'] = f"{departure_city.name} ({departure_airport.name})" if (departure_city and departure_airport) else (departure_city.name if departure_city else 'Non disponibile')
+                ticket_data['arrival'] = f"{arrival_city.name} ({arrival_airport.name})" if (arrival_city and arrival_airport) else (arrival_city.name if arrival_city else 'Non disponibile')
             tickets_data.append(ticket_data)
         
         return jsonify({
@@ -500,6 +536,23 @@ def get_ticket_details(ticket_id):
         
         # Recupera i dati del volo
         flight = Flight.query.get(ticket.idFlight)
+        departure_airport = None
+        arrival_airport = None
+        departure_city = None
+        arrival_city = None
+        if flight:
+            route = Route.query.get(flight.idRoute) if flight.idRoute else None
+            if route:
+                departure_city = City.query.get(route.departureCity)
+                arrival_city = City.query.get(route.arrivalCity)
+                if departure_city:
+                    departure_airport = db.session.execute(
+                        db.select(Airport).where(Airport.idCity == departure_city.id).order_by(Airport.id.asc())
+                    ).scalars().first()
+                if arrival_city:
+                    arrival_airport = db.session.execute(
+                        db.select(Airport).where(Airport.idCity == arrival_city.id).order_by(Airport.id.asc())
+                    ).scalars().first()
         
         # Recupera il posto prenotato
         booked_seat = BookedSeat.query.filter_by(idTicket=ticket.id).first()
@@ -546,12 +599,30 @@ def get_ticket_details(ticket_id):
                 'id': flight.id,
                 'flightCode': flight.flightCode,
                 'departureRealTime': flight.departureRealTime.isoformat() if flight.departureRealTime else None,
-                'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None
+                'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight.arrivalRealTime else None,
+                'route': {
+                    'departureCityId': departure_city.id if departure_city else None,
+                    'arrivalCityId': arrival_city.id if arrival_city else None,
+                    'departureCityName': departure_city.name if departure_city else None,
+                    'arrivalCityName': arrival_city.name if arrival_city else None,
+                    'departureAirport': departure_airport.id if departure_airport else None,
+                    'arrivalAirport': arrival_airport.id if arrival_airport else None,
+                    'departureAirportName': departure_airport.name if departure_airport else None,
+                    'arrivalAirportName': arrival_airport.name if arrival_airport else None
+                } if flight else None,
+                'departureAirportId': departure_airport.id if departure_airport else None,
+                'arrivalAirportId': arrival_airport.id if arrival_airport else None,
+                'departureAirportName': departure_airport.name if departure_airport else None,
+                'arrivalAirportName': arrival_airport.name if arrival_airport else None
             } if flight else None,
             'seat': seat_info,
             'extras': extras_data,
             'totalExtrasPrice': total_extras_price
         }
+        # Alias per intestazioni
+        if departure_city or arrival_city:
+            ticket_data['departure'] = f"{departure_city.name} ({departure_airport.name})" if (departure_city and departure_airport) else (departure_city.name if departure_city else 'Non disponibile')
+            ticket_data['arrival'] = f"{arrival_city.name} ({arrival_airport.name})" if (arrival_city and arrival_airport) else (arrival_city.name if arrival_city else 'Non disponibile')
         
         return jsonify(ticket_data), 200
         
@@ -601,6 +672,17 @@ def get_user_tickets():
                 if route:
                     departure_city = City.query.get(route.departureCity)
                     arrival_city = City.query.get(route.arrivalCity)
+                # Recupera aeroporti di default per le città (primo disponibile)
+                departure_airport = None
+                arrival_airport = None
+                if departure_city:
+                    departure_airport = db.session.execute(
+                        db.select(Airport).where(Airport.idCity == departure_city.id).order_by(Airport.id.asc())
+                    ).scalars().first()
+                if arrival_city:
+                    arrival_airport = db.session.execute(
+                        db.select(Airport).where(Airport.idCity == arrival_city.id).order_by(Airport.id.asc())
+                    ).scalars().first()
                 
                 # Recupera l'aereo e la compagnia aerea
                 airplane = Airplane.query.get(flight.idAirplane) if flight.idAirplane else None
@@ -634,6 +716,16 @@ def get_user_tickets():
                     'economyPrice': float(flight.economyPrice) if flight.economyPrice else 0.0,
                     'businessPrice': float(flight.businessPrice) if flight.businessPrice else 0.0,
                     'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else 0.0,
+                    'route': {
+                        'departureCityId': departure_city.id if departure_city else None,
+                        'arrivalCityId': arrival_city.id if arrival_city else None,
+                        'departureCityName': departure_city.name if departure_city else None,
+                        'arrivalCityName': arrival_city.name if arrival_city else None,
+                        'departureAirport': departure_airport.id if departure_airport else None,
+                        'arrivalAirport': arrival_airport.id if arrival_airport else None,
+                        'departureAirportName': departure_airport.name if departure_airport else None,
+                        'arrivalAirportName': arrival_airport.name if arrival_airport else None
+                    },
                     'airplane': {
                         'registration': airplane.registration,
                         'model': airplane.model,
@@ -685,6 +777,17 @@ def get_user_tickets():
                         'price': extra_price
                     })
             
+            # Crea campi testata con aeroporti se disponibili
+            header_departure = departure_city.name if departure_city else 'Non disponibile'
+            header_arrival = arrival_city.name if arrival_city else 'Non disponibile'
+            if 'route' in (flight_data or {}) and flight_data['route']:
+                dep_name = flight_data['route'].get('departureAirportName')
+                arr_name = flight_data['route'].get('arrivalAirportName')
+                if dep_name:
+                    header_departure = f"{header_departure} ({dep_name})"
+                if arr_name:
+                    header_arrival = f"{header_arrival} ({arr_name})"
+
             ticket_data = {
                 'id': ticket.id,
                 'flightCode': flight.flightCode if flight else None,
@@ -693,8 +796,8 @@ def get_user_tickets():
                 'price': price,
                 'seatSelectionPrice': float(ticket.seatSelectionPrice) if ticket.seatSelectionPrice else 0.00,
                 'isSeatManuallySelected': bool(ticket.isSeatManuallySelected) if hasattr(ticket, 'isSeatManuallySelected') else False,
-                'departure': departure_city.name if departure_city else 'Non disponibile',
-                'arrival': arrival_city.name if arrival_city else 'Non disponibile', 
+                'departure': header_departure,
+                'arrival': header_arrival, 
                 'departureRealTime': flight.departureRealTime.isoformat() if flight and flight.departureRealTime else None,
                 'arrivalRealTime': flight.arrivalRealTime.isoformat() if flight and flight.arrivalRealTime else None,
                 'status': 'upcoming',  # Calcola lo stato basandosi sulla data

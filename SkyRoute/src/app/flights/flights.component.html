@@ -224,6 +224,7 @@
                             <div class="text-sm text-gray-500 mb-1">Partenza</div>
                             <div class="font-semibold text-lg">{{ flight.departureRealTime | date:'HH:mm' }}</div>
                             <div class="text-sm text-gray-600">{{ flight.departureRealTime | date:'d MMM' }}</div>
+                            <div class="text-xs text-gray-500" *ngIf="flight.departureAirportName">Aeroporto: {{ flight.departureAirportName }}</div>
                          </div>
                          
                          <div class="flex-1 flex items-center justify-center">
@@ -242,6 +243,7 @@
                             <div class="text-sm text-gray-500 mb-1">Arrivo</div>
                             <div class="font-semibold text-lg">{{ flight.arrivalRealTime | date:'HH:mm' }}</div>
                             <div class="text-sm text-gray-600">{{ flight.arrivalRealTime | date:'d MMM' }}</div>
+                            <div class="text-xs text-gray-500" *ngIf="flight.arrivalAirportName">Aeroporto: {{ flight.arrivalAirportName }}</div>
                          </div>
                       </div>
                    </div>
@@ -302,12 +304,14 @@
                     <div class="text-sm text-gray-500 mb-1">Partenza</div>
                     <div class="font-semibold text-lg">{{ stopover.firstFlight.departureRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.firstFlight.departureRealTime | date:'d MMM' }}</div>
+                    <div class="text-xs text-gray-500" *ngIf="stopover.firstFlight.departureAirportName">Aeroporto: {{ stopover.firstFlight.departureAirportName }}</div>
                   </div>
                   <div>
                     <div class="text-2xl font-bold text-gray-800 mb-1">{{ stopover.firstFlight.arrivalCity }}</div>
                     <div class="text-sm text-gray-500 mb-1">Arrivo</div>
                     <div class="font-semibold text-lg">{{ stopover.firstFlight.arrivalRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.firstFlight.arrivalRealTime | date:'d MMM' }}</div>
+                    <div class="text-xs text-gray-500" *ngIf="stopover.firstFlight.arrivalAirportName">Aeroporto: {{ stopover.firstFlight.arrivalAirportName }}</div>
                   </div>
                 </div>
               </div>
@@ -334,12 +338,14 @@
                     <div class="text-sm text-gray-500 mb-1">Partenza</div>
                     <div class="font-semibold text-lg">{{ stopover.secondFlight.departureRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.secondFlight.departureRealTime | date:'d MMM' }}</div>
+                    <div class="text-xs text-gray-500" *ngIf="stopover.secondFlight.departureAirportName">Aeroporto: {{ stopover.secondFlight.departureAirportName }}</div>
                   </div>
                   <div>
                     <div class="text-2xl font-bold text-gray-800 mb-1">{{ stopover.secondFlight.arrivalCity }}</div>
                     <div class="text-sm text-gray-500 mb-1">Arrivo</div>
                     <div class="font-semibold text-lg">{{ stopover.secondFlight.arrivalRealTime | date:'HH:mm' }}</div>
                     <div class="text-sm text-gray-600">{{ stopover.secondFlight.arrivalRealTime | date:'d MMM' }}</div>
+                    <div class="text-xs text-gray-500" *ngIf="stopover.secondFlight.arrivalAirportName">Aeroporto: {{ stopover.secondFlight.arrivalAirportName }}</div>
                   </div>
                 </div>
               </div>

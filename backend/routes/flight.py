@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Airline, Flight, Route, City, Airplane, AirlineRoute, Ticket, AirplaneConfiguration, FlightExtra
+from database import db, Airline, Flight, Route, City, Airplane, AirlineRoute, Ticket, AirplaneConfiguration, FlightExtra, Airport
 from .blueprint import routes_bp, create_preflight_response
 
 @routes_bp.route('/airline/routes/<int:route_id>/previous-flight-code', methods=['GET'])
@@ -163,6 +163,21 @@ def get_public_flights():
             departure_city_obj = City.query.get(route.departureCity) if route else None
             arrival_city_obj = City.query.get(route.arrivalCity) if route else None
             
+            # Recupera aeroporti di default per le città (primo disponibile)
+            departure_airport = None
+            arrival_airport = None
+            try:
+                if departure_city_obj:
+                    departure_airport = db.session.execute(
+                        db.select(Airport).where(Airport.idCity == departure_city_obj.id).order_by(Airport.id.asc())
+                    ).scalars().first()
+                if arrival_city_obj:
+                    arrival_airport = db.session.execute(
+                        db.select(Airport).where(Airport.idCity == arrival_city_obj.id).order_by(Airport.id.asc())
+                    ).scalars().first()
+            except Exception:
+                pass
+            
             # Recupera informazioni sull'aereo e sulla compagnia aerea
             airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
             airline = None
@@ -178,6 +193,20 @@ def get_public_flights():
                 'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
                 'departureCity': departure_city_obj.name if departure_city_obj else 'Non disponibile',
                 'arrivalCity': arrival_city_obj.name if arrival_city_obj else 'Non disponibile',
+                'departureAirportId': departure_airport.id if departure_airport else None,
+                'arrivalAirportId': arrival_airport.id if arrival_airport else None,
+                'departureAirportName': departure_airport.name if departure_airport else None,
+                'arrivalAirportName': arrival_airport.name if arrival_airport else None,
+                'route': {
+                    'departureCityId': departure_city_obj.id if departure_city_obj else None,
+                    'arrivalCityId': arrival_city_obj.id if arrival_city_obj else None,
+                    'departureCityName': departure_city_obj.name if departure_city_obj else None,
+                    'arrivalCityName': arrival_city_obj.name if arrival_city_obj else None,
+                    'departureAirport': departure_airport.id if departure_airport else None,
+                    'arrivalAirport': arrival_airport.id if arrival_airport else None,
+                    'departureAirportName': departure_airport.name if departure_airport else None,
+                    'arrivalAirportName': arrival_airport.name if arrival_airport else None
+                },
                 'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
                 'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
                 'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,
@@ -641,6 +670,14 @@ def get_public_flight_details_by_id(flight_id):
         departure_city = City.query.get(route.departureCity)
         arrival_city = City.query.get(route.arrivalCity)
         
+        # Recupera aeroporti di default per le città (primo disponibile)
+        departure_airport = db.session.execute(
+            db.select(Airport).where(Airport.idCity == departure_city.id).order_by(Airport.id.asc())
+        ).scalars().first() if departure_city else None
+        arrival_airport = db.session.execute(
+            db.select(Airport).where(Airport.idCity == arrival_city.id).order_by(Airport.id.asc())
+        ).scalars().first() if arrival_city else None
+        
         # Recupera informazioni sull'aereo e sulla compagnia aerea
         airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
         airline = None
@@ -654,8 +691,22 @@ def get_public_flight_details_by_id(flight_id):
             'arrivalRealTime': flight.arrivalRealTime.isoformat(),
             'departureTime': flight.departureTime.isoformat() if flight.departureTime else None,
             'arrivalTime': flight.arrivalTime.isoformat() if flight.arrivalTime else None,
-            'departureCity': departure_city.name,
-            'arrivalCity': arrival_city.name,
+            'departureCity': departure_city.name if departure_city else None,
+            'arrivalCity': arrival_city.name if arrival_city else None,
+            'departureAirportId': departure_airport.id if departure_airport else None,
+            'arrivalAirportId': arrival_airport.id if arrival_airport else None,
+            'departureAirportName': departure_airport.name if departure_airport else None,
+            'arrivalAirportName': arrival_airport.name if arrival_airport else None,
+            'route': {
+                'departureCityId': departure_city.id if departure_city else None,
+                'arrivalCityId': arrival_city.id if arrival_city else None,
+                'departureCityName': departure_city.name if departure_city else None,
+                'arrivalCityName': arrival_city.name if arrival_city else None,
+                'departureAirport': departure_airport.id if departure_airport else None,
+                'arrivalAirport': arrival_airport.id if arrival_airport else None,
+                'departureAirportName': departure_airport.name if departure_airport else None,
+                'arrivalAirportName': arrival_airport.name if arrival_airport else None
+            },
             'economyPrice': float(flight.economyPrice) if flight.economyPrice else None,
             'firstClassPrice': float(flight.firstClassPrice) if flight.firstClassPrice else None,
             'businessPrice': float(flight.businessPrice) if flight.businessPrice else None,
