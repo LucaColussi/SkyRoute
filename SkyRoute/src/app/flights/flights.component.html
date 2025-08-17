@@ -248,7 +248,7 @@
                    
                    <!-- Prezzo e pulsante -->
                    <div class="text-right ml-6">
-                      <div class="text-2xl font-bold text-gray-900 mb-2">€{{ flight.economyPrice }}</div>
+                      <div class="text-2xl font-bold text-gray-900 mb-2">{{ flight.economyPrice | number:'1.2-2' }} €</div>
                       
                       <!-- Pulsante per utenti autenticati -->
                       <a *ngIf="isUserLoggedIn()" 
@@ -279,9 +279,9 @@
           <div *ngFor="let stopover of filterStopovers()" class="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 border border-gray-100 mb-4 overflow-hidden">
             <!-- Header per volo con scalo -->
             <div class="bg-gradient-to-r from-green-50 to-green-100 px-6 py-4 border-b border-green-200">
-              <div class="flex justify-between items-center">
-                <h3 class="text-lg font-semibold text-green-800">Volo con scalo a {{ stopover.stopoverCity }}</h3>
-                <div class="text-xl font-bold text-green-800">€{{ stopover.totalPrice }}</div>
+                              <div class="flex justify-between items-center">
+                                 <h3 class="text-lg font-semibold text-green-800">Volo con scalo a {{ stopover.stopoverCity }}</h3>
+                                 <div class="text-xl font-bold text-green-800">{{ stopover.totalPrice | number:'1.2-2' }} €</div>
               </div>
               <div class="text-sm text-green-600 mt-1">
                 <span>Durata totale: {{ formatDuration(stopover.totalDuration) }}</span>
