@@ -1,5 +1,5 @@
 from flask import request, jsonify
-from database import db, City
+from database import db, City, Airport
 from .blueprint import routes_bp, create_preflight_response
 
 # Endpoint pubblico per le città (senza autenticazione)
@@ -26,11 +26,20 @@ def get_public_cities():
         # Prepara i dati di risposta
         cities_data = []
         for city in cities:
+            # Recupera un aeroporto "di default" (il primo per ID) per la città, se esiste
+            airport = db.session.execute(
+                db.select(Airport).where(Airport.idCity == city.id).order_by(Airport.id.asc())
+            ).scalars().first()
+
             cities_data.append({
                 'id': city.id,
-                'name': city.name
+                'name': city.name,
+                'airportName': airport.name if airport else None
             })
-            print(f"  - {city.name}")
+            if airport:
+                print(f"  - {city.name} (aeroporto: {airport.name})")
+            else:
+                print(f"  - {city.name} (nessun aeroporto trovato)")
         
         return jsonify(cities_data), 200
     except Exception as e:
@@ -55,10 +64,14 @@ def get_cities():
         
         cities_data = []
         for city in cities:
+            airport = db.session.execute(
+                db.select(Airport).where(Airport.idCity == city.id).order_by(Airport.id.asc())
+            ).scalars().first()
             cities_data.append({
                 'id': city.id,
                 'name': city.name,
-                'code': '' # Nel database non abbiamo un codice per le città, quindi lasciamo vuoto
+                'code': '', # Nel database non abbiamo un codice per le città, quindi lasciamo vuoto
+                'airportName': airport.name if airport else None
             })
         
         return jsonify(cities_data), 200

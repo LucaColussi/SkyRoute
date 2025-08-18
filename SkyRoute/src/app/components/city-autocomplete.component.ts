@@ -33,7 +33,9 @@ import { Subject } from 'rxjs';
           [class.bg-blue-100]="i === selectedIndex"
           (mousedown)="selectCity(city)"
           (mouseenter)="selectedIndex = i">
-          {{ city.name }}
+          <div class="text-sm font-medium text-gray-900">{{ city.name }}</div>
+          <div class="text-xs text-gray-500" *ngIf="city.airportName">Aeroporto: {{ city.airportName }}</div>
+          <div class="text-xs text-gray-400" *ngIf="!city.airportName">Aeroporto non disponibile</div>
         </div>
       </div>
       
@@ -159,7 +161,9 @@ export class CityAutocompleteComponent implements OnInit {
   }
 
   selectCity(city: City) {
-    this.inputValue = city.name;
+    // Mostra città + aeroporto nel campo, ma emetti solo il nome città
+    const display = city.airportName ? `${city.name} — ${city.airportName}` : city.name;
+    this.inputValue = display;
     this.showSuggestions = false;
     this.selectedIndex = -1;
     this.citySelected.emit(city.name);
