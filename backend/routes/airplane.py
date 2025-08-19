@@ -30,7 +30,6 @@ def get_airline_airplanes():
             airplane_data = {
                 "registration": airplane.registration,
                 "model": airplane.model,
-                "hasWifi": airplane.hasWifi,
                 "configuration": None
             }
             
@@ -75,8 +74,8 @@ def add_airline_airplane():
         
         data = request.get_json()
         
-        # Validazione dei dati richiesti
-        required_fields = ['registration', 'model', 'hasWifi']
+        # Validazione dei dati richiesti (rimosso hasWifi: gestito come extra separato)
+        required_fields = ['registration', 'model']
         for field in required_fields:
             if field not in data:
                 return jsonify({'error': f'Il campo {field} è obbligatorio'}), 400
@@ -89,7 +88,6 @@ def add_airline_airplane():
         new_airplane = Airplane(
             registration=data['registration'],
             model=data['model'],
-            hasWifi=data['hasWifi'],
             idAirline=airline.id
         )
         
@@ -101,8 +99,7 @@ def add_airline_airplane():
             'message': 'Aereo aggiunto con successo',
             'airplane': {
                 'registration': new_airplane.registration,
-                'model': new_airplane.model,
-                'hasWifi': new_airplane.hasWifi
+                'model': new_airplane.model
             }
         }), 201
         
@@ -135,7 +132,6 @@ def add_airplane_with_config():
         airplane = Airplane(
             registration=airplane_data['registration'],
             model=airplane_data['model'],
-            hasWifi=airplane_data['hasWifi'],
             idAirline=airline.id
         )
         
@@ -250,8 +246,7 @@ def update_airline_airplane(registration):
         # Aggiornamento dati
         if 'model' in data:
             airplane.model = data['model']
-        if 'hasWifi' in data:
-            airplane.hasWifi = data['hasWifi']
+        # hasWifi rimosso dal modello: non gestito qui
         
         db.session.commit()
         
@@ -259,8 +254,7 @@ def update_airline_airplane(registration):
             'message': 'Aereo aggiornato con successo',
             'airplane': {
                 'registration': airplane.registration,
-                'model': airplane.model,
-                'hasWifi': airplane.hasWifi
+                'model': airplane.model
             }
         }), 200
         

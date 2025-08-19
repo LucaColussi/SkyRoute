@@ -42,7 +42,6 @@ CREATE TABLE "Passenger" (
 CREATE TABLE "Airplane" (
     "registration" VARCHAR(255) PRIMARY KEY,
     "model" VARCHAR(255) NOT NULL,
-    "hasWifi" BOOLEAN NOT NULL,
     "idAirline" INT NOT NULL,
     FOREIGN KEY ("idAirline") REFERENCES "Airline"("id")
 );
@@ -241,10 +240,8 @@ INSERT INTO "Extra" ("name", "description", "type") VALUES
 ('Bagaglio da stiva', 'Bagaglio da stiva standard', 'airline'),
 ('Bagaglio a mano extra', 'Bagaglio a mano aggiuntivo', 'airline'),
 ('Posto con spazio extra', 'Posto con spazio extra per le gambe', 'seat'),
-('Selezione del posto', 'Selezione anticipata del posto a sedere', 'airline'),
 ('Priority boarding', 'Imbarco prioritario', 'airline'),
 ('Snack a bordo', 'Cibo e bevande durante il volo', 'flight'),
-('Wi-Fi a bordo', 'Accesso WiFi durante il volo', 'airplane'),
 ('Accesso lounge', 'Accesso alla sala VIP dell''aeroporto', 'airport'),
 ('Assicurazione viaggio', 'Copertura assicurativa per il volo', 'ticket'),
 ('Fast track sicurezza', 'Corsia rapida ai controlli di sicurezza', 'airport');
@@ -260,11 +257,10 @@ INSERT INTO "Passenger" ("firstName", "lastName", "email", "passwordHash", "birt
 INSERT INTO "Passenger" ("firstName", "lastName", "email", "passwordHash", "birthDate", "isAdmin") VALUES
 ('Admin', 'User', 'admin@gmail.com', crypt('admin', gen_salt('bf', 12)), '1970-01-01', TRUE);
 
--- Inserimento aerei
-INSERT INTO "Airplane" ("registration", "model", "hasWifi", "idAirline") VALUES
-('EI-DUA', 'Boeing 737-800', TRUE, 1),
-('D-ABYZ', 'Airbus A320', TRUE, 2),
-('N123GA', 'Boeing 787 Dreamliner', TRUE, 3);
+INSERT INTO "Airplane" ("registration", "model", "idAirline") VALUES
+('EI-DUA', 'Boeing 737-800', 1),
+('D-ABYZ', 'Airbus A320', 2),
+('N123GA', 'Boeing 787 Dreamliner', 3);
 
 -- Inserimento configurazioni aereo
 INSERT INTO "AirplaneConfiguration" ("idAirplane", "totalRows", "seatsPerRow", "firstClassRows", "businessClassRows", "economyClassRows", "firstClassPrice", "businessClassPrice", "economyClassPrice") VALUES
@@ -616,18 +612,13 @@ INSERT INTO "AirlineRoute" ("idAirline", "idRoute") VALUES
 INSERT INTO "AirlineExtra" ("idAirline", "idExtra", "price") VALUES
 (1, 1, 50.00), -- Bagaglio da stiva per Air Italia
 (1, 2, 20.00), -- Bagaglio a mano extra per Air Italia
-(1, 4, 15.00), -- Selezione posto per Air Italia
-(1, 5, 12.00), -- Priority boarding per Air Italia
+(1, 4, 12.00), -- Priority boarding per Air Italia
 (2, 1, 50.00), -- Bagaglio da stiva per Euro Wings
-(2, 5, 12.00), -- Priority boarding per Euro Wings
+(2, 4, 12.00), -- Priority boarding per Euro Wings
 (3, 1, 50.00), -- Bagaglio da stiva per Global Air
 (3, 2, 20.00); -- Bagaglio a mano extra per Global Air
 
--- Inserimento degli extra aereo
-INSERT INTO "AirplaneExtra" ("idAirplane", "idExtra", "price") VALUES
-('EI-DUA', 7, 10.00), -- WiFi a bordo per Boeing 737-800
-('D-ABYZ', 7, 10.00), -- WiFi a bordo per Airbus A320
-('N123GA', 7, 10.00); -- WiFi a bordo per Boeing 787
+-- Nessun extra aereo predefinito
 
 -- Inserimento degli extra posti
 INSERT INTO "SeatExtra" ("idSeat", "idExtra", "price") VALUES
@@ -635,17 +626,17 @@ INSERT INTO "SeatExtra" ("idSeat", "idExtra", "price") VALUES
 
 -- Inserimento extra aeroportuali
 INSERT INTO "AirportExtra" ("idAirport", "idExtra", "price") VALUES
-(1, 8, 35.00), -- Accesso lounge a Fiumicino
-(1, 10, 15.00), -- Fast track a Fiumicino
-(2, 8, 35.00), -- Accesso lounge a Malpensa
-(2, 10, 15.00), -- Fast track a Malpensa
-(5, 8, 35.00), -- Accesso lounge a JFK
-(5, 10, 15.00); -- Fast track a JFK
+(1, 6, 35.00), -- Accesso lounge a Fiumicino
+(1, 8, 15.00), -- Fast track a Fiumicino
+(2, 6, 35.00), -- Accesso lounge a Malpensa
+(2, 8, 15.00), -- Fast track a Malpensa
+(5, 6, 35.00), -- Accesso lounge a JFK
+(5, 8, 15.00); -- Fast track a JFK
 
 -- Inserimento degli extra volo
 INSERT INTO "FlightExtra" ("idFlight", "idExtra", "price") VALUES
-(1, 6, 8.00), -- Snack a bordo per volo AI123
-(3, 6, 8.00); -- Snack a bordo per volo GA789
+(1, 5, 8.00), -- Snack a bordo per volo AI123
+(3, 5, 8.00); -- Snack a bordo per volo GA789
 
 -- Inserimento prenotazione per Professor Test
 INSERT INTO "Booking" ("bookingDate", "idPassenger") VALUES
@@ -666,9 +657,9 @@ INSERT INTO "BookedSeat" ("idSeat", "idTicket") VALUES
 
 -- Inserimento extra per biglietti
 INSERT INTO "TicketExtra" ("idTicket", "idExtra", "price") VALUES
-(1, 9, 25.00), -- Assicurazione viaggio per Mario
-(2, 9, 25.00), -- Assicurazione viaggio per Luigi
-(3, 9, 25.00), -- Assicurazione viaggio per Sophie
-(4, 9, 25.00), -- Assicurazione viaggio per Professor Test (biglietto 1)
-(5, 9, 25.00), -- Assicurazione viaggio per Professor Test (biglietto 2)
-(6, 9, 25.00); -- Assicurazione viaggio per Professor Test (biglietto 3)
+(1, 7, 25.00), -- Assicurazione viaggio per Mario
+(2, 7, 25.00), -- Assicurazione viaggio per Luigi
+(3, 7, 25.00), -- Assicurazione viaggio per Sophie
+(4, 7, 25.00), -- Assicurazione viaggio per Professor Test (biglietto 1)
+(5, 7, 25.00), -- Assicurazione viaggio per Professor Test (biglietto 2)
+(6, 7, 25.00); -- Assicurazione viaggio per Professor Test (biglietto 3)

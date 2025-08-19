@@ -33,7 +33,6 @@ interface Flight {
   airplane: {
     registration: string;
     model: string;
-    hasWifi: boolean;
   };
 }
 
@@ -195,36 +194,34 @@ export class UserPageComponent implements OnInit {
           // Ora applichiamo la logica esistente al biglietto mappato
           
           // Assicuriamoci che flight esista
-          if (!mappedTicket.flight) {
-            mappedTicket.flight = {
-              flightCode: mappedTicket.flightCode,
-              departureRealTime: mappedTicket.departureRealTime,
-              arrivalRealTime: mappedTicket.arrivalRealTime,
-              airline: {
-                name: 'Compagnia aerea sconosciuta',
-                iataCode: '--'
-              },
-              airplane: {
-                registration: 'Non disponibile',
-                model: 'Modello non disponibile',
-                hasWifi: false
+            if (!mappedTicket.flight) {
+              mappedTicket.flight = {
+                flightCode: mappedTicket.flightCode,
+                departureRealTime: mappedTicket.departureRealTime,
+                arrivalRealTime: mappedTicket.arrivalRealTime,
+                airline: {
+                  name: 'Compagnia aerea sconosciuta',
+                  iataCode: '--'
+                },
+                airplane: {
+                  registration: 'Non disponibile',
+                  model: 'Modello non disponibile'
+                }
+              };
+            } else {
+              // Assicuriamoci che airline e airplane esistano solo se mancano completamente
+              if (!mappedTicket.flight.airline || mappedTicket.flight.airline === null) {
+                mappedTicket.flight.airline = {
+                  name: 'Compagnia aerea sconosciuta',
+                  iataCode: '--'
+                };
               }
-            };
-          } else {
-            // Assicuriamoci che airline e airplane esistano solo se mancano completamente
-            if (!mappedTicket.flight.airline || mappedTicket.flight.airline === null) {
-              mappedTicket.flight.airline = {
-                name: 'Compagnia aerea sconosciuta',
-                iataCode: '--'
-              };
-            }
-            if (!mappedTicket.flight.airplane || mappedTicket.flight.airplane === null) {
-              mappedTicket.flight.airplane = {
-                registration: 'Non disponibile',
-                model: 'Modello non disponibile',
-                hasWifi: false
-              };
-            }
+              if (!mappedTicket.flight.airplane || mappedTicket.flight.airplane === null) {
+                mappedTicket.flight.airplane = {
+                  registration: 'Non disponibile',
+                  model: 'Modello non disponibile'
+                };
+              }
           }
           
           // Assicuriamoci che seat esista

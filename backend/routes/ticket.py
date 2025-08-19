@@ -728,8 +728,7 @@ def get_user_tickets():
                     },
                     'airplane': {
                         'registration': airplane.registration,
-                        'model': airplane.model,
-                        'hasWifi': airplane.hasWifi
+                        'model': airplane.model
                     } if airplane else None,
                     'airline': {
                         'id': airline.id,

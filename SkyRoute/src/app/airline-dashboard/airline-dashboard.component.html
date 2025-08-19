@@ -101,16 +101,7 @@
                 Modello obbligatorio
               </div>
             </div>
-            <div class="flex items-center">
-              <label class="flex items-center cursor-pointer">
-                <input 
-                  type="checkbox"
-                  formControlName="hasWifi"
-                  class="mr-2 h-4 w-4 text-gray-900 border-gray-300 rounded"
-                >
-                <span class="text-sm font-medium text-gray-700">WiFi a bordo</span>
-              </label>
-            </div>
+            
           </div>
           
           <div class="mt-6 border-t border-gray-200 pt-4">
@@ -291,9 +282,7 @@
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Modello
               </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                WiFi a Bordo
-              </th>
+              
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Configurazione
               </th>
@@ -310,10 +299,7 @@
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 {{ airplane.model }}
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                <span *ngIf="airplane.hasWifi" class="text-green-600">Disponibile</span>
-                <span *ngIf="!airplane.hasWifi" class="text-red-600">Non Disponibile</span>
-              </td>
+              
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 <div *ngIf="airplane.configuration">
                   <span class="block">Posti: {{ airplane.configuration.totalSeats }}</span>

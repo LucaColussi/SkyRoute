@@ -48,7 +48,6 @@ class Airplane(db.Model):
     __tablename__ = 'Airplane'
     registration = db.Column(db.String(255), primary_key=True)
     model = db.Column(db.String(255), nullable=False)
-    hasWifi = db.Column(db.Boolean, nullable=False)
     idAirline = db.Column(db.Integer, db.ForeignKey('Airline.id'), nullable=False)
     # Relazioni
     extras = db.relationship('Extra', secondary='AirplaneExtra', backref='airplanes')
@@ -261,16 +260,13 @@ def populate_db(app):
         extra1 = Extra(name="Bagaglio da stiva", description="Bagaglio da stiva standard", type='airline')
         extra2 = Extra(name="Bagaglio a mano extra", description="Bagaglio a mano aggiuntivo", type='airline')
         extra3 = Extra(name="Posto con spazio extra", description="Posto con spazio extra per le gambe", type='seat')
-        extra4 = Extra(name="Selezione del posto", description="Selezione anticipata del posto a sedere", type='airline')
         extra5 = Extra(name="Priority boarding", description="Imbarco prioritario", type='airline')
         extra6 = Extra(name="Snack a bordo", description="Cibo e bevande durante il volo", type='flight')
-        extra7 = Extra(name="Wi-Fi a bordo", description="Accesso WiFi durante il volo", type='airplane')
         extra8 = Extra(name="Accesso lounge", description="Accesso alla sala VIP dell'aeroporto", type='airport')
         extra9 = Extra(name="Assicurazione viaggio", description="Copertura assicurativa per il volo", type='ticket')
         extra10 = Extra(name="Fast track sicurezza", description="Corsia rapida ai controlli di sicurezza", type='airport')
         
-        db.session.add_all([extra1, extra2, extra3, extra4, extra5, 
-                           extra6, extra7, extra8, extra9, extra10])
+        db.session.add_all([extra1, extra2, extra3, extra5, extra6, extra8, extra9, extra10])
         db.session.commit()
         
         passenger1 = Passenger(
@@ -311,9 +307,9 @@ def populate_db(app):
         db.session.add(prof)
         db.session.commit()
         
-        airplane1 = Airplane(registration="EI-DUA", model="Boeing 737-800", hasWifi=True, idAirline=1)
-        airplane2 = Airplane(registration="D-ABYZ", model="Airbus A320", hasWifi=True, idAirline=2)
-        airplane3 = Airplane(registration="N123GA", model="Boeing 787 Dreamliner", hasWifi=True, idAirline=3)
+        airplane1 = Airplane(registration="EI-DUA", model="Boeing 737-800", idAirline=1)
+        airplane2 = Airplane(registration="D-ABYZ", model="Airbus A320", idAirline=2)
+        airplane3 = Airplane(registration="N123GA", model="Boeing 787 Dreamliner", idAirline=3)
         
         db.session.add(airplane1)
         db.session.add(airplane2)
@@ -445,12 +441,12 @@ def populate_db(app):
         
         # Assegnazione degli extra alle entità appropriate
         # Extra aeroportuali
-        airportExtra1 = AirportExtra(idAirport=1, idExtra=8, price=35.00)  # Accesso lounge a Fiumicino
-        airportExtra2 = AirportExtra(idAirport=1, idExtra=10, price=15.00) # Fast track a Fiumicino
-        airportExtra3 = AirportExtra(idAirport=2, idExtra=8, price=35.00)  # Accesso lounge a Malpensa
-        airportExtra4 = AirportExtra(idAirport=2, idExtra=10, price=15.00) # Fast track a Malpensa
-        airportExtra5 = AirportExtra(idAirport=5, idExtra=8, price=35.00)  # Accesso lounge a JFK
-        airportExtra6 = AirportExtra(idAirport=5, idExtra=10, price=15.00) # Fast track a JFK
+        airportExtra1 = AirportExtra(idAirport=1, idExtra=6, price=35.00)  # Accesso lounge a Fiumicino
+        airportExtra2 = AirportExtra(idAirport=1, idExtra=8, price=15.00) # Fast track a Fiumicino
+        airportExtra3 = AirportExtra(idAirport=2, idExtra=6, price=35.00)  # Accesso lounge a Malpensa
+        airportExtra4 = AirportExtra(idAirport=2, idExtra=8, price=15.00) # Fast track a Malpensa
+        airportExtra5 = AirportExtra(idAirport=5, idExtra=6, price=35.00)  # Accesso lounge a JFK
+        airportExtra6 = AirportExtra(idAirport=5, idExtra=8, price=15.00) # Fast track a JFK
         
         db.session.add_all([airportExtra1, airportExtra2, airportExtra3, 
                           airportExtra4, airportExtra5, airportExtra6])
@@ -459,24 +455,19 @@ def populate_db(app):
         # Extra compagnie aeree
         airlineExtra1 = AirlineExtra(idAirline=1, idExtra=1, price=get_default_extra_price('airline', "Bagaglio da stiva"))  # Bagaglio da stiva per Air Italia
         airlineExtra2 = AirlineExtra(idAirline=1, idExtra=2, price=get_default_extra_price('airline', "Bagaglio a mano extra"))  # Bagaglio a mano extra per Air Italia
-        airlineExtra3 = AirlineExtra(idAirline=1, idExtra=4, price=get_default_extra_price('airline', "Selezione del posto"))  # Selezione posto per Air Italia
-        airlineExtra4 = AirlineExtra(idAirline=1, idExtra=5, price=get_default_extra_price('airline', "Priority boarding"))  # Priority boarding per Air Italia
+        # Rimosso: Selezione del posto
+        airlineExtra4 = AirlineExtra(idAirline=1, idExtra=4, price=get_default_extra_price('airline', "Priority boarding"))  # Priority boarding per Air Italia
         airlineExtra5 = AirlineExtra(idAirline=2, idExtra=1, price=get_default_extra_price('airline', "Bagaglio da stiva"))  # Bagaglio da stiva per Euro Wings
-        airlineExtra6 = AirlineExtra(idAirline=2, idExtra=5, price=get_default_extra_price('airline', "Priority boarding"))  # Priority boarding per Euro Wings
+        airlineExtra6 = AirlineExtra(idAirline=2, idExtra=4, price=get_default_extra_price('airline', "Priority boarding"))  # Priority boarding per Euro Wings
         airlineExtra7 = AirlineExtra(idAirline=3, idExtra=1, price=get_default_extra_price('airline', "Bagaglio da stiva"))  # Bagaglio da stiva per Global Air
         airlineExtra8 = AirlineExtra(idAirline=3, idExtra=2, price=get_default_extra_price('airline', "Bagaglio a mano extra"))  # Bagaglio a mano extra per Global Air
         
-        db.session.add_all([airlineExtra1, airlineExtra2, airlineExtra3, airlineExtra4, 
+        db.session.add_all([airlineExtra1, airlineExtra2, airlineExtra4, 
                           airlineExtra5, airlineExtra6, airlineExtra7, airlineExtra8])
         db.session.commit()
         
         # Extra aerei
-        airplaneExtra1 = AirplaneExtra(idAirplane="EI-DUA", idExtra=7, price=get_default_extra_price('airplane', "Wi-Fi a bordo"))  # WiFi a bordo per Boeing 737-800
-        airplaneExtra2 = AirplaneExtra(idAirplane="D-ABYZ", idExtra=7, price=get_default_extra_price('airplane', "Wi-Fi a bordo"))  # WiFi a bordo per Airbus A320
-        airplaneExtra3 = AirplaneExtra(idAirplane="N123GA", idExtra=7, price=get_default_extra_price('airplane', "Wi-Fi a bordo"))  # WiFi a bordo per Boeing 787
-        
-        db.session.add_all([airplaneExtra1, airplaneExtra2, airplaneExtra3])
-        db.session.commit()
+        # Rimosso: extra Wi-Fi a bordo sugli aerei
         
         # Extra posti
         seatExtra1 = SeatExtra(idSeat=1, idExtra=3, price=get_default_extra_price('seat', "Posto con spazio extra"))  # Posto con spazio extra (1A)
@@ -485,8 +476,8 @@ def populate_db(app):
         db.session.commit()
         
         # Extra voli
-        flightExtra1 = FlightExtra(idFlight=flight1.id, idExtra=6, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo AI123
-        flightExtra2 = FlightExtra(idFlight=flight3.id, idExtra=6, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo GA789
+        flightExtra1 = FlightExtra(idFlight=flight1.id, idExtra=5, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo AI123
+        flightExtra2 = FlightExtra(idFlight=flight3.id, idExtra=5, price=get_default_extra_price('flight', "Snack a bordo"))  # Snack a bordo per volo GA789
         
         db.session.add_all([flightExtra1, flightExtra2])
         db.session.commit()
@@ -553,14 +544,14 @@ def populate_db(app):
         db.session.commit()
         
         # Assegnazione degli extra ai biglietti
-        ticketExtra1 = TicketExtra(idTicket=ticket_prof1.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 1
-        ticketExtra2 = TicketExtra(idTicket=ticket_prof2.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 2
-        ticketExtra3 = TicketExtra(idTicket=ticket_prof3.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 3
+        ticketExtra1 = TicketExtra(idTicket=ticket_prof1.id, idExtra=7, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 1
+        ticketExtra2 = TicketExtra(idTicket=ticket_prof2.id, idExtra=7, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 2
+        ticketExtra3 = TicketExtra(idTicket=ticket_prof3.id, idExtra=7, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione viaggio per il biglietto 3
         
         # Aggiungo extra ai ticket del professor
-        te1 = TicketExtra(idTicket=ticket_prof1.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione per primo biglietto prof
-        te2 = TicketExtra(idTicket=ticket_prof2.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione per secondo biglietto prof
-        te3 = TicketExtra(idTicket=ticket_prof3.id, idExtra=9, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione per terzo biglietto prof
+        te1 = TicketExtra(idTicket=ticket_prof1.id, idExtra=7, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione per primo biglietto prof
+        te2 = TicketExtra(idTicket=ticket_prof2.id, idExtra=7, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione per secondo biglietto prof
+        te3 = TicketExtra(idTicket=ticket_prof3.id, idExtra=7, price=get_default_extra_price('ticket', "Assicurazione viaggio"))   # Assicurazione per terzo biglietto prof
         
         db.session.add_all([ticketExtra1, ticketExtra2, ticketExtra3, te1, te2, te3])
         db.session.commit()
@@ -594,10 +585,8 @@ def get_default_extra_price(extra_type, extra_name=None):
         'Bagaglio da stiva': 50.00,
         'Bagaglio a mano extra': 20.00,
         'Posto con spazio extra': 30.00,
-        'Selezione del posto': 15.00,
         'Priority boarding': 12.00,
         'Snack a bordo': 8.00,
-        'Wi-Fi a bordo': 10.00,
         'Accesso lounge': 35.00,
         'Assicurazione viaggio': 25.00,
         'Fast track sicurezza': 15.00

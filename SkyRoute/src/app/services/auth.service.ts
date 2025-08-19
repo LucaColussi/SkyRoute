@@ -128,7 +128,6 @@ export class AuthService {
             model: this.getAirplaneModelFromFlightCode(
               flightFromBackend.flightCode || ticket.flightCode || ''
             ),
-            hasWifi: false
           };
 
           const flight = {

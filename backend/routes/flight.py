@@ -627,7 +627,6 @@ def get_flight_airplane_details(flight_code):
         airplane_data = {
             'registration': airplane.registration,
             'model': airplane.model,
-            'hasWifi': airplane.hasWifi,
             'flightId': flight.id,  # Aggiungo l'ID del volo
             'configuration': None
         }

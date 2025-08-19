@@ -93,7 +93,6 @@ export class AirlineDashboardComponent implements OnInit {
     this.airplaneForm = this.fb.group({
       registration: ['', Validators.required],
       model: ['', Validators.required],
-      hasWifi: [false],
       // Campi per la configurazione
       totalRows: [10, [Validators.required, Validators.min(1)]],
       seatsPerRow: [6, [Validators.required, Validators.min(1), Validators.max(8)]],
@@ -300,9 +299,6 @@ export class AirlineDashboardComponent implements OnInit {
     this.showAddAirplaneForm = !this.showAddAirplaneForm;
     if (this.showAddAirplaneForm) {
       this.airplaneForm.reset();
-      this.airplaneForm.patchValue({
-        hasWifi: false
-      });
     }
   }
 
@@ -445,8 +441,7 @@ export class AirlineDashboardComponent implements OnInit {
     // Primo, creare l'aereo
     const airplaneData = {
       registration: formData.registration,
-      model: formData.model,
-      hasWifi: formData.hasWifi
+      model: formData.model
     };
     
     this.airlineService.addAirplaneWithConfig(airplaneData, {
@@ -462,7 +457,6 @@ export class AirlineDashboardComponent implements OnInit {
       next: () => {
         this.loadAirplanes();
         this.airplaneForm.reset({
-          hasWifi: false,
           totalRows: 10,
           seatsPerRow: 6,
           firstClassRows: 1,
