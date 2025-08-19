@@ -2,11 +2,11 @@ version: '3.8'
 
 services:
   frontend:
-    build: ./SkyRoute
+    build: ./frontend
     ports:
       - "4200:4200"
     volumes:
-      - ./SkyRoute:/app
+      - ./frontend:/app
       - /app/node_modules
     stdin_open: true
     tty: true

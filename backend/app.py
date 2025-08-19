@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify
-from database import db, init_db, populate_db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra, AirportExtra, Airport, is_db_populated, AirplaneConfiguration
+from database import db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra, AirportExtra, Airport, AirplaneConfiguration
 from flask_cors import CORS
 import bcrypt
 from datetime import datetime, timedelta
@@ -351,10 +351,7 @@ def get_airline_id_from_token(token):
         return None
 
 if __name__ == '__main__':
-    with app.app_context():
-        init_db(app)
-        # Database population via Python is disabled; rely on init.sql
-        # to seed initial data (including the admin user).
+    # Schema and data are managed via init.sql; no ORM create_all
                 
     # Avvio del server Flask
     app.run(host='0.0.0.0', port=5000, debug=True)
