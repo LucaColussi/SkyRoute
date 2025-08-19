@@ -118,7 +118,7 @@ export class AirlineDashboardComponent implements OnInit {
     this.routeForm = this.fb.group({
       departureCityId: ['', Validators.required],
       arrivalCityId: ['', Validators.required]
-    });
+    }, { validators: this.validateDifferentCities });
     
     this.extraForm = this.fb.group({
       name: ['', Validators.required],
@@ -553,14 +553,23 @@ export class AirlineDashboardComponent implements OnInit {
   }
 
   addRoute(): void {
+    if (!this.routeForm.valid) {
+      // evidenzia i campi non validi senza popup
+      this.routeForm.markAllAsTouched();
+      return;
+    }
+
     if (this.routeForm.valid) {
       this.loading.routes = true;
       
       // Creiamo una copia dei dati del form con solo i dati delle città
       // Questo forza il backend a cercare o creare una Route con queste città
+      const depId = parseInt(this.routeForm.value.departureCityId, 10);
+      const arrId = parseInt(this.routeForm.value.arrivalCityId, 10);
+
       const routeData = {
-        departureCityId: parseInt(this.routeForm.value.departureCityId, 10),
-        arrivalCityId: parseInt(this.routeForm.value.arrivalCityId, 10)
+        departureCityId: depId,
+        arrivalCityId: arrId
       };
       
       console.log('Dati della rotta da inviare:', routeData);
@@ -742,6 +751,16 @@ export class AirlineDashboardComponent implements OnInit {
     }
     
     return null;
+  }
+
+  // Validatore per assicurare che le città siano diverse
+  validateDifferentCities(formGroup: FormGroup) {
+    const dep = formGroup.get('departureCityId')?.value;
+    const arr = formGroup.get('arrivalCityId')?.value;
+    if (!dep || !arr) {
+      return null;
+    }
+    return dep === arr ? { sameCity: true } : null;
   }
   
   // Controlla errore di corrispondenza righe

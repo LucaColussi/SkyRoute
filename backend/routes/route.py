@@ -61,6 +61,16 @@ def add_airline_route():
         if 'idRoute' not in data and ('departureCityId' not in data or 'arrivalCityId' not in data):
             return jsonify({'error': 'Devi specificare o idRoute o entrambi departureCityId e arrivalCityId'}), 400
         
+        # Impedisci che partenza e arrivo siano la stessa città
+        if 'departureCityId' in data and 'arrivalCityId' in data:
+            try:
+                dep_id = int(data['departureCityId']) if data['departureCityId'] is not None else None
+                arr_id = int(data['arrivalCityId']) if data['arrivalCityId'] is not None else None
+            except (ValueError, TypeError):
+                return jsonify({'error': 'Gli ID delle città devono essere numeri validi'}), 400
+            if dep_id is not None and arr_id is not None and dep_id == arr_id:
+                return jsonify({'error': 'Le città di partenza e arrivo devono essere diverse'}), 400
+        
         # Logica per determinare o creare la rotta
         route_id = None
         
@@ -83,6 +93,10 @@ def add_airline_route():
                     print(f"Nuova rotta creata con ID: {new_route.id}")
                 else:
                     return jsonify({'error': 'Rotta non trovata e mancano i dati per crearla'}), 404
+            else:
+                # Se la rotta esiste già, verifica che le città siano diverse
+                if route.departureCity == route.arrivalCity:
+                    return jsonify({'error': 'La rotta selezionata non è valida: partenza e arrivo coincidono'}), 400
         
         # Caso 2: L'utente ha specificato solo le città di partenza e arrivo
         elif 'departureCityId' in data and 'arrivalCityId' in data:
@@ -92,6 +106,9 @@ def add_airline_route():
             
             if not dep_city or not arr_city:
                 return jsonify({'error': 'Città di partenza o arrivo non trovate'}), 404
+            # Impedisci stessa città
+            if dep_city.id == arr_city.id:
+                return jsonify({'error': 'Le città di partenza e arrivo devono essere diverse'}), 400
             
             # Verifica se la rotta esiste già
             existing_route = Route.query.filter_by(

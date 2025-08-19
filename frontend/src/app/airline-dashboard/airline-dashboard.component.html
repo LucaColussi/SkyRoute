@@ -595,11 +595,15 @@
               <select 
                 id="departureCityId"
                 formControlName="departureCityId"
-                class="w-full p-2 border border-gray-300 rounded-md"
+                class="w-full p-2 border rounded-md"
+                [ngClass]="{
+                  'border-gray-300': !(routeForm.errors?.['sameCity'] && routeForm.touched),
+                  'border-red-500': routeForm.errors?.['sameCity'] && routeForm.touched
+                }"
               >
                 <option value="">Seleziona una città</option>
                 <option *ngFor="let city of allCities" [value]="city.id">
-                  {{ city.name }} ({{ city.code }})
+                  {{ city.name }}
                 </option>
               </select>
               <div *ngIf="routeForm.get('departureCityId')?.errors?.['required'] && routeForm.get('departureCityId')?.touched" class="text-red-500 text-sm mt-1">
@@ -611,17 +615,25 @@
               <select 
                 id="arrivalCityId"
                 formControlName="arrivalCityId"
-                class="w-full p-2 border border-gray-300 rounded-md"
+                class="w-full p-2 border rounded-md"
+                [ngClass]="{
+                  'border-gray-300': !(routeForm.errors?.['sameCity'] && routeForm.touched),
+                  'border-red-500': routeForm.errors?.['sameCity'] && routeForm.touched
+                }"
               >
                 <option value="">Seleziona una città</option>
                 <option *ngFor="let city of allCities" [value]="city.id">
-                  {{ city.name }} ({{ city.code }})
+                  {{ city.name }}
                 </option>
               </select>
               <div *ngIf="routeForm.get('arrivalCityId')?.errors?.['required'] && routeForm.get('arrivalCityId')?.touched" class="text-red-500 text-sm mt-1">
                 Città di arrivo obbligatoria
               </div>
             </div>
+          </div>
+          <!-- Messaggio di errore per città uguali -->
+          <div *ngIf="routeForm.errors?.['sameCity']" class="mt-3 text-red-600 text-sm">
+            Le città di partenza e arrivo devono essere diverse.
           </div>
           <div class="mt-6 flex justify-end">
             <button 
