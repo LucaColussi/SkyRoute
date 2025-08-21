@@ -12,12 +12,11 @@ export class NonAdminGuard implements CanActivate {
       if (!stored) return of(true); // Utente non loggato: può accedere
       const parsed = JSON.parse(stored);
       const user = parsed?.user || parsed;
-      const email = user?.email || user?.user?.email;
-      const isAdmin = user?.isAdmin === true || user?.user?.isAdmin === true;
+  const isAdmin = user?.isAdmin === true || user?.user?.isAdmin === true;
       const isAirline = (user?.type === 'airline') === true;
 
-      // Se admin (o email admin di fallback), reindirizza sempre a /panel
-      if (isAdmin || email === 'admin@gmail.com') {
+  // Se admin, reindirizza sempre a /panel
+  if (isAdmin) {
         return of(this.router.parseUrl('/panel'));
       }
 

@@ -6,7 +6,15 @@ from datetime import datetime, timedelta
 # from email_validator import validate_email, EmailNotValidError
 import re
 import os
-from flask_jwt_extended import JWTManager, create_access_token, get_jwt_identity, jwt_required
+from flask_jwt_extended import (
+    JWTManager,
+    create_access_token,
+    create_refresh_token,
+    get_jwt_identity,
+    jwt_required,
+    set_refresh_cookies,
+    unset_jwt_cookies,
+)
 
 # Import routes blueprint
 from routes.routes import routes_bp
@@ -18,6 +26,15 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 # Configurazione JWT
 app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', 'super-secret-key-temporaneo')  # Cambia in produzione!
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
+# Refresh token con scadenza più lunga
+app.config['JWT_REFRESH_TOKEN_EXPIRES'] = timedelta(days=30)
+# Abilita utilizzo token anche tramite cookie (oltre agli header)
+app.config['JWT_TOKEN_LOCATION'] = ['headers', 'cookies']
+# Protezione CSRF per i cookie JWT
+app.config['JWT_COOKIE_CSRF_PROTECT'] = True
+# Config cookie (valori di default sicuri, personalizzabili via env)
+app.config['JWT_COOKIE_SECURE'] = os.environ.get('JWT_COOKIE_SECURE', 'false').lower() == 'true'
+app.config['JWT_COOKIE_SAMESITE'] = os.environ.get('JWT_COOKIE_SAMESITE', 'Lax')
 jwt = JWTManager(app)
 
 # Debug JWT
@@ -143,10 +160,11 @@ def register():
         db.session.add(new_passenger)
         db.session.commit()
         
-        # Crea token JWT
+        # Crea token JWT (access + refresh)
         access_token = create_access_token(identity=email)
+        refresh_token = create_refresh_token(identity=email)
         
-        return jsonify({
+        response = jsonify({
             'message': 'Registrazione completata con successo',
             'user': {
                 'id': new_passenger.id,
@@ -155,7 +173,10 @@ def register():
                 'email': new_passenger.email
             },
             'access_token': access_token
-        }), 201
+        })
+        # Imposta il refresh token come HttpOnly cookie (con CSRF cookie separato)
+        set_refresh_cookies(response, refresh_token)
+        return response, 201
         
     except Exception as e:
         db.session.rollback()
@@ -173,8 +194,9 @@ def login():
         if passenger:
             # Verifica password
             if bcrypt.checkpw(password.encode('utf-8'), passenger.passwordHash.encode('utf-8')):
-                # Crea token JWT
+                # Crea token JWT (access + refresh)
                 access_token = create_access_token(identity=email)
+                refresh_token = create_refresh_token(identity=email)
                 
                 response = jsonify({
                     'message': 'Login completato con successo',
@@ -188,6 +210,7 @@ def login():
                     },
                     'access_token': access_token
                 })
+                set_refresh_cookies(response, refresh_token)
                 
                 return response, 200
             else:
@@ -202,8 +225,9 @@ def login():
             
             # Verifica password
             if bcrypt.checkpw(password.encode('utf-8'), airline.passwordHash.encode('utf-8')):
-                # Crea token JWT
+                # Crea token JWT (access + refresh)
                 access_token = create_access_token(identity=email)
+                refresh_token = create_refresh_token(identity=email)
                 
                 # Determina se è il primo accesso (status pending)
                 is_first_login = airline.requestStatus == 'pending'
@@ -222,6 +246,7 @@ def login():
                     },
                     'access_token': access_token
                 })
+                set_refresh_cookies(response, refresh_token)
                 
                 return response, 200
             else:
@@ -235,6 +260,37 @@ def login():
 
 @app.route('/login', methods=['OPTIONS'])
 def handle_login_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Endpoint per rinnovare l'access token usando il refresh token
+@app.route('/refresh', methods=['POST'])
+@jwt_required(refresh=True, locations=["cookies"])  # Refresh solo da cookie
+def refresh_access_token():
+    try:
+        current_user_email = get_jwt_identity()
+        new_access = create_access_token(identity=current_user_email)
+        # In questa implementazione non ruotiamo il refresh token; opzionale restituirne uno nuovo
+        return jsonify({
+            'access_token': new_access
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Errore durante il refresh del token: ' + str(e)}), 500
+
+@app.route('/refresh', methods=['OPTIONS'])
+def handle_refresh_preflight():
+    response = jsonify({'message': 'preflight accepted'})
+    return response, 200
+
+# Logout: rimuove i cookie JWT (in particolare il refresh)
+@app.route('/logout', methods=['POST'])
+def logout():
+    response = jsonify({'message': 'Logout effettuato'})
+    unset_jwt_cookies(response)
+    return response, 200
+
+@app.route('/logout', methods=['OPTIONS'])
+def handle_logout_preflight():
     response = jsonify({'message': 'preflight accepted'})
     return response, 200
 

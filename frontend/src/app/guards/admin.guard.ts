@@ -13,11 +13,10 @@ export class AdminGuard implements CanActivate {
       const parsed = JSON.parse(stored);
       // Prefer server-provided user object
       const user = parsed?.user || parsed;
-      const email = user?.email || user?.user?.email;
       const isAdmin = user?.isAdmin === true || user?.user?.isAdmin === true;
       const isAirline = (user?.type === 'airline') === true;
 
-      if (isAdmin || email === 'admin@gmail.com') {
+  if (isAdmin) {
         return of(true);
       }
       // Se è un utente airline e tenta di accedere al pannello admin, mandalo alla sua dashboard
