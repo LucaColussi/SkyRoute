@@ -60,6 +60,8 @@ export class AuthService {
   logout(): void {
     // Con JWT non è necessario un endpoint di logout, basta rimuovere il token
     localStorage.removeItem('currentUser');
+  // Rimuove anche il token persistito separatamente
+  try { localStorage.removeItem(this.tokenKey); } catch (_) {}
     this.currentUserSubject.next(null);
   }
 

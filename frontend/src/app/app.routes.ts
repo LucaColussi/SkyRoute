@@ -4,6 +4,7 @@ import { LoginComponent } from './login/login.component';
 import { HomeComponent } from './home/home.component';
 import { PanelComponent} from './panel/panel.component'
 import { AdminGuard } from './guards/admin.guard';
+import { NonAdminGuard } from './guards/non-admin.guard';
 import { UserPageComponent } from './user-page/user-page.component';
 import { FlightsComponent } from './flights/flights.component';
 import { AirlineDashboardComponent } from './airline-dashboard/airline-dashboard.component';
@@ -19,18 +20,18 @@ import { FirstLoginPasswordChangeComponent } from './first-login-password-change
 
 export const routes: Routes = [
   { path: '', redirectTo: '/home', pathMatch: 'full' },
-  { path: 'register', component: RegisterComponent },
-  { path: 'login', component: LoginComponent },
-  { path: 'home', component: HomeComponent },
-  { path: 'panel', component: PanelComponent, canActivate: [AdminGuard]},
-  { path: 'user-page', component: UserPageComponent},
-  { path: 'flights', component: FlightsComponent},
-  { path: 'airline-dashboard', component: AirlineDashboardComponent},
-  { path: 'first-login-password-change', component: FirstLoginPasswordChangeComponent},
-  { path: 'seats', component: SeatsComponent},
-  { path: 'luggages', component: LuggagesComponent},
-  { path: 'seats-selection', component: SeatsSelectionComponent},
-  { path: 'payment', component: PaymentComponent},
-  { path: 'ticket', component: TicketComponent},
-  { path: 'stopover-booking', component: StopoverBookingComponent}
+  { path: 'register', component: RegisterComponent, canActivate: [NonAdminGuard] },
+  { path: 'login', component: LoginComponent, canActivate: [NonAdminGuard] },
+  { path: 'home', component: HomeComponent, canActivate: [NonAdminGuard] },
+  { path: 'panel', component: PanelComponent, canActivate: [AdminGuard] },
+  { path: 'user-page', component: UserPageComponent, canActivate: [NonAdminGuard] },
+  { path: 'flights', component: FlightsComponent, canActivate: [NonAdminGuard] },
+  { path: 'airline-dashboard', component: AirlineDashboardComponent, canActivate: [NonAdminGuard] },
+  { path: 'first-login-password-change', component: FirstLoginPasswordChangeComponent, canActivate: [NonAdminGuard] },
+  { path: 'seats', component: SeatsComponent, canActivate: [NonAdminGuard] },
+  { path: 'luggages', component: LuggagesComponent, canActivate: [NonAdminGuard] },
+  { path: 'seats-selection', component: SeatsSelectionComponent, canActivate: [NonAdminGuard] },
+  { path: 'payment', component: PaymentComponent, canActivate: [NonAdminGuard] },
+  { path: 'ticket', component: TicketComponent, canActivate: [NonAdminGuard] },
+  { path: 'stopover-booking', component: StopoverBookingComponent, canActivate: [NonAdminGuard] }
 ];

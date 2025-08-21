@@ -3,9 +3,14 @@
     <!-- Header -->
     <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-500 flex items-center justify-between">
       <h1 class="text-white text-2xl font-semibold">Pannello Admin</h1>
-      <span *ngIf="activeTab === 'airlines'" class="text-blue-100 bg-blue-800 bg-opacity-20 px-3 py-1 rounded-full text-sm font-medium">
-        {{ pendingAirlines.length }} Primo Accesso Pending | {{ approvedAirlines.length }} Attive
-      </span>
+      <div class="flex items-center space-x-3">
+        <span *ngIf="activeTab === 'airlines'" class="text-blue-100 bg-blue-800 bg-opacity-20 px-3 py-1 rounded-full text-sm font-medium">
+          {{ pendingAirlines.length }} Primo Accesso Pending | {{ approvedAirlines.length }} Attive
+        </span>
+  <button (click)="logout()" class="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 transition text-sm">
+          Logout
+        </button>
+      </div>
     </div>
 
     <!-- Tabs -->

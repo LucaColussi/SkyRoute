@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AirlineService } from '../services/airline.service';
 import { AdminService } from '../services/admin.service';
+import { Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 interface Airline {
   id: number;
@@ -102,7 +104,13 @@ export class PanelComponent implements OnInit {
   selectedExtraToAssociate: Extra | null = null;
   extraAssociationPrice: number | null = null;
   
-  constructor(private airlineService: AirlineService, private adminService: AdminService, private fb: FormBuilder) {
+  constructor(
+    private airlineService: AirlineService,
+    private adminService: AdminService,
+    private fb: FormBuilder,
+  private router: Router,
+  private authService: AuthService
+  ) {
     this.extraForm = this.fb.group({
       name: ['', Validators.required],
       description: [''],
@@ -590,5 +598,12 @@ export class PanelComponent implements OnInit {
         password: ''
       };
     }
+  }
+
+  // Logout admin e redirect alla home
+  logout(): void {
+  // Usa il servizio di autenticazione per eseguire il logout e reindirizza alla pagina di accesso
+  this.authService.logout();
+  this.router.navigateByUrl('/login');
   }
 }
