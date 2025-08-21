@@ -231,9 +231,9 @@ INSERT INTO "City" ("name") VALUES
 -- Euro Wings (email: contact@euro-wings.com) - PASSWORD TEMP: eurowings
 -- Global Air (email: support@globalair.com) - PASSWORD TEMP: globalair
 INSERT INTO "Airline" ("name", "iataCode", "icaoCode", "country", "email", "passwordHash", "requestStatus") VALUES
-('Air Italia', 'AI', 'AIT', 'Italia', 'info@airitalia.com', crypt('airitalia', gen_salt('bf', 12)), 'pending'),
-('Euro Wings', 'EW', 'EWG', 'Germania', 'contact@euro-wings.com', crypt('eurowings', gen_salt('bf', 12)), 'pending'),
-('Global Air', 'GA', 'GAL', 'USA', 'support@globalair.com', crypt('globalair', gen_salt('bf', 12)), 'pending');
+('Air Italia', 'AI', 'AIT', 'Italia', 'info@airitalia.com', crypt('airitalia', gen_salt('bf', 12)), 'accepted'),
+('Euro Wings', 'EW', 'EWG', 'Germania', 'contact@euro-wings.com', crypt('eurowings', gen_salt('bf', 12)), 'accepted'),
+('Global Air', 'GA', 'GAL', 'USA', 'support@globalair.com', crypt('globalair', gen_salt('bf', 12)), 'accepted');
 
 -- Inserimento extra
 INSERT INTO "Extra" ("name", "description", "type") VALUES
