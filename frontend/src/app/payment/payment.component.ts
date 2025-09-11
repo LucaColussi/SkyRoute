@@ -734,48 +734,82 @@ export class PaymentComponent implements OnInit {
   }
 
   private processStopoverPayment(): void {
-    console.log('Processing stopover payment...');
-
-    // Genera i payload per ciascun volo usando i dati per-passenger
-    const firstFlightPayment = this.createStopoverPaymentDataByFlight('first');
-    const secondFlightPayment = this.createStopoverPaymentDataByFlight('second');
-
-    console.log('First flight payment data:', firstFlightPayment);
-    console.log('Second flight payment data:', secondFlightPayment);
-
-    // Processa entrambi i pagamenti in sequenza
-    this.http.post(`${environment.apiUrl}/tickets/purchase`, firstFlightPayment).subscribe({
-      next: (firstResponse: any) => {
-        console.log('First flight payment successful:', firstResponse);
-        this.http.post(`${environment.apiUrl}/tickets/purchase`, secondFlightPayment).subscribe({
-          next: (secondResponse: any) => {
-            console.log('Second flight payment successful:', secondResponse);
-            this.loading = false;
-            this.successMessage = 'Pagamento completato con successo per entrambi i voli!';
-            const allTickets = [
-              ...(firstResponse.tickets || []),
-              ...(secondResponse.tickets || [])
-            ];
-            const totalAmount = (firstResponse.totalAmount || 0) + (secondResponse.totalAmount || 0);
-            localStorage.setItem('purchasedTickets', JSON.stringify(allTickets));
-            localStorage.setItem('totalAmount', totalAmount.toString());
-            localStorage.setItem('isStopoverTicket', 'true');
-            this.cleanupAfterPayment();
-            this.router.navigate(['/user-page']);
-          },
-          error: (err) => {
-            this.loading = false;
-            console.error('Errore nel pagamento del secondo volo:', err);
-            this.error = 'Errore nel pagamento del secondo volo. Il primo volo è stato acquistato correttamente.';
-          }
-        });
+    console.log('Processing unified stopover payment...');
+    const payload = this.createUnifiedStopoverPaymentData();
+    console.log('Unified stopover payment payload:', payload);
+    this.http.post(`${environment.apiUrl}/tickets/purchase-stopover`, payload).subscribe({
+      next: (response: any) => {
+        this.loading = false;
+        this.successMessage = 'Pagamento con scalo completato con successo!';
+        localStorage.setItem('purchasedTickets', JSON.stringify(response.tickets || []));
+        localStorage.setItem('totalAmount', (response.totalAmount || this.totalPrice).toString());
+        localStorage.setItem('isStopoverTicket', 'true');
+        this.cleanupAfterPayment();
+        this.router.navigate(['/user-page']);
       },
       error: (err) => {
         this.loading = false;
-        console.error('Errore nel pagamento del primo volo:', err);
-        this.error = 'Errore nel processamento del pagamento. Riprova.';
+        console.error('Errore nel pagamento con scalo:', err);
+        this.error = err?.error?.error || 'Errore nel pagamento con scalo. Riprova.';
       }
     });
+  }
+
+  private createUnifiedStopoverPaymentData() {
+    const first = this.stopoverData.firstFlight;
+    const second = this.stopoverData.secondFlight;
+    const firstSeatMap: Record<string, number> = first.seatMap || {};
+    const secondSeatMap: Record<string, number> = second.seatMap || {};
+
+    const passengersPayload = this.passengers.map((p) => {
+      // Match per-passenger data se presente
+      const ps = (this.stopoverData.passengers || []).find((x: any) => x.passengerId === p.index);
+      const pf1 = ps?.firstFlight || {};
+      const pf2 = ps?.secondFlight || {};
+
+      // Determina ticket class e posto per primo volo
+      const firstSeatCode: string | undefined = (pf1.seatSelection === 'manual' && pf1.selectedSeat) ? pf1.selectedSeat : undefined;
+      const firstAssignedSeatId = firstSeatCode ? (firstSeatMap[firstSeatCode] ?? null) : -1;
+      const firstExtrasIds: number[] = Array.isArray(pf1.selectedExtras) ? pf1.selectedExtras : [];
+
+      // Determina ticket class e posto per secondo volo
+      const secondSeatCode: string | undefined = (pf2.seatSelection === 'manual' && pf2.selectedSeat) ? pf2.selectedSeat : undefined;
+      const secondAssignedSeatId = secondSeatCode ? (secondSeatMap[secondSeatCode] ?? null) : -1;
+      const secondExtrasIds: number[] = Array.isArray(pf2.selectedExtras) ? pf2.selectedExtras : [];
+
+      return {
+        firstName: p.firstName,
+        lastName: p.lastName,
+        firstFlight: {
+          ticketClass: pf1.ticketClass || first.autoClass || 'economy',
+          assignedSeatId: firstAssignedSeatId === null ? null : firstAssignedSeatId,
+          isSeatManuallySelected: !!firstSeatCode,
+          seatSelectionPrice: firstSeatCode ? 15.0 : 0.0,
+          selectedExtras: firstExtrasIds
+        },
+        secondFlight: {
+          ticketClass: pf2.ticketClass || second.autoClass || 'economy',
+          assignedSeatId: secondAssignedSeatId === null ? null : secondAssignedSeatId,
+          isSeatManuallySelected: !!secondSeatCode,
+          seatSelectionPrice: secondSeatCode ? 15.0 : 0.0,
+          selectedExtras: secondExtrasIds
+        }
+      };
+    });
+
+    return {
+      passengers: passengersPayload,
+      paymentDetails: {
+        cardNumber: this.paymentForm.cardNumber.replace(/\s/g, ''),
+        cardHolderName: this.paymentForm.cardHolderName,
+        totalAmount: this.totalPrice
+      },
+      stopoverData: {
+        firstFlightId: parseInt(first.id),
+        secondFlightId: parseInt(second.id)
+      },
+      billingAddress: this.paymentForm.billingAddress
+    };
   }
 
   private createStopoverPaymentDataByFlight(which: 'first' | 'second') {

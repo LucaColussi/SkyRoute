@@ -838,8 +838,18 @@ def handle_get_tickets_preflight():
 @jwt_required()
 def purchase_stopover_tickets():
     """
-    Endpoint specializzato per l'acquisto di biglietti per voli con scalo.
-    Crea due biglietti separati per ogni passeggero: uno per il primo volo e uno per il secondo volo.
+    Acquisto atomico per voli con scalo: crea 2 biglietti per passeggero.
+    Supporta selezione manuale/automatica del posto per ciascun volo e extra per volo.
+    Struttura attesa:
+    {
+      passengers: [{
+        firstName, lastName,
+        firstFlight: { ticketClass, assignedSeatId|-1, isSeatManuallySelected, seatSelectionPrice, selectedExtras: number[]|{id:bool} },
+        secondFlight: { ... }
+      }],
+      stopoverData: { firstFlightId, secondFlightId },
+      paymentDetails: { cardNumber, cardHolderName, totalAmount }
+    }
     """
     try:
         print("=== STOPOVER TICKET PURCHASE DEBUG ===")
@@ -914,30 +924,30 @@ def purchase_stopover_tickets():
             if not passenger_first_name or not passenger_last_name:
                 return jsonify({'error': 'Nome e cognome del passeggero sono obbligatori'}), 400
             
-            # Determina la classe del biglietto
-            original_ticket_class = passenger_data.get('ticketClass', passenger_data.get('type', 'Economy'))
-            
-            # Normalizza la classe del biglietto
-            if original_ticket_class.lower() == 'economy':
-                ticket_class = 'Economy'
-            elif original_ticket_class.lower() == 'business':
-                ticket_class = 'Business'
-            elif original_ticket_class.lower() in ['first', 'first class', 'firstclass']:
-                ticket_class = 'First Class'
-            else:
-                ticket_class = 'Economy'
-            
-            print(f"STOPOVER DEBUG - Normalized ticket class: '{ticket_class}'")
-            
-            # Ottieni i dati di selezione posti e extra
-            assigned_seat_id = passenger_data.get('assignedSeatId')
-            seat_selection_price = float(passenger_data.get('seatSelectionPrice', 0.00))
-            is_seat_manually_selected = bool(passenger_data.get('isSeatManuallySelected', False))
-            
-            # Funzione helper per creare un biglietto
-            def create_flight_ticket(flight_id, flight_name):
+            # Dati per volo 1 e 2 (supporto per scelte per-volo)
+            first_pf = (passenger_data.get('firstFlight') or {})
+            second_pf = (passenger_data.get('secondFlight') or {})
+
+            def normalize_class(value, default_='Economy'):
+                if not value:
+                    value = default_
+                v = str(value).lower()
+                if v == 'economy':
+                    return 'Economy'
+                if v == 'business':
+                    return 'Business'
+                if v in ['first', 'first class', 'firstclass']:
+                    return 'First Class'
+                return 'Economy'
+
+            # Funzione helper per creare un biglietto per un volo specifico
+            def create_flight_ticket(flight_id, flight_name, pf_data):
                 print(f"🎫 STOPOVER DEBUG - Creando biglietto per {flight_name} (ID: {flight_id})")
-                
+                # Classe per-volo
+                ticket_class = normalize_class(pf_data.get('ticketClass'))
+                is_seat_manually_selected = bool(pf_data.get('isSeatManuallySelected', False))
+                seat_selection_price = float(pf_data.get('seatSelectionPrice', 0.00))
+
                 ticket = Ticket(
                     purchaseDate=datetime.now(),
                     ticketClass=ticket_class,
@@ -953,57 +963,54 @@ def purchase_stopover_tickets():
                 
                 print(f"🎫 STOPOVER DEBUG - Creato biglietto {flight_name} con ID: {ticket.id}")
                 
-                # Assegnazione automatica del posto per ogni volo
-                print(f"🪑 STOPOVER DEBUG - Assegnazione automatica posto per {flight_name}")
-                
-                # Ottieni la classe del biglietto per filtrare i posti
-                seat_class_filter = ticket_class.lower()
-                if seat_class_filter == 'first class':
-                    seat_class_filter = 'first'
-                
-                # Trova tutti i posti disponibili della classe giusta per questo volo
-                available_seats = db.session.query(Seat).join(Airplane).join(Flight).filter(
-                    Flight.id == flight_id,
-                    Seat.seatClass == seat_class_filter,
-                    ~Seat.id.in_(
-                        db.session.query(BookedSeat.idSeat).filter(BookedSeat.idTicket.in_(
-                            db.session.query(Ticket.id).filter(Ticket.idFlight == flight_id)
-                        ))
-                    )
-                ).all()
-                
+                # Assegnazione posto: manuale se assegnato, altrimenti automatica
                 seat_id = None
-                if available_seats:
-                    # Seleziona un posto casuale tra quelli disponibili
-                    import random
-                    selected_seat = random.choice(available_seats)
-                    seat_id = selected_seat.id
-                    
+                assigned_seat_id = pf_data.get('assignedSeatId')
+                if assigned_seat_id is not None and assigned_seat_id != -1:
+                    seat_id = int(assigned_seat_id)
                     booked_seat = BookedSeat(
                         idSeat=seat_id,
                         idTicket=ticket.id
                     )
                     db.session.add(booked_seat)
-                    print(f"🪑 STOPOVER DEBUG - Posto assegnato per {flight_name}: {seat_id} (row: {selected_seat.rowNumber}{selected_seat.seatLetter})")
+                    print(f"🪑 STOPOVER DEBUG - Posto manuale assegnato per {flight_name}: {seat_id}")
                 else:
-                    print(f"⚠️ STOPOVER DEBUG - Nessun posto disponibile per {flight_name}")
+                    print(f"🪑 STOPOVER DEBUG - Assegnazione automatica posto per {flight_name}")
+                    seat_class_filter = ticket_class.lower()
+                    if seat_class_filter == 'first class':
+                        seat_class_filter = 'first'
+                    available_seats = db.session.query(Seat).join(Airplane).join(Flight).filter(
+                        Flight.id == flight_id,
+                        Seat.seatClass == seat_class_filter,
+                        ~Seat.id.in_(
+                            db.session.query(BookedSeat.idSeat).filter(BookedSeat.idTicket.in_(
+                                db.session.query(Ticket.id).filter(Ticket.idFlight == flight_id)
+                            ))
+                        )
+                    ).all()
+                    if available_seats:
+                        import random
+                        selected_seat = random.choice(available_seats)
+                        seat_id = selected_seat.id
+                        db.session.add(BookedSeat(idSeat=seat_id, idTicket=ticket.id))
+                        print(f"🪑 STOPOVER DEBUG - Posto auto assegnato per {flight_name}: {seat_id} (row: {selected_seat.rowNumber}{selected_seat.seatLetter})")
+                    else:
+                        print(f"⚠️ STOPOVER DEBUG - Nessun posto disponibile per {flight_name}")
                 
                 # Aggiungi gli extra selezionati
-                if 'selectedExtras' in passenger_data and passenger_data['selectedExtras']:
-                    for extra_id_str, is_selected in passenger_data['selectedExtras'].items():
-                        if is_selected:
-                            extra_id = int(extra_id_str)
-                            extra = Extra.query.get(extra_id)
-                            
-                            if extra:
-                                extra_price = get_extra_price(extra_id, flight_id)
-                                ticket_extra = TicketExtra(
-                                    idTicket=ticket.id,
-                                    idExtra=extra_id,
-                                    price=extra_price
-                                )
-                                db.session.add(ticket_extra)
-                                print(f"➕ STOPOVER DEBUG - Extra aggiunto a {flight_name}: {extra.name} (€{extra_price})")
+                sel_ex = pf_data.get('selectedExtras')
+                selected_ids = []
+                if isinstance(sel_ex, dict):
+                    selected_ids = [int(k) for k, v in sel_ex.items() if v]
+                elif isinstance(sel_ex, list):
+                    selected_ids = [int(x) for x in sel_ex]
+                if selected_ids:
+                    for extra_id in selected_ids:
+                        extra = Extra.query.get(extra_id)
+                        if extra:
+                            extra_price = get_extra_price(extra_id, flight_id)
+                            db.session.add(TicketExtra(idTicket=ticket.id, idExtra=extra_id, price=extra_price))
+                            print(f"➕ STOPOVER DEBUG - Extra aggiunto a {flight_name}: {extra.name} (€{extra_price})")
                 
                 # Prepara i dati del biglietto per la risposta
                 ticket_data = {
@@ -1018,17 +1025,17 @@ def purchase_stopover_tickets():
                     'flightId': flight_id,
                     'flightName': flight_name,
                     'seatId': seat_id,
-                    'selectedExtras': list(passenger_data.get('selectedExtras', {}).keys()) if passenger_data.get('selectedExtras') else []
+                    'selectedExtras': selected_ids
                 }
                 
                 return ticket_data
             
             # Crea biglietto per il primo volo
-            first_ticket_data = create_flight_ticket(first_flight_id, "primo volo")
+            first_ticket_data = create_flight_ticket(first_flight_id, "primo volo", first_pf)
             all_created_tickets.append(first_ticket_data)
             
             # Crea biglietto per il secondo volo
-            second_ticket_data = create_flight_ticket(second_flight_id, "secondo volo")
+            second_ticket_data = create_flight_ticket(second_flight_id, "secondo volo", second_pf)
             all_created_tickets.append(second_ticket_data)
         
         # Commit di tutte le operazioni con gestione errori DB (trigger/constraint)
