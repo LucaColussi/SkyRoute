@@ -3,6 +3,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, FlightExtra, Route, City, Airplane, Airline, AirplaneExtra, SeatExtra, Airport
 from datetime import datetime
 from .blueprint import routes_bp, create_preflight_response
+from sqlalchemy.exc import IntegrityError, InternalError
 
 def get_extra_price(extra_id, flight_id=None):
     """
@@ -273,13 +274,6 @@ def purchase_tickets():
                 seat_id = passenger_data['assignedSeatId']
                 print(f"DEBUG PURCHASE - Attempting to book manually selected seat ID: {seat_id}")
                 
-                # Verifica che il posto non sia già prenotato
-                existing_booking = BookedSeat.query.filter_by(idSeat=seat_id).first()
-                if existing_booking:
-                    print(f"DEBUG PURCHASE - Seat {seat_id} already booked!")
-                    db.session.rollback()
-                    return jsonify({'error': f'Il posto {seat_id} è già prenotato'}), 400
-                
                 # Prenota il posto
                 booked_seat = BookedSeat(
                     idSeat=seat_id,
@@ -369,8 +363,19 @@ def purchase_tickets():
             }
             created_tickets.append(ticket_data)
         
-        # Commit di tutte le operazioni
-        db.session.commit()
+        # Commit di tutte le operazioni con gestione errori DB (trigger/constraint)
+        try:
+            db.session.commit()
+        except (IntegrityError, InternalError) as e:
+            db.session.rollback()
+            msg = str(getattr(e, 'orig', e))
+            # Mappa messaggi trigger a risposte user-friendly
+            if 'già prenotato' in msg:
+                return jsonify({'error': 'Il posto selezionato è già prenotato per questo volo'}), 400
+            if 'non appartiene all\'aeromobile del volo' in msg or 'non appartiene all\'aeromobile' in msg:
+                return jsonify({'error': 'Il posto selezionato non appartiene all\'aeromobile di questo volo'}), 400
+            # Fallback generico
+            return jsonify({'error': 'Errore di integrità dati durante la prenotazione', 'details': msg}), 400
         
         print(f"\n=== POST-COMMIT VERIFICATION ===")
         # Verifichiamo che i biglietti siano stati salvati correttamente
@@ -1026,8 +1031,17 @@ def purchase_stopover_tickets():
             second_ticket_data = create_flight_ticket(second_flight_id, "secondo volo")
             all_created_tickets.append(second_ticket_data)
         
-        # Commit di tutte le operazioni
-        db.session.commit()
+        # Commit di tutte le operazioni con gestione errori DB (trigger/constraint)
+        try:
+            db.session.commit()
+        except (IntegrityError, InternalError) as e:
+            db.session.rollback()
+            msg = str(getattr(e, 'orig', e))
+            if 'già prenotato' in msg:
+                return jsonify({'error': 'Uno o più posti selezionati sono già prenotati per uno dei voli'}), 400
+            if 'non appartiene all\'aeromobile del volo' in msg or 'non appartiene all\'aeromobile' in msg:
+                return jsonify({'error': 'Uno o più posti selezionati non appartengono all\'aeromobile del relativo volo'}), 400
+            return jsonify({'error': 'Errore di integrità dati durante la prenotazione con scalo', 'details': msg}), 400
         
         print(f"\n=== STOPOVER POST-COMMIT VERIFICATION ===")
         print(f"Totale biglietti creati: {len(all_created_tickets)}")

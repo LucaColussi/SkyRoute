@@ -709,10 +709,8 @@ export class PaymentComponent implements OnInit {
         localStorage.removeItem('selectedRandomClass');
         // Non rimuoviamo airlineExtras e airportExtras perché servono per calcolare i prezzi nel ticket component
         
-        // Naviga alla pagina del biglietto dopo 2 secondi
-        setTimeout(() => {
-          this.router.navigate(['/ticket']);
-        }, 2000);
+        // Naviga immediatamente alla pagina profilo utente
+        this.router.navigate(['/user-page']);
       },
       error: (err) => {
         this.loading = false;
@@ -763,7 +761,7 @@ export class PaymentComponent implements OnInit {
             localStorage.setItem('totalAmount', totalAmount.toString());
             localStorage.setItem('isStopoverTicket', 'true');
             this.cleanupAfterPayment();
-            setTimeout(() => { this.router.navigate(['/ticket']); }, 2000);
+            this.router.navigate(['/user-page']);
           },
           error: (err) => {
             this.loading = false;

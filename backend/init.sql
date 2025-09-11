@@ -222,6 +222,93 @@ CREATE TABLE "TicketExtra" (
 );
 
 
+-- =============================
+-- Indici e vincoli aggiuntivi
+-- =============================
+
+-- Unicità a livello DB per evitare duplicati gestiti solo da applicazione
+ALTER TABLE "Flight" ADD CONSTRAINT flight_flightcode_unique UNIQUE ("flightCode");
+ALTER TABLE "Airline" ADD CONSTRAINT airline_email_unique UNIQUE ("email");
+
+-- Indici per migliorare performance di JOIN e filtri frequenti
+CREATE INDEX IF NOT EXISTS idx_city_name ON "City"("name");
+CREATE INDEX IF NOT EXISTS idx_airport_idcity ON "Airport"("idCity");
+
+CREATE INDEX IF NOT EXISTS idx_airplane_idairline ON "Airplane"("idAirline");
+CREATE INDEX IF NOT EXISTS idx_seat_idairplane ON "Seat"("idAirplane");
+
+CREATE INDEX IF NOT EXISTS idx_flight_idroute ON "Flight"("idRoute");
+CREATE INDEX IF NOT EXISTS idx_flight_idairplane ON "Flight"("idAirplane");
+CREATE INDEX IF NOT EXISTS idx_flight_economyprice ON "Flight"("economyPrice");
+CREATE INDEX IF NOT EXISTS idx_flight_flightcode ON "Flight"("flightCode");
+
+CREATE INDEX IF NOT EXISTS idx_ticket_idpassenger ON "Ticket"("idPassenger");
+CREATE INDEX IF NOT EXISTS idx_ticket_idflight ON "Ticket"("idFlight");
+
+CREATE INDEX IF NOT EXISTS idx_bookedseat_idseat ON "BookedSeat"("idSeat");
+CREATE INDEX IF NOT EXISTS idx_bookedseat_idticket ON "BookedSeat"("idTicket");
+
+CREATE INDEX IF NOT EXISTS idx_airlineroute_idairline ON "AirlineRoute"("idAirline");
+CREATE INDEX IF NOT EXISTS idx_airlineroute_idroute ON "AirlineRoute"("idRoute");
+
+CREATE INDEX IF NOT EXISTS idx_airlineextra_idairline ON "AirlineExtra"("idAirline");
+CREATE INDEX IF NOT EXISTS idx_flightextra_idflight ON "FlightExtra"("idFlight");
+CREATE INDEX IF NOT EXISTS idx_airportextra_idairport ON "AirportExtra"("idAirport");
+
+-- ==============================================
+-- Trigger per prevenire doppie prenotazioni posto
+-- ed assicurare coerenza posto-volo
+-- ==============================================
+
+-- Funzione trigger: rifiuta prenotazione se il posto è già occupato sullo stesso volo
+-- e se il posto non appartiene all'aeromobile del volo del biglietto
+CREATE OR REPLACE FUNCTION trg_check_booked_seat()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_flight_id INT;
+    v_flight_airplane VARCHAR(255);
+    v_seat_airplane   VARCHAR(255);
+    v_exists INT;
+BEGIN
+    -- Recupera volo del biglietto
+    SELECT "idFlight" INTO v_flight_id FROM "Ticket" WHERE "id" = NEW."idTicket";
+    IF v_flight_id IS NULL THEN
+        RAISE EXCEPTION 'Ticket % non esiste o non ha idFlight valido', NEW."idTicket";
+    END IF;
+
+    -- Aeromobile del volo
+    SELECT "idAirplane" INTO v_flight_airplane FROM "Flight" WHERE "id" = v_flight_id;
+    -- Aeromobile del posto
+    SELECT "idAirplane" INTO v_seat_airplane FROM "Seat" WHERE "id" = NEW."idSeat";
+
+    -- Coerenza posto-volo (stesso aeromobile)
+    IF v_flight_airplane IS NULL OR v_seat_airplane IS NULL OR v_flight_airplane <> v_seat_airplane THEN
+        RAISE EXCEPTION 'Il posto % non appartiene all''aeromobile del volo %', NEW."idSeat", v_flight_id;
+    END IF;
+
+    -- Doppia prenotazione sullo stesso volo
+    SELECT COUNT(*)
+      INTO v_exists
+      FROM "BookedSeat" bs
+      JOIN "Ticket" t ON t."id" = bs."idTicket"
+     WHERE bs."idSeat" = NEW."idSeat"
+       AND t."idFlight" = v_flight_id
+       AND (TG_OP = 'INSERT' OR bs."id" <> NEW."id");
+
+    IF v_exists > 0 THEN
+        RAISE EXCEPTION 'Il posto % è già prenotato per questo volo', NEW."idSeat";
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_prevent_double_booking ON "BookedSeat";
+CREATE TRIGGER trg_prevent_double_booking
+BEFORE INSERT OR UPDATE ON "BookedSeat"
+FOR EACH ROW EXECUTE FUNCTION trg_check_booked_seat();
+
+
 -- Inserimento città
 INSERT INTO "City" ("name") VALUES 
 ('Roma'), ('Milano'), ('Parigi'), ('Londra'), ('New York'), ('Tokyo');
