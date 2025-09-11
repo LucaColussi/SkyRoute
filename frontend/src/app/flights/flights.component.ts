@@ -30,6 +30,9 @@ export class FlightsComponent implements OnInit {
   loading = true;
   error = '';
   
+  // Ordinamento
+  sortOption: 'none' | 'priceAsc' | 'priceDesc' | 'durationAsc' | 'durationDesc' = 'none';
+  
   // Parametri di ricerca
   searchParams: SearchParams | null = null;
   hasSearchCriteria = false;
@@ -71,6 +74,7 @@ export class FlightsComponent implements OnInit {
         this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
         console.log('Voli diretti:', this.flights.length);
         console.log('Voli con scali:', this.flightsWithStopovers.length);
+        this.applySorting();
         this.loading = false;
       },
       error: (err) => {
@@ -107,17 +111,20 @@ export class FlightsComponent implements OnInit {
                 s.firstFlight.departureCity.toLowerCase() === fromVal &&
                 s.secondFlight.arrivalCity.toLowerCase() === toVal
               );
+              this.applySorting();
               this.loading = false;
             },
             error: () => {
               // fallback: nessuno scalo
               this.flightsWithStopovers = [];
+              this.applySorting();
               this.loading = false;
             }
           });
         } else {
           // Comportamento precedente: calcolo scali sui voli filtrati
           this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
+          this.applySorting();
           this.loading = false;
         }
         console.log('🔍 Risultati ricerca - Voli diretti:', this.flights.length);
@@ -201,15 +208,18 @@ export class FlightsComponent implements OnInit {
                 s.firstFlight.departureCity.toLowerCase() === fromVal &&
                 s.secondFlight.arrivalCity.toLowerCase() === toVal
               );
+              this.applySorting();
               this.loading = false;
             },
             error: () => {
               this.flightsWithStopovers = [];
+              this.applySorting();
               this.loading = false;
             }
           });
         } else {
           this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
+          this.applySorting();
           this.loading = false;
         }
       },
@@ -250,6 +260,13 @@ export class FlightsComponent implements OnInit {
     const minutes = Math.floor(durationInMinutes % 60);
     
     return `${hours}h ${minutes.toString().padStart(2, '0')}m`;
+  }
+
+  // Durata del volo (in minuti) per ordinamento
+  private getFlightDurationMinutes(flight: Flight): number {
+    const departureTime = new Date(flight.departureRealTime).getTime();
+    const arrivalTime = new Date(flight.arrivalRealTime).getTime();
+    return Math.max(0, Math.round((arrivalTime - departureTime) / (1000 * 60)));
   }
   
   // Formatta il tempo in ore e minuti
@@ -354,6 +371,46 @@ export class FlightsComponent implements OnInit {
     this.priceService.saveSelectedFlight(flight);
   }
 
+  // Ordinamento
+  onSortChange(_: any) {
+    this.applySorting();
+  }
+
+  private applySorting() {
+    const opt = this.sortOption;
+    if (opt === 'none') {
+      return; // non applicare ordinamento finché non selezionato
+    }
+
+    // Ordina voli diretti
+    this.flights = [...this.flights].sort((a, b) => {
+      switch (opt) {
+        case 'priceAsc':
+          return (a.economyPrice ?? 0) - (b.economyPrice ?? 0);
+        case 'priceDesc':
+          return (b.economyPrice ?? 0) - (a.economyPrice ?? 0);
+        case 'durationAsc':
+          return this.getFlightDurationMinutes(a) - this.getFlightDurationMinutes(b);
+        case 'durationDesc':
+          return this.getFlightDurationMinutes(b) - this.getFlightDurationMinutes(a);
+      }
+    });
+
+    // Ordina voli con scalo
+    this.flightsWithStopovers = [...this.flightsWithStopovers].sort((a, b) => {
+      switch (opt) {
+        case 'priceAsc':
+          return (a.totalPrice ?? 0) - (b.totalPrice ?? 0);
+        case 'priceDesc':
+          return (b.totalPrice ?? 0) - (a.totalPrice ?? 0);
+        case 'durationAsc':
+          return (a.totalDuration ?? 0) - (b.totalDuration ?? 0);
+        case 'durationDesc':
+          return (b.totalDuration ?? 0) - (a.totalDuration ?? 0);
+      }
+    });
+  }
+
   // Metodo per selezionare un volo con scalo
   selectStopoverFlight(stopover: FlightWithStopover): void {
     if (!this.authService.isLoggedIn()) {
@@ -393,5 +450,3 @@ export class FlightsComponent implements OnInit {
     return date.toLocaleDateString('it-IT', options);
   }
 }
-
-

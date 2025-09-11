@@ -59,6 +59,48 @@
               </label>
            </div>
         </div>
+        
+        <!-- Ordinamento -->
+        <div>
+          <div class="text-lg font-semibold mb-3 text-gray-800">Ordina per</div>
+          <div class="space-y-3">
+            <label class="flex items-center space-x-3 cursor-pointer">
+              <input type="radio" name="sortOption" value="none"
+                     [(ngModel)]="sortOption" (ngModelChange)="onSortChange($event)"
+                     class="h-4 w-4 border-gray-300 focus:ring-blue-900"
+                     style="accent-color: #1e3a8a;" />
+              <span class="text-sm text-gray-700">Nessun ordinamento</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer">
+              <input type="radio" name="sortOption" value="priceAsc"
+                     [(ngModel)]="sortOption" (ngModelChange)="onSortChange($event)"
+                     class="h-4 w-4 border-gray-300 focus:ring-blue-900"
+                     style="accent-color: #1e3a8a;" />
+              <span class="text-sm text-gray-700">Prezzo: più basso</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer">
+              <input type="radio" name="sortOption" value="priceDesc"
+                     [(ngModel)]="sortOption" (ngModelChange)="onSortChange($event)"
+                     class="h-4 w-4 border-gray-300 focus:ring-blue-900"
+                     style="accent-color: #1e3a8a;" />
+              <span class="text-sm text-gray-700">Prezzo: più alto</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer">
+              <input type="radio" name="sortOption" value="durationAsc"
+                     [(ngModel)]="sortOption" (ngModelChange)="onSortChange($event)"
+                     class="h-4 w-4 border-gray-300 focus:ring-blue-900"
+                     style="accent-color: #1e3a8a;" />
+              <span class="text-sm text-gray-700">Durata: più breve</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer">
+              <input type="radio" name="sortOption" value="durationDesc"
+                     [(ngModel)]="sortOption" (ngModelChange)="onSortChange($event)"
+                     class="h-4 w-4 border-gray-300 focus:ring-blue-900"
+                     style="accent-color: #1e3a8a;" />
+              <span class="text-sm text-gray-700">Durata: più lunga</span>
+            </label>
+          </div>
+        </div>
         <!-- Orario di Partenza-->
         <div>
            <div class="text-lg font-semibold mb-3 text-gray-800">Orario di Partenza</div>
