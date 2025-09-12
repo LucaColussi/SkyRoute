@@ -55,9 +55,6 @@ CREATE TABLE "AirplaneConfiguration" (
     "firstClassRows" INT NOT NULL DEFAULT 0,
     "businessClassRows" INT NOT NULL DEFAULT 0,
     "economyClassRows" INT NOT NULL DEFAULT 0,
-    "firstClassPrice" DECIMAL(10, 2) NOT NULL DEFAULT 0,
-    "businessClassPrice" DECIMAL(10, 2) NOT NULL DEFAULT 0,
-    "economyClassPrice" DECIMAL(10, 2) NOT NULL DEFAULT 0,
     FOREIGN KEY ("idAirplane") REFERENCES "Airplane"("registration")
 );
 
@@ -121,27 +118,6 @@ CREATE TABLE "AirlineExtra" (
     UNIQUE ("idAirline", "idExtra")
 );
 
--- Tabella AirplaneExtra (nuova)
-CREATE TABLE "AirplaneExtra" (
-    "id" SERIAL PRIMARY KEY,
-    "idAirplane" VARCHAR(255) NOT NULL,
-    "idExtra" INT NOT NULL,
-    "price" DECIMAL(10, 2),
-    FOREIGN KEY ("idAirplane") REFERENCES "Airplane"("registration"),
-    FOREIGN KEY ("idExtra") REFERENCES "Extra"("id"),
-    UNIQUE ("idAirplane", "idExtra")
-);
-
--- Tabella SeatExtra (nuova)
-CREATE TABLE "SeatExtra" (
-    "id" SERIAL PRIMARY KEY,
-    "idSeat" INT NOT NULL,
-    "idExtra" INT NOT NULL,
-    "price" DECIMAL(10, 2),
-    FOREIGN KEY ("idSeat") REFERENCES "Seat"("id"),
-    FOREIGN KEY ("idExtra") REFERENCES "Extra"("id"),
-    UNIQUE ("idSeat", "idExtra")
-);
 
 -- Tabella AirportExtra
 CREATE TABLE "AirportExtra" (
@@ -331,7 +307,8 @@ INSERT INTO "Extra" ("name", "description", "type") VALUES
 ('Snack a bordo', 'Cibo e bevande durante il volo', 'flight'),
 ('Accesso lounge', 'Accesso alla sala VIP dell''aeroporto', 'airport'),
 ('Assicurazione viaggio', 'Copertura assicurativa per il volo', 'ticket'),
-('Fast track sicurezza', 'Corsia rapida ai controlli di sicurezza', 'airport');
+('Fast track sicurezza', 'Corsia rapida ai controlli di sicurezza', 'airport'),
+('Selezione posto manuale', 'Costo per la scelta manuale del posto', 'airline');
 
 -- Inserimento passeggeri
 INSERT INTO "Passenger" ("firstName", "lastName", "email", "passwordHash", "birthDate") VALUES
@@ -350,10 +327,10 @@ INSERT INTO "Airplane" ("registration", "model", "idAirline") VALUES
 ('N123GA', 'Boeing 787 Dreamliner', 3);
 
 -- Inserimento configurazioni aereo
-INSERT INTO "AirplaneConfiguration" ("idAirplane", "totalRows", "seatsPerRow", "firstClassRows", "businessClassRows", "economyClassRows", "firstClassPrice", "businessClassPrice", "economyClassPrice") VALUES
-('EI-DUA', 10, 6, 1, 2, 7, 150.00, 100.00, 50.00),
-('D-ABYZ', 12, 6, 2, 2, 8, 180.00, 120.00, 60.00),
-('N123GA', 20, 8, 3, 4, 13, 250.00, 180.00, 80.00);
+INSERT INTO "AirplaneConfiguration" ("idAirplane", "totalRows", "seatsPerRow", "firstClassRows", "businessClassRows", "economyClassRows") VALUES
+('EI-DUA', 10, 6, 1, 2, 7),
+('D-ABYZ', 12, 6, 2, 2, 8),
+('N123GA', 20, 8, 3, 4, 13);
 
 -- Inserimento posti a sedere
 INSERT INTO "Seat" ("rowNumber", "seatLetter", "hasMoreSpace", "seatClass", "idAirplane") VALUES
@@ -703,13 +680,15 @@ INSERT INTO "AirlineExtra" ("idAirline", "idExtra", "price") VALUES
 (2, 1, 50.00), -- Bagaglio da stiva per Euro Wings
 (2, 4, 12.00), -- Priority boarding per Euro Wings
 (3, 1, 50.00), -- Bagaglio da stiva per Global Air
-(3, 2, 20.00); -- Bagaglio a mano extra per Global Air
+(3, 2, 20.00), -- Bagaglio a mano extra per Global Air
+-- Prezzo selezione posto manuale per tutte le compagnie (default 15€)
+(1, (SELECT id FROM "Extra" WHERE name = 'Selezione posto manuale'), 12.00), -- Air Italia
+(2, (SELECT id FROM "Extra" WHERE name = 'Selezione posto manuale'), 10.00), -- Euro Wings
+(3, (SELECT id FROM "Extra" WHERE name = 'Selezione posto manuale'), 15.00); -- Global Air
 
 -- Nessun extra aereo predefinito
 
--- Inserimento degli extra posti
-INSERT INTO "SeatExtra" ("idSeat", "idExtra", "price") VALUES
-(1, 3, 30.00); -- Posto con spazio extra (1A)
+-- Rimosso: pricing per posto gestito da Airline/Flight/Airport extras
 
 -- Inserimento extra aeroportuali
 INSERT INTO "AirportExtra" ("idAirport", "idExtra", "price") VALUES

@@ -192,18 +192,27 @@
                 {{ passenger.salutation }} {{ passenger.firstName }} {{ passenger.lastName }}
               </td>
               <td class="px-3 py-4 text-sm text-gray-500">
-                <div *ngIf="!passenger.selectedExtras || getSelectedExtrasIds(passenger).length === 0" class="text-gray-400 italic">
+                <!-- Nessun extra standard selezionato -->
+                <div *ngIf="(!passenger.selectedExtras || getSelectedExtrasIds(passenger).length === 0) && !isManualSeatSelected()" class="text-gray-400 italic">
                   Nessun extra selezionato
                 </div>
+
+                <!-- Lista extra standard selezionati -->
                 <div *ngIf="passenger.selectedExtras && getSelectedExtrasIds(passenger).length > 0">
                   <div *ngFor="let extraId of getSelectedExtrasIds(passenger)" class="mb-1 last:mb-0">
                     <span class="text-gray-900">{{ getExtraName(extraId) }}</span>
                     <span class="text-gray-500 text-xs ml-1">({{ getExtraPrice(extraId) | number:'1.2-2' }}€)</span>
                   </div>
                 </div>
+
+                <!-- Selezione posto manuale come voce extra -->
+                <div *ngIf="isManualSeatSelected()" class="mt-1">
+                  <span class="text-gray-900">Selezione posto manuale</span>
+                  <span class="text-gray-500 text-xs ml-1">({{ getManualSeatUnitPrice() | number:'1.2-2' }}€)</span>
+                </div>
               </td>
               <td class="whitespace-nowrap px-3 py-4 text-sm text-right text-gray-900 font-semibold">
-                {{ getPassengerExtrasTotal(passenger) | number:'1.2-2' }}€
+                {{ getPassengerExtrasDisplayTotal(passenger) | number:'1.2-2' }}€
               </td>
             </tr>
           </tbody>
@@ -211,7 +220,7 @@
             <tr class="bg-gray-50">
               <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-semibold text-gray-900 sm:pl-6" colspan="2">Totale extra</td>
               <td class="whitespace-nowrap px-3 py-4 text-sm text-right text-blue-700 font-bold">
-                {{ getAllExtrasTotal() | number:'1.2-2' }}€
+                {{ getAllExtrasDisplayTotal() | number:'1.2-2' }}€
               </td>
             </tr>
           </tfoot>
@@ -229,13 +238,10 @@
           <span>Biglietti ({{ getPriceBreakdown()?.passengerCount || 0 }} passeggeri - {{ getClassDisplayName() }})</span>
           <span>€{{ getBaseTicketsTotal() }}</span>
         </div>
+        <!-- Riepilogo prezzi compatto: mostra solo eventuale costo selezione posti -->
         <div *ngIf="getSeatsPrice() > 0" class="flex justify-between text-gray-600">
           <span>Selezione posti</span>
           <span>€{{ getSeatsPrice() }}</span>
-        </div>
-        <div *ngIf="getAllExtrasTotal() > 0" class="flex justify-between text-gray-600">
-          <span>Extra selezionati</span>
-          <span>€{{ getAllExtrasTotal() }}</span>
         </div>
         <div class="border-t border-gray-200 pt-2">
           <div class="flex justify-between text-lg font-bold text-gray-900">

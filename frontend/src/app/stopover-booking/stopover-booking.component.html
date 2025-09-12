@@ -186,7 +186,9 @@
               [(ngModel)]="firstFlightSeatSelectionMap[selectedPassengerId]"
               (ngModelChange)="onFirstFlightSelectionModeChange(selectedPassengerId, $event)"
               class="mr-3">
-            <label for="manual-first" class="font-medium text-gray-800">Selezione Manuale</label>
+            <label for="manual-first" class="font-medium text-gray-800">Selezione Manuale
+              <span *ngIf="manualSeatUnitPriceFirst > 0" class="text-sm text-gray-500 font-normal ml-1">(+{{ manualSeatUnitPriceFirst | number:'1.2-2' }}€)</span>
+            </label>
           </div>
           <p class="text-sm text-gray-600">
             Scegli il posto che preferisci dalla mappa dei posti
@@ -534,7 +536,9 @@
               [(ngModel)]="secondFlightSeatSelectionMap[selectedPassengerId]"
               (ngModelChange)="onSecondFlightSelectionModeChange(selectedPassengerId, $event)"
               class="mr-3">
-            <label for="manual-second" class="font-medium text-gray-800">Selezione Manuale</label>
+            <label for="manual-second" class="font-medium text-gray-800">Selezione Manuale
+              <span *ngIf="manualSeatUnitPriceSecond > 0" class="text-sm text-gray-500 font-normal ml-1">(+{{ manualSeatUnitPriceSecond | number:'1.2-2' }}€)</span>
+            </label>
           </div>
           <p class="text-sm text-gray-600">
             Scegli il posto che preferisci dalla mappa dei posti

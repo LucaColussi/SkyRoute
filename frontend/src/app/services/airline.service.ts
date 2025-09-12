@@ -188,6 +188,15 @@ export class AirlineService {
   getAirlineExtras(): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/airline/extras`);
   }
+
+  // Prezzo selezione posto manuale (AirlineExtra specifico)
+  getManualSeatSelectionPrice(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/airline/manual-seat-selection-price`);
+  }
+
+  updateManualSeatSelectionPrice(price: number): Observable<any> {
+    return this.http.put(`${this.apiUrl}/airline/manual-seat-selection-price`, { price });
+  }
   
   // Metodo per ottenere gli extra dell'aeroporto
   getAirportExtras(): Observable<any> {

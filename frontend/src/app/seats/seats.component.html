@@ -61,7 +61,7 @@
             SELEZIONE POSTI
           </h2>
           <p class="mt-4 text-gray-600">
-            Viaggia più comodamente e accanto ai tuoi amici di viaggio a partire da 15,00€
+            Viaggia più comodamente e accanto ai tuoi amici di viaggio a partire da {{ getManualSeatPriceDisplay() }}€
           </p>
           
           <!-- Lista dei passeggeri -->
@@ -95,8 +95,9 @@
   <div class="flex items-center justify-between">
     <div class="flex items-center space-x-4">
       <div>
-        <div class="font-semibold text-lg text-gray-700">Scegliere i migliori posti disponibili</div>
-        <div class="text-gray-500">A partire da 15,00€ per tratta.</div>
+  <div class="font-semibold text-lg text-gray-700">Scegliere i migliori posti disponibili</div>
+  <div class="text-gray-500" *ngIf="!isStopoverFlight()">A partire da {{ getManualSeatPriceDisplay() }}€ per passeggero.</div>
+  <div class="text-gray-500" *ngIf="isStopoverFlight()">Costo selezione manuale: {{ getManualSeatPriceDisplay() }}€ per passeggero (volo corrente)</div>
       </div>
     </div>
     <button

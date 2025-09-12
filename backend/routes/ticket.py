@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, FlightExtra, Route, City, Airplane, Airline, AirplaneExtra, SeatExtra, Airport
+from database import db, Ticket, TicketExtra, BookedSeat, Passenger, Flight, Extra, Seat, AirlineExtra, AirportExtra, FlightExtra, Route, City, Airplane, Airline, Airport
 from datetime import datetime
 from .blueprint import routes_bp, create_preflight_response
 from sqlalchemy.exc import IntegrityError, InternalError
@@ -14,7 +14,7 @@ def get_extra_price(extra_id, flight_id=None):
     3. Altri tipi specifici (airplane, airport, seat, ticket)
     Restituisce 0 se non trova un prezzo per il contesto dato.
     """
-    from database import Route, Airport, AirplaneExtra, SeatExtra
+    from database import Route, Airport
     
     extra = Extra.query.get(extra_id)
     if not extra:
@@ -57,20 +57,8 @@ def get_extra_price(extra_id, flight_id=None):
         print(f"�️ BACKEND DEBUG - Trovato prezzo AirlineExtra per {extra.name}: {airline_extra.price}€")
         return float(airline_extra.price)
     
-    # 4. TIPI SPECIFICI: Se non trovato in AirlineExtra, prova altri tipi
-    
-    # Extra dell'aeroplano
-    if extra.type == 'airplane':
-        airplane_extra = AirplaneExtra.query.filter_by(
-            idExtra=extra_id, 
-            idAirplane=flight.idAirplane
-        ).first()
-        if airplane_extra and airplane_extra.price is not None:
-            print(f"🛩️ BACKEND DEBUG - Trovato prezzo AirplaneExtra per {extra.name}: {airplane_extra.price}€")
-            return float(airplane_extra.price)
-    
-    # Extra dell'aeroporto
-    elif extra.type == 'airport':
+    # 4. TIPI SPECIFICI (semplificati): se non trovato in AirlineExtra, prova AirportExtra per tipo 'airport'
+    if extra.type == 'airport':
         route = Route.query.get(flight.idRoute)
         if route:
             departure_city = route.departureCity
@@ -89,14 +77,7 @@ def get_extra_price(extra_id, flight_id=None):
                     print(f"🏢 BACKEND DEBUG - Trovato prezzo AirportExtra per {extra.name}: {airport_extra.price}€")
                     return float(airport_extra.price)
     
-    # Extra del posto (seat)
-    elif extra.type == 'seat':
-        seat_extra = SeatExtra.query.filter_by(idExtra=extra_id).first()
-        if seat_extra and seat_extra.price is not None:
-            print(f"💺 BACKEND DEBUG - Trovato prezzo SeatExtra per {extra.name}: {seat_extra.price}€")
-            return float(seat_extra.price)
-    
-    # Extra del biglietto (ticket)
+    # Extra del biglietto (ticket) — opzionale, se presente in TicketExtra
     elif extra.type == 'ticket':
         # Per gli extra tipo ticket, cerca in tabelle specifiche o usa prezzi fissi
         existing_ticket_extra = TicketExtra.query.filter_by(idExtra=extra_id).first()
@@ -106,6 +87,20 @@ def get_extra_price(extra_id, flight_id=None):
     
     print(f"❌ BACKEND DEBUG - Nessun prezzo trovato per extra {extra_id} ('{extra.name}') nel contesto del volo {flight_id}")
     return 0.00
+
+
+def get_manual_seat_selection_price(flight_id: int) -> float:
+    """Ritorna il prezzo della selezione manuale del posto definito dalla compagnia del volo.
+    Cerca l'Extra 'Selezione posto manuale' e usa AirlineExtra tramite get_extra_price.
+    Se non configurato, torna 0.00.
+    """
+    try:
+        extra = Extra.query.filter_by(name='Selezione posto manuale').first()
+        if not extra:
+            return 0.00
+        return float(get_extra_price(extra.id, flight_id))
+    except Exception:
+        return 0.00
 
 @routes_bp.route('/tickets/purchase', methods=['POST'])
 @jwt_required()
@@ -221,18 +216,15 @@ def purchase_tickets():
             seat_selection_price = 0.00
             is_seat_manually_selected = False
             
-            if 'seatSelectionPrice' in passenger_data:
-                seat_selection_price = float(passenger_data.get('seatSelectionPrice', 0.00))
-            elif assigned_seat_id:
-                # Se c'è un posto assegnato ma non un prezzo specificato, usa il prezzo standard
-                seat_selection_price = 15.00
+            # Prezzo selezione posto manuale deriva dall'AirlineExtra se il posto è scelto manualmente
+            if assigned_seat_id:
+                seat_selection_price = get_manual_seat_selection_price(flight_id)
+            else:
+                seat_selection_price = 0.00
             
             # Determina se il posto è stato scelto manualmente
-            if 'isSeatManuallySelected' in passenger_data:
-                is_seat_manually_selected = bool(passenger_data.get('isSeatManuallySelected', False))
-            elif assigned_seat_id and seat_selection_price > 0:
-                # Se c'è un posto assegnato e un prezzo > 0, assume che sia stato scelto manualmente
-                is_seat_manually_selected = True
+            # Flag manuale: vero se esiste un posto assegnato esplicitamente
+            is_seat_manually_selected = bool(assigned_seat_id)
             
             print(f"DEBUG PURCHASE - Seat selection price: {seat_selection_price}")
             print(f"DEBUG PURCHASE - Is seat manually selected: {is_seat_manually_selected}")
@@ -945,8 +937,9 @@ def purchase_stopover_tickets():
                 print(f"🎫 STOPOVER DEBUG - Creando biglietto per {flight_name} (ID: {flight_id})")
                 # Classe per-volo
                 ticket_class = normalize_class(pf_data.get('ticketClass'))
-                is_seat_manually_selected = bool(pf_data.get('isSeatManuallySelected', False))
-                seat_selection_price = float(pf_data.get('seatSelectionPrice', 0.00))
+                assigned_seat_id_param = pf_data.get('assignedSeatId')
+                is_seat_manually_selected = assigned_seat_id_param is not None and assigned_seat_id_param != -1
+                seat_selection_price = get_manual_seat_selection_price(flight_id) if is_seat_manually_selected else 0.00
 
                 ticket = Ticket(
                     purchaseDate=datetime.now(),

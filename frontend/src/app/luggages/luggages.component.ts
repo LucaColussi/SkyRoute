@@ -68,6 +68,9 @@ export class LuggagesComponent implements OnInit {
   
   // Prezzo totale
   totalPrice: number = 0;
+  // Gestione visualizzazione selezione manuale come "extra" nel riepilogo
+  private isManualSelectedCache: boolean | null = null;
+  private manualSeatUnitPriceCache: number | null = null;
 
   constructor(
     private http: HttpClient,
@@ -92,9 +95,6 @@ export class LuggagesComponent implements OnInit {
     
     // Inizializza il prezzo base in base alla classe selezionata
     this.initializeBasePricing();
-    
-    // Gestisci il prezzo dei posti in base al tipo di selezione
-    this.handleSeatPricing();
     
     // Recupera gli extra della compagnia aerea
     this.loadAirlineExtras();
@@ -154,8 +154,10 @@ export class LuggagesComponent implements OnInit {
           representativeClass,
           count
         );
-
-        this.calculateTotalPrice();
+  // Applica il prezzo dei posti SOLO dopo aver creato il breakdown
+  this.handleSeatPricing();
+  // Ora calcola il totale completo
+  this.calculateTotalPrice();
       },
       error: (err) => {
         console.error('Errore nel caricamento del volo per i prezzi:', err);
@@ -163,7 +165,9 @@ export class LuggagesComponent implements OnInit {
         const count = this.passengers.length;
         const base = 99.99;
         this.priceService.initializePriceBreakdown(base, 'economy', count);
-        this.calculateTotalPrice();
+  // Applica comunque il costo posti dopo il fallback
+  this.handleSeatPricing();
+  this.calculateTotalPrice();
       }
     });
   }
@@ -172,6 +176,9 @@ export class LuggagesComponent implements OnInit {
   handleSeatPricing(): void {
     const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
     const seatSelectionPrice = parseFloat(localStorage.getItem('seatSelectionPrice') || '0');
+    // Cache per uso in riepilogo per-passeggero
+    this.isManualSelectedCache = isSeatsManuallySelected;
+    this.manualSeatUnitPriceCache = seatSelectionPrice;
     
     console.log('💰 LUGGAGES DEBUG - handleSeatPricing():');
     console.log('💰 LUGGAGES DEBUG - isSeatsManuallySelected:', isSeatsManuallySelected);
@@ -348,7 +355,8 @@ export class LuggagesComponent implements OnInit {
         console.log('🔧 LUGGAGES DEBUG - Risposta completa API:', response);
         console.log('🔧 LUGGAGES DEBUG - Extra ricevuti:', response.flightExtras);
         
-        this.airlineExtras = response.flightExtras;
+        // Filtra l'extra speciale "Selezione posto manuale" dalla lista disponibile in /luggages
+        this.airlineExtras = (response.flightExtras || []).filter(e => e.name !== 'Selezione posto manuale');
         
         // Log dettagliato di ogni extra
         this.airlineExtras.forEach((extra, index) => {
@@ -530,8 +538,20 @@ export class LuggagesComponent implements OnInit {
     // Aggiorna il prezzo degli extra nel servizio
     this.priceService.updateExtrasPrice(extrasTotal);
     
-    // Ottieni il prezzo totale dal servizio (include biglietti, posti e extra)
-    this.totalPrice = this.priceService.getTotalPriceUpToNow();
+    // Calcola il totale in modo robusto: base + seats + extras
+    const breakdown = this.priceService.getPriceBreakdown();
+    const seats = this.getSeatsPrice();
+    if (breakdown) {
+      const baseTotal = breakdown.basePrice * breakdown.passengerCount;
+      this.totalPrice = baseTotal + seats + extrasTotal;
+      console.log('💰 LUGGAGES DEBUG - Totale (da breakdown):', { baseTotal, seats, extrasTotal, total: this.totalPrice });
+    } else {
+      // Fallback compatibilità
+      const passengerCount = this.passengers.length;
+      const base = parseFloat(this.getBaseTicketsTotal());
+      this.totalPrice = base + seats + extrasTotal;
+      console.log('💰 LUGGAGES DEBUG - Totale (fallback):', { base, seats, extrasTotal, total: this.totalPrice });
+    }
     
     console.log(`💰 LUGGAGES DEBUG - Prezzo totale finale: €${this.totalPrice}`);
     console.log(`💰 LUGGAGES DEBUG - Breakdown prezzi:`, this.priceService.getPriceBreakdown());
@@ -661,6 +681,30 @@ export class LuggagesComponent implements OnInit {
     return this.getSelectedExtrasIds(passenger)
       .reduce((total, extraId) => total + this.getExtraPrice(extraId), 0);
   }
+
+  // Indica se la selezione manuale è attiva (voli singoli)
+  isManualSeatSelected(): boolean {
+    if (this.isStopoverFlight()) return false; // gestione stopover separata
+    return this.isManualSelectedCache === true;
+  }
+
+  // Prezzo unitario della selezione manuale (per passeggero)
+  getManualSeatUnitPrice(): number {
+    if (this.isStopoverFlight()) return 0;
+    return this.manualSeatUnitPriceCache || 0;
+  }
+
+  // Totale "extra" per-passeggero visualizzato (include selezione manuale come extra ai fini del riepilogo)
+  getPassengerExtrasDisplayTotal(passenger: Passenger): number {
+    const base = this.getPassengerExtrasTotal(passenger);
+    return base + (this.isManualSeatSelected() ? this.getManualSeatUnitPrice() : 0);
+  }
+
+  // Totale "extra" visualizzati (sommatoria per tutti i passeggeri)
+  getAllExtrasDisplayTotal(): number {
+    const perPassenger = this.passengers.map(p => this.getPassengerExtrasDisplayTotal(p));
+    return perPassenger.reduce((a, b) => a + b, 0);
+  }
   
   // Calcola il totale di tutti gli extra selezionati
   getAllExtrasTotal(): number {
@@ -725,4 +769,3 @@ export class LuggagesComponent implements OnInit {
     }
   }
 }
-

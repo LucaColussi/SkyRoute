@@ -1,6 +1,6 @@
 from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database import db, Airline, Extra, AirlineExtra, Flight, FlightExtra, Ticket, TicketExtra, Airplane, Route, City, Airport, AirportExtra, AirplaneExtra, SeatExtra
+from database import db, Airline, Extra, AirlineExtra, Flight, FlightExtra, Ticket, TicketExtra, Airplane, Route, City, Airport, AirportExtra
 from .blueprint import routes_bp, create_preflight_response
 
 @routes_bp.route('/airline/extras', methods=['GET'])
@@ -660,6 +660,84 @@ def handle_associate_extra_preflight(extra_id):
 def handle_dissociate_extra_preflight(extra_id):
     return create_preflight_response()
 
+# =============================
+# Prezzo selezione posto manuale (per compagnia)
+# =============================
+
+def _require_airline_and_get(current_user_email: str):
+    airline = Airline.query.filter_by(email=current_user_email).first()
+    if not airline:
+        return None, jsonify({'error': 'Accesso non autorizzato'}), 403
+    if airline.requestStatus != 'accepted':
+        return None, jsonify({'error': 'La tua richiesta di registrazione non è stata ancora approvata'}), 403
+    return airline, None, None
+
+
+@routes_bp.route('/airline/manual-seat-selection-price', methods=['GET'])
+@jwt_required()
+def get_manual_seat_selection_price():
+    try:
+        current_user_email = get_jwt_identity()
+        airline, resp, code = _require_airline_and_get(current_user_email)
+        if not airline:
+            return resp, code
+
+        manual_extra = Extra.query.filter_by(name='Selezione posto manuale', type='airline').first()
+        if not manual_extra:
+            return jsonify({'price': None, 'configured': False}), 200
+
+        association = AirlineExtra.query.filter_by(idAirline=airline.id, idExtra=manual_extra.id).first()
+        if not association:
+            return jsonify({'price': None, 'configured': False}), 200
+        return jsonify({'price': float(association.price), 'configured': True}), 200
+    except Exception as e:
+        return jsonify({'error': f'Errore nel recupero del prezzo: {str(e)}'}), 500
+
+
+@routes_bp.route('/airline/manual-seat-selection-price', methods=['PUT'])
+@jwt_required()
+def update_manual_seat_selection_price():
+    try:
+        current_user_email = get_jwt_identity()
+        airline, resp, code = _require_airline_and_get(current_user_email)
+        if not airline:
+            return resp, code
+
+        data = request.get_json() or {}
+        if 'price' not in data:
+            return jsonify({'error': 'Il campo price è obbligatorio'}), 400
+        try:
+            price = float(data['price'])
+            if price < 0:
+                return jsonify({'error': 'Il prezzo non può essere negativo'}), 400
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Il prezzo deve essere un numero'}), 400
+
+        manual_extra = Extra.query.filter_by(name='Selezione posto manuale', type='airline').first()
+        if not manual_extra:
+            # crea l'extra se non esiste
+            manual_extra = Extra(name='Selezione posto manuale', description='Costo per la scelta manuale del posto', type='airline')
+            db.session.add(manual_extra)
+            db.session.flush()
+
+        association = AirlineExtra.query.filter_by(idAirline=airline.id, idExtra=manual_extra.id).first()
+        if association:
+            association.price = price
+        else:
+            association = AirlineExtra(idAirline=airline.id, idExtra=manual_extra.id, price=price)
+            db.session.add(association)
+
+        db.session.commit()
+        return jsonify({'message': 'Prezzo selezione posto manuale aggiornato', 'price': price}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Errore nell\'aggiornamento del prezzo: {str(e)}'}), 500
+
+
+@routes_bp.route('/airline/manual-seat-selection-price', methods=['OPTIONS'])
+def handle_manual_seat_selection_preflight():
+    return create_preflight_response()
+
 # Endpoint per ottenere gli extra degli aeroporti
 @routes_bp.route('/airport/extras', methods=['GET'])
 def get_airport_extras():
@@ -859,7 +937,6 @@ def get_public_flight_extras(flight_code):
     try:
         # Importa la funzione per ottenere il prezzo degli extra
         from .ticket import get_extra_price
-        from database import Route, Airport, AirplaneExtra, SeatExtra
         
         # Recupera il volo
         flight = Flight.query.filter_by(flightCode=flight_code).first()
@@ -914,21 +991,7 @@ def get_public_flight_extras(flight_code):
                 })
                 added_extra_ids.add(extra.id)
         
-        # 3. Recupera gli extra dell'aeroplano
-        airplane_extras_query = AirplaneExtra.query.filter_by(idAirplane=flight.idAirplane).all()
-        for airplane_extra in airplane_extras_query:
-            extra = Extra.query.get(airplane_extra.idExtra)
-            if extra and extra.id not in added_extra_ids:
-                price = get_extra_price(extra.id, flight.id)
-                extras_data.append({
-                    'id': extra.id,
-                    'name': extra.name,
-                    'description': extra.description,
-                    'type': extra.type,
-                    'price': price,
-                    'source': 'airplane'
-                })
-                added_extra_ids.add(extra.id)
+        # 3. Extra di aeroplano rimossi: si privilegia Airline/Flight/Airport per semplificare il modello
         
         # 4. Recupera gli extra degli aeroporti (partenza e arrivo)
         departure_airports = Airport.query.filter_by(idCity=route.departureCity).all()

@@ -641,10 +641,7 @@ def get_flight_airplane_details(flight_code):
                 'totalSeats': total_seats,
                 'firstClassRows': config.firstClassRows,
                 'businessClassRows': config.businessClassRows,
-                'economyClassRows': config.economyClassRows,
-                'firstClassPrice': float(config.firstClassPrice),
-                'businessClassPrice': float(config.businessClassPrice),
-                'economyClassPrice': float(config.economyClassPrice)
+                'economyClassRows': config.economyClassRows
             }
         
         return jsonify(airplane_data), 200

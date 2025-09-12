@@ -47,6 +47,8 @@ export class SeatsComponent implements OnInit {
   
   loading = true;
   error: string | null = null;
+  // Prezzo selezione manuale posto (derivato dalla compagnia del volo)
+  manualSeatPrice: number | null = null;
 
   constructor(
     public router: Router,
@@ -133,6 +135,17 @@ export class SeatsComponent implements OnInit {
           businessPrice: flight.businessPrice || 199.99,
           firstClassPrice: flight.firstClassPrice || 399.99
         };
+        // Carica il prezzo "Selezione posto manuale" dal catalogo public extras del volo
+        const flightCode = flight.flightCode;
+        this.http.get<any>(`${environment.apiUrl}/public/flights/${flightCode}/extras`).subscribe({
+          next: (extrasRes) => {
+            const manual = (extrasRes?.flightExtras || []).find((x: any) => x.name === 'Selezione posto manuale');
+            this.manualSeatPrice = manual && typeof manual.price === 'number' ? manual.price : 0;
+          },
+          error: () => {
+            this.manualSeatPrice = 0;
+          }
+        });
         this.loading = false;
       },
       error: (err) => {
@@ -304,19 +317,26 @@ export class SeatsComponent implements OnInit {
     if (this.priceService.isStopoverFlight()) {
       const currentStep = this.priceService.getCurrentFlightStep();
       if (currentStep === 'first' || currentStep === 'second') {
-        this.saveStopoverSeatSelection(currentStep, true, '15.00'); // true = manuale
+        const priceStr = (this.manualSeatPrice ?? 0).toFixed(2);
+        this.saveStopoverSeatSelection(currentStep, true, priceStr); // true = manuale
         console.log(`🎯 SEATS DEBUG - Volo con scalo ${currentStep}: selezione manuale salvata`);
       }
     } else {
       // Volo singolo (comportamento esistente)
       localStorage.setItem('isSeatsManuallySelected', 'true');
-      localStorage.setItem('seatSelectionPrice', '15.00');
+      localStorage.setItem('seatSelectionPrice', (this.manualSeatPrice ?? 0).toFixed(2));
       console.log('🎯 SEATS DEBUG - Volo singolo: selezione manuale salvata');
     }
     
     console.log('🎯 SEATS DEBUG - navigateToSeatSelection():');
     
     this.router.navigate(['/seats-selection']);
+  }
+
+  // Formatta prezzo manual seat o fallback
+  getManualSeatPriceDisplay(): string {
+    const p = this.manualSeatPrice ?? 0;
+    return p.toFixed(2).replace('.', ',');
   }
 
   selectBestSeats(): void {

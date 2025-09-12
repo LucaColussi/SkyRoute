@@ -43,10 +43,7 @@ def get_airline_airplanes():
                     "totalSeats": total_seats,
                     "firstClassRows": config.firstClassRows,
                     "businessClassRows": config.businessClassRows,
-                    "economyClassRows": config.economyClassRows,
-                    "firstClassPrice": float(config.firstClassPrice),
-                    "businessClassPrice": float(config.businessClassPrice),
-                    "economyClassPrice": float(config.economyClassPrice)
+                    "economyClassRows": config.economyClassRows
                 }
             
             result.append(airplane_data)
@@ -144,17 +141,14 @@ def add_airplane_with_config():
             db.session.rollback()
             return jsonify({"error": "Il numero di posti per riga deve essere compreso tra 1 e 8"}), 400
         
-        # Poi crea la configurazione
+        # Poi crea la configurazione (senza prezzi: i prezzi sono proprietà del volo)
         config = AirplaneConfiguration(
             idAirplane=airplane.registration,
             totalRows=config_data['totalRows'],
             seatsPerRow=seats_per_row,
             firstClassRows=config_data['firstClassRows'],
             businessClassRows=config_data['businessClassRows'],
-            economyClassRows=config_data['economyClassRows'],
-            firstClassPrice=config_data['firstClassPrice'],
-            businessClassPrice=config_data['businessClassPrice'],
-            economyClassPrice=config_data['economyClassPrice']
+            economyClassRows=config_data['economyClassRows']
         )
         
         db.session.add(config)
@@ -373,14 +367,7 @@ def get_airplane_seats(registration):
                     elif seat.seatClass == 'economy':
                         price = float(flight.economyPrice) if flight.economyPrice else 0
                     print(f"DEBUG - get_airplane_seats - Prezzo per posto {seat.rowNumber}{seat.seatLetter} ({seat.seatClass}): {price}€ dal volo ID={flight_id}")
-            # Se non c'è ID del volo o non è stato trovato, usiamo i prezzi della configurazione dell'aereo
-            elif config:
-                if seat.seatClass == 'first':
-                    price = float(config.firstClassPrice)
-                elif seat.seatClass == 'business':
-                    price = float(config.businessClassPrice)
-                elif seat.seatClass == 'economy':
-                    price = float(config.economyClassPrice)
+        # Se non c'è ID del volo, i prezzi non sono determinabili (dipendono dal volo): lasciamo null
             
             # Determina se il posto è prenotato per questo volo
             is_booked = seat.id in booked_seats_ids
@@ -415,10 +402,7 @@ def get_airplane_seats(registration):
                 'seatsPerRow': config.seatsPerRow,
                 'firstClassRows': config.firstClassRows,
                 'businessClassRows': config.businessClassRows,
-                'economyClassRows': config.economyClassRows,
-                'firstClassPrice': float(config.firstClassPrice),
-                'businessClassPrice': float(config.businessClassPrice),
-                'economyClassPrice': float(config.economyClassPrice)
+                'economyClassRows': config.economyClassRows
             }
         
         print(f"DEBUG - get_airplane_seats - Ritorno successo con {len(seats_data)} posti")

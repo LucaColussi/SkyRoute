@@ -421,14 +421,17 @@ export class PaymentComponent implements OnInit {
       if (breakdown) {
         this.baseTicketPrice = breakdown.basePrice;
         this.totalExtrasPrice = breakdown.extrasPrice;
-        this.totalPrice = breakdown.totalPrice + this.seatSelectionPrice;
+        // breakdown.totalPrice include già base + seats + extras
+        // NON aggiungere di nuovo this.seatSelectionPrice per evitare doppio conteggio
+        this.totalPrice = breakdown.totalPrice;
       } else {
         // Fallback per compatibilità
         const totalBasePrice = this.baseTicketPrice * this.passengers.length;
         this.totalExtrasPrice = this.passengers.reduce((total, passenger) => {
           return total + this.getPassengerExtrasTotal(passenger);
         }, 0);
-        this.totalPrice = totalBasePrice + this.totalExtrasPrice + this.seatSelectionPrice;
+  // In fallback potremmo avere seatSelectionPrice separata (se impostata manualmente altrove)
+  this.totalPrice = totalBasePrice + this.totalExtrasPrice + this.seatSelectionPrice;
       }
     }
   }
@@ -623,7 +626,7 @@ export class PaymentComponent implements OnInit {
         ...passenger,
         // Se assignedSeatId è -1, significa assegnazione automatica - il backend gestirà
         assignedSeatId: passenger.assignedSeatId === -1 ? null : passenger.assignedSeatId,
-        seatSelectionPrice: passenger.assignedSeatId && passenger.assignedSeatId !== -1 ? parseFloat(localStorage.getItem('seatSelectionPrice') || '15.00') : 0.00,
+        seatSelectionPrice: passenger.assignedSeatId && passenger.assignedSeatId !== -1 ? parseFloat(localStorage.getItem('seatSelectionPrice') || '0.00') : 0.00,
         isSeatManuallySelected: passenger.assignedSeatId && passenger.assignedSeatId !== -1 && isSeatsManuallySelected
       })),
       paymentDetails: {
@@ -756,6 +759,7 @@ export class PaymentComponent implements OnInit {
   }
 
   private createUnifiedStopoverPaymentData() {
+  const manualSeatUnitPrice = this.getSeatSelectionUnitPrice();
     const first = this.stopoverData.firstFlight;
     const second = this.stopoverData.secondFlight;
     const firstSeatMap: Record<string, number> = first.seatMap || {};
@@ -784,14 +788,14 @@ export class PaymentComponent implements OnInit {
           ticketClass: pf1.ticketClass || first.autoClass || 'economy',
           assignedSeatId: firstAssignedSeatId === null ? null : firstAssignedSeatId,
           isSeatManuallySelected: !!firstSeatCode,
-          seatSelectionPrice: firstSeatCode ? 15.0 : 0.0,
+          seatSelectionPrice: firstSeatCode ? manualSeatUnitPrice : 0.0,
           selectedExtras: firstExtrasIds
         },
         secondFlight: {
           ticketClass: pf2.ticketClass || second.autoClass || 'economy',
           assignedSeatId: secondAssignedSeatId === null ? null : secondAssignedSeatId,
           isSeatManuallySelected: !!secondSeatCode,
-          seatSelectionPrice: secondSeatCode ? 15.0 : 0.0,
+          seatSelectionPrice: secondSeatCode ? manualSeatUnitPrice : 0.0,
           selectedExtras: secondExtrasIds
         }
       };
@@ -816,6 +820,7 @@ export class PaymentComponent implements OnInit {
     const isFirst = which === 'first';
     const flightInfo = isFirst ? this.stopoverData.firstFlight : this.stopoverData.secondFlight;
     const otherFlightInfo = isFirst ? this.stopoverData.secondFlight : this.stopoverData.firstFlight;
+  const manualSeatUnitPrice = this.getSeatSelectionUnitPrice();
 
     const flightId = parseInt(flightInfo.id);
     const flight = flightInfo.flight;
@@ -835,7 +840,7 @@ export class PaymentComponent implements OnInit {
       const selectedSeatCode: string | undefined = (perFlight?.seatSelection === 'manual' && perFlight?.selectedSeat) ? perFlight.selectedSeat : undefined;
       const assignedSeatId = selectedSeatCode ? (seatMap[selectedSeatCode] ?? null) : -1; // -1 => auto
       const isSeatManuallySelected = !!selectedSeatCode;
-      const seatSelectionPrice = isSeatManuallySelected ? 15.0 : 0.0;
+  const seatSelectionPrice = isSeatManuallySelected ? manualSeatUnitPrice : 0.0;
 
       const selectedExtrasIds: number[] = Array.isArray(perFlight?.selectedExtras) ? perFlight.selectedExtras : [];
       const selectedExtrasMap: Record<string, boolean> = {};
@@ -943,31 +948,36 @@ export class PaymentComponent implements OnInit {
     if (!this.isStopover || !this.stopoverData) {
       return 0;
     }
+    const getUnitPrice = (step: 'first' | 'second'): number => {
+      const key = step === 'first' ? 'seatSelection_firstFlight' : 'seatSelection_secondFlight';
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return 0;
+        const parsed = JSON.parse(raw);
+        const v = parseFloat(parsed.seatSelectionPrice);
+        return isNaN(v) ? 0 : v;
+      } catch { return 0; }
+    };
 
-    // Prezzo standard per la selezione manuale dei posti (come nei voli singoli)
-    const seatSelectionPrice = 15.00;
+    const firstUnit = getUnitPrice('first');
+    const secondUnit = getUnitPrice('second');
 
-    // Se abbiamo dati per-passenger, somma per ciascun passeggero
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
       let total = 0;
       for (const ps of this.stopoverData.passengers) {
-        if (ps.firstFlight?.seatSelection === 'manual' && ps.firstFlight?.selectedSeat) {
-          total += seatSelectionPrice;
-        }
-        if (ps.secondFlight?.seatSelection === 'manual' && ps.secondFlight?.selectedSeat) {
-          total += seatSelectionPrice;
-        }
+        if (ps.firstFlight?.seatSelection === 'manual' && ps.firstFlight?.selectedSeat) total += firstUnit;
+        if (ps.secondFlight?.seatSelection === 'manual' && ps.secondFlight?.selectedSeat) total += secondUnit;
       }
       return total;
     }
 
-    // Compatibilità: calcolo aggregato precedente
-    const firstFlight = this.stopoverData.firstFlight;
-    const secondFlight = this.stopoverData.secondFlight;
-    let totalSeatPrice = 0;
-    if (firstFlight.seatSelection === 'manual' && firstFlight.selectedSeat) totalSeatPrice += seatSelectionPrice;
-    if (secondFlight.seatSelection === 'manual' && secondFlight.selectedSeat) totalSeatPrice += seatSelectionPrice;
-    return totalSeatPrice * this.passengers.length;
+    // Fallback aggregato: se non abbiamo struttura per-passenger, consideriamo un solo costo per volo manuale
+    const ff = this.stopoverData.firstFlight;
+    const sf = this.stopoverData.secondFlight;
+    let agg = 0;
+    if (ff.seatSelection === 'manual' && ff.selectedSeat) agg += firstUnit * this.passengers.length;
+    if (sf.seatSelection === 'manual' && sf.selectedSeat) agg += secondUnit * this.passengers.length;
+    return agg;
   }
 
   // Metodo per verificare se almeno un volo ha selezione manuale
@@ -1204,5 +1214,31 @@ export class PaymentComponent implements OnInit {
     }
     
     return extras;
+  }
+
+  // Helper dinamico per prezzo unitario selezione manuale posto
+  private getSeatSelectionUnitPrice(): number {
+    if (!this.isStopover) {
+      const v = parseFloat(localStorage.getItem('seatSelectionPrice') || '0');
+      return isNaN(v) ? 0 : v;
+    }
+    const keys = ['seatSelection_firstFlight', 'seatSelection_secondFlight'];
+    const vals: number[] = [];
+    for (const k of keys) {
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        const v = parseFloat(parsed.seatSelectionPrice);
+        if (!isNaN(v) && v > 0) vals.push(v);
+      } catch {}
+    }
+    if (vals.length > 0) return Math.max(...vals);
+    const breakdown = this.priceService.getPriceBreakdown();
+    if (breakdown && breakdown.seatsPrice > 0 && breakdown.passengerCount > 0) {
+      const unit = breakdown.seatsPrice / breakdown.passengerCount;
+      if (unit > 0) return unit;
+    }
+    return 0;
   }
 }

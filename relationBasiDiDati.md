@@ -61,8 +61,6 @@ Passenger (id, email unique, ... isAdmin)
 Extra (id, name, description, type: airline|airplane|seat|airport|flight|ticket)
   |\    
   | \__ AirlineExtra (idAirline, idExtra, price) [UNIQUE (idAirline,idExtra)]
-  |____ AirplaneExtra (idAirplane, idExtra, price) [UNIQUE (idAirplane,idExtra)]
-  |____ SeatExtra (idSeat, idExtra, price) [UNIQUE (idSeat,idExtra)]
   |____ AirportExtra (idAirport, idExtra, price) [UNIQUE (idAirport,idExtra)]
   \____ FlightExtra (idFlight, idExtra, price) [UNIQUE (idFlight,idExtra)]
 
@@ -123,6 +121,7 @@ WHERE t."idFlight" = :flightId;
 ### 3) Acquisto biglietti (diretto)
 - Endpoint: `POST /tickets/purchase` (JWT richiesto)
 - Flusso: creazione `Ticket`, assegnazione posto (manuale o automatica per classe), salvataggio `BookedSeat` ed eventuali `TicketExtra`. In caso di concorrenza, interviene il trigger.
+- Prezzo selezione posto manuale: deriva da un extra a livello compagnia (`AirlineExtra` per l'"Extra: Selezione posto manuale").
 
 ### 4) Acquisto biglietti con scalo
 - Endpoint: `POST /tickets/purchase-stopover` (JWT)
@@ -141,7 +140,7 @@ GROUP BY f."flightCode";
 ```
 
 ### 6) Gestione extra e prezzi contestuali
-La risoluzione del prezzo al checkout segue una priorità chiara: `FlightExtra` → `AirlineExtra` → (a seconda del tipo) `AirplaneExtra`/`AirportExtra`/`SeatExtra`/`TicketExtra`. Questo permette di applicare politiche di pricing granulari senza duplicare record.
+La risoluzione del prezzo al checkout segue una priorità chiara e semplificata: `FlightExtra` → `AirlineExtra` → (per tipo airport) `AirportExtra` → `TicketExtra` (se già presente). Questo consente di applicare politiche di pricing puntuali per volo/compagnia/aeroporto senza ridondanze.
 
 ### 7) Amministrazione: eliminazione utente
 - Endpoint: `DELETE /admin/users/{email}` (JWT admin)

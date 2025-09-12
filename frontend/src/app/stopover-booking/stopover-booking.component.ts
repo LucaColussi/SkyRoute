@@ -115,6 +115,10 @@ export class StopoverBookingComponent implements OnInit {
   economyClassRows: number[] = [];
   seatLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+  // Prezzo unitario selezione manuale posto per ciascun volo (derivato dagli extra "Selezione posto manuale")
+  manualSeatUnitPriceFirst: number = 0;
+  manualSeatUnitPriceSecond: number = 0;
+
   constructor(
     private route: ActivatedRoute,
     public router: Router,
@@ -169,6 +173,36 @@ export class StopoverBookingComponent implements OnInit {
     } catch (e) {
       console.error('Errore nel caricamento dei passeggeri:', e);
     }
+  }
+
+  // Carica prezzo unitario selezione manuale posto con fallback
+  private updateManualSeatUnitPriceFromExtras(isFirst: boolean): void {
+    const extras = isFirst ? this.firstFlightExtras : this.secondFlightExtras;
+    if (!extras || extras.length === 0) return;
+    const match = extras.find(e => e.name?.toLowerCase().includes('selezione posto manuale'));
+    if (match && match.price > 0) {
+      if (isFirst) {
+        this.manualSeatUnitPriceFirst = match.price;
+      } else {
+        this.manualSeatUnitPriceSecond = match.price;
+      }
+    }
+  }
+
+  private cleanRemovedExtrasFromSelections(isFirst: boolean): void {
+    const validIds = new Set((isFirst ? this.firstFlightExtras : this.secondFlightExtras).map(e => e.id));
+    const targetMap = isFirst ? this.selectedFirstFlightExtrasByPassenger : this.selectedSecondFlightExtrasByPassenger;
+    Object.keys(targetMap).forEach(pidStr => {
+      const pid = parseInt(pidStr, 10);
+      const extrasMap = targetMap[pid];
+      if (!extrasMap) return;
+      Object.keys(extrasMap).forEach(extraIdStr => {
+        const extraId = parseInt(extraIdStr, 10);
+        if (!validIds.has(extraId) && extrasMap[extraId]) {
+          delete extrasMap[extraId];
+        }
+      });
+    });
   }
 
   private loadStopoverFlight(firstFlightId: string, secondFlightId: string): void {
@@ -265,8 +299,16 @@ export class StopoverBookingComponent implements OnInit {
 
           if (isFirstFlight) {
             this.firstFlightExtras = extras;
+            this.updateManualSeatUnitPriceFromExtras(true);
+            // Rimuove l'extra di selezione posto manuale dalla lista visibile
+            this.firstFlightExtras = this.firstFlightExtras.filter(e => !e.name?.toLowerCase().includes('selezione posto manuale'));
+            this.cleanRemovedExtrasFromSelections(true);
           } else {
             this.secondFlightExtras = extras;
+            this.updateManualSeatUnitPriceFromExtras(false);
+            // Rimuove l'extra di selezione posto manuale dalla lista visibile
+            this.secondFlightExtras = this.secondFlightExtras.filter(e => !e.name?.toLowerCase().includes('selezione posto manuale'));
+            this.cleanRemovedExtrasFromSelections(false);
           }
         }
       }
@@ -310,18 +352,33 @@ export class StopoverBookingComponent implements OnInit {
   // Gestione navigazione tra step
   proceedToFirstFlightExtras(): void {
     if (this.canProceedToFirstFlightExtras()) {
+      // Salva info selezione manuale primo volo (prezzo unitario) per Payment
+      const manualUsed = Object.values(this.firstFlightSeatSelectionMap).some(v => v === 'manual');
+        if (manualUsed && this.manualSeatUnitPriceFirst > 0) {
+          localStorage.setItem('seatSelection_firstFlight', JSON.stringify({ seatSelectionPrice: this.manualSeatUnitPriceFirst }));
+      }
       this.currentStep = 'first-extras';
     }
   }
 
   proceedToSecondFlight(): void {
     if (this.canProceedToSecondFlight()) {
+      // Salva info selezione manuale primo volo (assicurativo se cambiata negli extra)
+      const manualUsed = Object.values(this.firstFlightSeatSelectionMap).some(v => v === 'manual');
+      if (manualUsed && this.manualSeatUnitPriceFirst > 0) {
+        localStorage.setItem('seatSelection_firstFlight', JSON.stringify({ seatSelectionPrice: this.manualSeatUnitPriceFirst }));
+      }
       this.currentStep = 'second-flight';
     }
   }
 
   proceedToSecondFlightExtras(): void {
     if (this.canProceedToSecondFlightExtras()) {
+      // Salva info selezione manuale secondo volo
+      const manualUsed = Object.values(this.secondFlightSeatSelectionMap).some(v => v === 'manual');
+        if (manualUsed && this.manualSeatUnitPriceSecond > 0) {
+          localStorage.setItem('seatSelection_secondFlight', JSON.stringify({ seatSelectionPrice: this.manualSeatUnitPriceSecond }));
+      }
       this.currentStep = 'second-extras';
     }
   }
@@ -340,6 +397,15 @@ export class StopoverBookingComponent implements OnInit {
 
   proceedToPayment(): void {
     if (this.canProceedToPayment()) {
+      // Salva eventuale selezione manuale seconda tratta prima di pagamento
+      const manualFirst = Object.values(this.firstFlightSeatSelectionMap).some(v => v === 'manual');
+        if (manualFirst && this.manualSeatUnitPriceFirst > 0) {
+          localStorage.setItem('seatSelection_firstFlight', JSON.stringify({ seatSelectionPrice: this.manualSeatUnitPriceFirst }));
+      }
+      const manualSecond = Object.values(this.secondFlightSeatSelectionMap).some(v => v === 'manual');
+        if (manualSecond && this.manualSeatUnitPriceSecond > 0) {
+          localStorage.setItem('seatSelection_secondFlight', JSON.stringify({ seatSelectionPrice: this.manualSeatUnitPriceSecond }));
+      }
       // Prepara i dati per il pagamento
       const passengersData = this.passengers.map(p => {
         const firstSel = this.firstFlightSeatSelectionMap[p.index];

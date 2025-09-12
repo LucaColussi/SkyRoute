@@ -53,6 +53,10 @@ export class AirlineDashboardComponent implements OnInit {
   extras: any[] = [];
   associatedExtras: any[] = [];
   availableExtras: any[] = [];
+  // Prezzo selezione posto manuale
+  manualSeatSelectionPrice: number | null = null;
+  savingManualSeatPrice = false;
+  private readonly MANUAL_SEAT_EXTRA_NAME = 'Selezione posto manuale';
   
   // Gestione schede
   activeTab = 'airplanes';
@@ -200,6 +204,7 @@ export class AirlineDashboardComponent implements OnInit {
         break;
       case 'extras':
         this.loadExtras();
+        this.loadManualSeatSelectionPrice();
         // Carica anche i voli per la selezione
         if (this.flights.length === 0) {
           this.loadFlights();
@@ -282,9 +287,13 @@ export class AirlineDashboardComponent implements OnInit {
     this.loading.extras = true;
     this.airlineService.getAirlineExtras().subscribe({
       next: (data) => {
-        // Filtra gli extra escludendo quelli di tipo 'airport'
-        this.associatedExtras = (data.associatedExtras || []).filter((extra: Extra) => extra.type !== 'airport');
-        this.availableExtras = (data.availableExtras || []).filter((extra: Extra) => extra.type !== 'airport');
+        // Filtra: escludi extra di tipo 'airport' e l'extra speciale 'Selezione posto manuale'
+        this.associatedExtras = (data.associatedExtras || []).filter((extra: Extra) =>
+          extra.type !== 'airport' && extra.name !== this.MANUAL_SEAT_EXTRA_NAME
+        );
+        this.availableExtras = (data.availableExtras || []).filter((extra: Extra) =>
+          extra.type !== 'airport' && extra.name !== this.MANUAL_SEAT_EXTRA_NAME
+        );
         this.loading.extras = false;
       },
       error: (error) => {
@@ -292,6 +301,43 @@ export class AirlineDashboardComponent implements OnInit {
         this.loading.extras = false;
       }
     });
+  }
+
+  loadManualSeatSelectionPrice(): void {
+    this.airlineService.getManualSeatSelectionPrice().subscribe({
+      next: (data) => {
+        this.manualSeatSelectionPrice = (data && data.configured) ? data.price : 0;
+      },
+      error: (error) => {
+        console.error('Errore nel caricamento del prezzo selezione posto manuale:', error);
+        this.manualSeatSelectionPrice = 0;
+      }
+    });
+  }
+
+  saveManualSeatSelectionPrice(): void {
+    if (this.manualSeatSelectionPrice == null || this.manualSeatSelectionPrice < 0) {
+      alert('Inserisci un prezzo valido (>= 0)');
+      return;
+    }
+    this.savingManualSeatPrice = true;
+    this.airlineService.updateManualSeatSelectionPrice(this.manualSeatSelectionPrice).subscribe({
+      next: () => {
+        this.savingManualSeatPrice = false;
+        alert('Prezzo selezione posto manuale aggiornato');
+      },
+      error: (error) => {
+        console.error('Errore nell\'aggiornamento del prezzo:', error);
+        this.savingManualSeatPrice = false;
+      }
+    });
+  }
+
+  // Evita che le frecce su/giù modifichino il numero a piccoli step
+  onManualSeatPriceKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === '-') {
+      event.preventDefault();
+    }
   }
 
   // Toggle form di aggiunta

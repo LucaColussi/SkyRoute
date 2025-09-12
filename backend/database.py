@@ -47,8 +47,6 @@ class Airplane(db.Model):
     registration = db.Column(db.String(255), primary_key=True)
     model = db.Column(db.String(255), nullable=False)
     idAirline = db.Column(db.Integer, db.ForeignKey('Airline.id'), nullable=False)
-    # Relazioni
-    extras = db.relationship('Extra', secondary='AirplaneExtra', backref='airplanes')
     
 class AirplaneConfiguration(db.Model):
     __tablename__ = 'AirplaneConfiguration'
@@ -59,9 +57,6 @@ class AirplaneConfiguration(db.Model):
     firstClassRows = db.Column(db.Integer, nullable=False, default=0)  # Numero di righe per la first class
     businessClassRows = db.Column(db.Integer, nullable=False, default=0)  # Numero di righe per la business class
     economyClassRows = db.Column(db.Integer, nullable=False, default=0)  # Numero di righe per l'economy class
-    firstClassPrice = db.Column(db.Numeric(10, 2), nullable=False, default=0)  # Prezzo base per first class
-    businessClassPrice = db.Column(db.Numeric(10, 2), nullable=False, default=0)  # Prezzo base per business class
-    economyClassPrice = db.Column(db.Numeric(10, 2), nullable=False, default=0)  # Prezzo base per economy class
     # Relazione con l'aereo
     airplane = db.relationship('Airplane', backref=db.backref('configuration', uselist=False))
 
@@ -73,8 +68,6 @@ class Seat(db.Model):
     hasMoreSpace = db.Column(db.Boolean, nullable=False)
     seatClass = db.Column(db.String(15), nullable=False, default='economy')  # Valori: 'economy', 'business', 'first'
     idAirplane = db.Column(db.String(255), db.ForeignKey('Airplane.registration'), nullable=False)
-    # Relazioni
-    extras = db.relationship('Extra', secondary='SeatExtra', backref='seats')
     
 class Airport(db.Model):
     __tablename__ = 'Airport'
@@ -113,19 +106,6 @@ class AirlineExtra(db.Model):
     idExtra = db.Column(db.Integer, db.ForeignKey('Extra.id'), nullable=False)
     price = db.Column(db.Numeric(10, 2))
 
-class AirplaneExtra(db.Model):
-    __tablename__ = 'AirplaneExtra'
-    id = db.Column(db.Integer, primary_key=True)
-    idAirplane = db.Column(db.String(255), db.ForeignKey('Airplane.registration'), nullable=False)
-    idExtra = db.Column(db.Integer, db.ForeignKey('Extra.id'), nullable=False)
-    price = db.Column(db.Numeric(10, 2))
-
-class SeatExtra(db.Model):
-    __tablename__ = 'SeatExtra'
-    id = db.Column(db.Integer, primary_key=True)
-    idSeat = db.Column(db.Integer, db.ForeignKey('Seat.id'), nullable=False)
-    idExtra = db.Column(db.Integer, db.ForeignKey('Extra.id'), nullable=False)
-    price = db.Column(db.Numeric(10, 2))
 
 class AirportExtra(db.Model):
     __tablename__ = 'AirportExtra'

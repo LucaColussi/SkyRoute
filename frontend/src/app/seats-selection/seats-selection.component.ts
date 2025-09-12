@@ -35,9 +35,6 @@ interface AirplaneConfiguration {
   firstClassRows: number;
   businessClassRows: number;
   economyClassRows: number;
-  firstClassPrice: number;
-  businessClassPrice: number;
-  economyClassPrice: number;
 }
 
 interface Flight {
@@ -97,6 +94,8 @@ export class SeatsSelectionComponent implements OnInit {
   
   loading: boolean = true;
   error: string | null = null;
+  // Prezzo selezione manuale posto (derivato dalla compagnia del volo)
+  manualSeatPrice: number = 0;
   
   constructor(
     private router: Router,
@@ -195,6 +194,16 @@ export class SeatsSelectionComponent implements OnInit {
           departureTime: new Date(flight.departureRealTime).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
           price: flight.economyPrice
         };
+        // Carica prezzo manual seat extra (AirlineExtra) per il volo
+        this.http.get<any>(`${environment.apiUrl}/public/flights/${this.flightCode}/extras`).subscribe({
+          next: (res) => {
+            const manual = (res?.flightExtras || []).find((x: any) => x.name === 'Selezione posto manuale');
+            this.manualSeatPrice = manual && typeof manual.price === 'number' ? manual.price : 0;
+          },
+          error: () => {
+            this.manualSeatPrice = 0;
+          }
+        });
         
         // Ottieni i dettagli dell'aereo per questo volo
         this.http.get<any>(`${environment.apiUrl}/public/flights/${this.flightCode}/airplane`).subscribe({
@@ -313,9 +322,9 @@ export class SeatsSelectionComponent implements OnInit {
       
       console.log('✅ SEATS-SELECTION DEBUG - Posto riassegnato manualmente:', seat.rowNumber + seat.seatLetter, 'per passeggero:', currentPassenger.index);
       
-      // Assicuriamoci che la selezione manuale sia sempre attiva
+      // Assicuriamoci che la selezione manuale sia sempre attiva e salviamo il prezzo della compagnia
       localStorage.setItem('isSeatsManuallySelected', 'true');
-      localStorage.setItem('seatSelectionPrice', '15.00');
+      localStorage.setItem('seatSelectionPrice', (this.manualSeatPrice || 0).toFixed(2));
       
       console.log('✅ SEATS-SELECTION DEBUG - localStorage aggiornato dopo riassegnazione:');
       console.log('   - isSeatsManuallySelected:', localStorage.getItem('isSeatsManuallySelected'));
@@ -332,9 +341,9 @@ export class SeatsSelectionComponent implements OnInit {
       
       console.log('✅ SEATS-SELECTION DEBUG - Nuovo posto selezionato manualmente:', seat.rowNumber + seat.seatLetter, 'per passeggero:', currentPassenger.index);
       
-      // Assicuriamoci che la selezione manuale sia sempre attiva
+      // Assicuriamoci che la selezione manuale sia sempre attiva e salviamo il prezzo della compagnia
       localStorage.setItem('isSeatsManuallySelected', 'true');
-      localStorage.setItem('seatSelectionPrice', '15.00');
+      localStorage.setItem('seatSelectionPrice', (this.manualSeatPrice || 0).toFixed(2));
       
       console.log('✅ SEATS-SELECTION DEBUG - localStorage aggiornato dopo nuova selezione:');
       console.log('   - isSeatsManuallySelected:', localStorage.getItem('isSeatsManuallySelected'));
@@ -409,10 +418,10 @@ export class SeatsSelectionComponent implements OnInit {
     // Salva i posti selezionati nel localStorage per usarli nella prossima pagina
     localStorage.setItem('selectedSeats', JSON.stringify(selectedSeatsWithPassengers));
     
-    // Salva il prezzo della selezione manuale del posto (€15 per passeggero)
-    const seatSelectionPrice = 15.00;
+    // Salva il prezzo della selezione manuale del posto (derivato dalla compagnia)
+    const seatSelectionPrice = this.manualSeatPrice || 0;
     const totalSeatSelectionPrice = seatSelectionPrice * this.passengers.length;
-    localStorage.setItem('seatSelectionPrice', seatSelectionPrice.toString());
+    localStorage.setItem('seatSelectionPrice', seatSelectionPrice.toFixed(2));
     localStorage.setItem('totalSeatSelectionPrice', totalSeatSelectionPrice.toString());
     
     // Salva il flag che indica che i posti sono stati scelti manualmente

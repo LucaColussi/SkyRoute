@@ -165,8 +165,9 @@ export class PriceService {
 
     const avgBasePrice = passengerCount > 0 ? baseSum / passengerCount : 0;
 
-    // Prezzo fisso per selezione manuale posto (per passeggero)
-    const seatSelectionPrice = 15.00;
+    // Prezzo selezione manuale posto (per passeggero) letto dal localStorage (impostato nella schermata seats)
+    const storedSeatPrice = localStorage.getItem('seatSelectionPrice');
+    const seatSelectionPrice = storedSeatPrice ? parseFloat(storedSeatPrice) : 0.00;
     const totalSeatsPrice = seatSelectionPrice * passengerCount;
 
     const breakdown: PriceBreakdown = {

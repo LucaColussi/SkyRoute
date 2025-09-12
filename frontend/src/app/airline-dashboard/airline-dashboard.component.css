@@ -1,1 +1,12 @@
-/* Eventuali stili personalizzati aggiuntivi */ 
+/* Eventuali stili personalizzati aggiuntivi */
+
+/* Nasconde gli spinner (frecce su/giù) nei campi numerici per un input più naturale via tastiera */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  -moz-appearance: textfield; /* Firefox */
+}
