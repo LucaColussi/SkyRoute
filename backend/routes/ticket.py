@@ -316,7 +316,7 @@ def purchase_tickets():
                     )
                     db.session.add(booked_seat)
                     print(f"DEBUG PURCHASE - Successfully randomly assigned seat {seat_id} (row: {selected_seat.rowNumber}{selected_seat.seatLetter}, class: {seat_class_filter}) for ticket {ticket.id}")
-                    print(f"DEBUG PURCHASE - Seat details: Row {selected_seat.rowNumber}, Letter {selected_seat.seatLetter}, HasMoreSpace: {selected_seat.hasMoreSpace}")
+                    print(f"DEBUG PURCHASE - Seat details: Row {selected_seat.rowNumber}, Letter {selected_seat.seatLetter}")
                 else:
                     print(f"DEBUG PURCHASE - No available seats in {seat_class_filter} class, ticket will have no seat assigned")
             
@@ -748,7 +748,6 @@ def get_user_tickets():
                         'id': seat.id,
                         'rowNumber': seat.rowNumber,
                         'seatLetter': seat.seatLetter,
-                        'hasMoreSpace': seat.hasMoreSpace,
                         'seatClass': seat.seatClass
                     }
                     print(f"DEBUG - Seat info created: {seat_info}")

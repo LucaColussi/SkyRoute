@@ -53,7 +53,6 @@ interface Ticket {
     id: number;
     rowNumber: number;
     seatLetter: string;
-    hasMoreSpace: boolean;
     seatClass: string;
   };
   flight?: Flight;
@@ -229,8 +228,7 @@ export class UserPageComponent implements OnInit {
             mappedTicket.seat = {
               id: 0,
               rowNumber: 0,
-              seatLetter: '-',
-              hasMoreSpace: false
+              seatLetter: '-'
             };
           }
           

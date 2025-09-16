@@ -65,7 +65,6 @@ class Seat(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     rowNumber = db.Column(db.Integer, nullable=False)
     seatLetter = db.Column(db.String(1), nullable=False)
-    hasMoreSpace = db.Column(db.Boolean, nullable=False)
     seatClass = db.Column(db.String(15), nullable=False, default='economy')  # Valori: 'economy', 'business', 'first'
     idAirplane = db.Column(db.String(255), db.ForeignKey('Airplane.registration'), nullable=False)
     

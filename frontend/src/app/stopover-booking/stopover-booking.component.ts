@@ -10,7 +10,6 @@ interface Seat {
   id: number;
   rowNumber: number;
   seatLetter: string;
-  hasMoreSpace: boolean;
   seatClass: 'economy' | 'business' | 'first';
   selected: boolean;
   booked: boolean;
@@ -270,7 +269,6 @@ export class StopoverBookingComponent implements OnInit {
             id: seat.id,
             rowNumber: seat.rowNumber,
             seatLetter: seat.seatLetter,
-            hasMoreSpace: seat.hasMoreSpace,
             seatClass: seat.seatClass,
             selected: false,
             booked: seat.isBooked,

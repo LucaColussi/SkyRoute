@@ -24,51 +24,22 @@ L’esperienza utente ruota attorno a una ricerca semplice ma potente, con opzio
 ---
 
 ## Progettazione della Base Dati
-Lo schema dati è pensato per separare chiaramente domini e responsabilità: città e aeroporti, compagnie e flotta, rotte e voli, passeggeri e biglietti, extra e relative associazioni contestuali. Di seguito uno schema ER in ASCII, utile come mappa d’orientamento.
+Lo schema dati è pensato per separare chiaramente domini e responsabilità: città e aeroporti, compagnie e flotta, rotte e voli, passeggeri e biglietti, extra e relative associazioni contestuali. Di seguito i diagrammi concettuale e relazionale, utili come mappa d’orientamento.
 
-```
-City (id, name)
-  |1        \                     
-  |         1\                    
-  v          \v                   
-Airport     Route (id, departureCity -> City, arrivalCity -> City, dep != arr)
-                |1                         |1
-                v                          v
-             Flight (id, flightCode, times..., idRoute -> Route, idAirplane -> Airplane)
-                              ^
-                              |1
-Airline (id, ...unique...)  Airplane (registration PK, model, idAirline -> Airline)
-                                 |1             
-                                 v              
-                        AirplaneConfiguration (1–1 con Airplane)
-                                 |1             
-                                 v              
-                               Seat (id, rowNumber, seatLetter, seatClass, idAirplane) [UNIQUE (airplane,row,letter)]
+### Schema concettuale (diagramma)
+Il seguente diagramma ER riassume visivamente le entità principali e le loro cardinalità: città e aeroporti, compagnie e flotta (aerei, configurazioni e posti), rotte e voli, passeggeri con prenotazioni e biglietti, più il sottosistema degli extra contestuali (compagnia, aeroporto, volo, biglietto) e l’associazione compagnia–rotta. È la traduzione grafica della struttura dati e guida la lettura delle sezioni successive.
 
-Passenger (id, email unique, ... isAdmin)
-   |1
-   v
- Booking (id, bookingDate, idPassenger)
-   |1
-   v
- Ticket (id, ticketClass, idPassenger, idFlight, idBooking, seatSelectionPrice, isSeatManuallySelected)
-   |\
-   | \ 
-   |  \> BookedSeat (id, idTicket -> Ticket, idSeat -> Seat) [UNIQUE (idTicket,idSeat)]
-   |
-   \--> TicketExtra (id, idTicket, idExtra, price)
-
-Extra (id, name, description, type: airline|airplane|seat|airport|flight|ticket)
-  |\    
-  | \__ AirlineExtra (idAirline, idExtra, price) [UNIQUE (idAirline,idExtra)]
-  |____ AirportExtra (idAirport, idExtra, price) [UNIQUE (idAirport,idExtra)]
-  \____ FlightExtra (idFlight, idExtra, price) [UNIQUE (idFlight,idExtra)]
-
-AirlineRoute (idAirline, idRoute) [UNIQUE (idAirline,idRoute)]
-```
+![Schema concettuale SkyRoute](SkyRouteConceptualModel.drawio.svg)
 
 ### Entità e relazioni (in breve, con motivazioni)
 Le entità seguono la traccia del dominio: una City può avere più Airport; Route collega due City distinte; Flight specializza Route su un Airplane in istanti specifici; Airline possiede Airplane; ogni Airplane ha una sola AirplaneConfiguration attiva (scelta semplificante per generare i Seat). La parte passeggeri separa Booking (ordine) e Ticket (titolo di viaggio), con BookedSeat per mantenere la flessibilità sul posto assegnato. Gli Extra sono agnostici e vengono valorizzati nel relativo contesto attraverso tabelle di associazione con prezzo.
+
+Aggiornamento: l’entità Seat non ha più l’attributo “hasMoreSpace”. La caratteristica di “spazio extra” è modellata come Extra (tipo "seat") e, quando rilevante, prezzata nel contesto tramite AirlineExtra/FlightExtra/AirportExtra.
+
+### Schema relazionale (diagramma)
+Nel modello logico, le entità diventano tabelle con chiavi primarie e vincoli di integrità referenziale; le associazioni con attributi (es. prezzo degli extra) diventano tabelle di collegamento con chiavi uniche sulle coppie rilevanti. Il diagramma seguente evidenzia PK, FK e vincoli di unicità che supportano le regole descritte (ad esempio, unicità del posto per aeromobile e del codice volo, associazioni extra specifiche per volo/compagnia/aeroporto, relazione AirlineRoute, ecc.).
+
+![Schema relazionale SkyRoute](SkyRouteRelational.drawio.svg)
 
 ### Vincoli e integrità (dal file `backend/init.sql`)
 Per prevenire errori di modellazione a livello applicativo, i vincoli sono espressi in SQL:
@@ -178,7 +149,7 @@ L’app usa **SQLAlchemy** per l’accesso ai dati, mantenendo però DDL e seed 
 - UX: persistenza dei parametri ricerca (localStorage), fallback locali per demo offline, stile responsive.
 
 ### Esecuzione e dati
-- Inizializzazione DB: `backend/init.sql` (schema, vincoli, indici, trigger, seed).
+- Inizializzazione DB: `backend/init.sql` (schema, vincoli, indici, trigger, seed). I posti sono generati automaticamente per configurazione aereo e non includono più l’attributo `hasMoreSpace`.
 - Connessione backend:
 
 ```txt

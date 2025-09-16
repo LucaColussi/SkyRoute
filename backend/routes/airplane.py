@@ -163,7 +163,6 @@ def add_airplane_with_config():
                 seat = Seat(
                     rowNumber=row,
                     seatLetter=seat_letters[col],
-                    hasMoreSpace=True,  # First class ha sempre più spazio
                     seatClass="first",
                     idAirplane=airplane.registration
                 )
@@ -177,7 +176,6 @@ def add_airplane_with_config():
                 seat = Seat(
                     rowNumber=row,
                     seatLetter=seat_letters[col],
-                    hasMoreSpace=True,  # Business class ha più spazio
                     seatClass="business",
                     idAirplane=airplane.registration
                 )
@@ -188,12 +186,9 @@ def add_airplane_with_config():
         # Genera posti Economy Class
         for row in range(current_row, current_row + config_data['economyClassRows']):
             for col in range(seats_per_row):
-                # Solo i posti del corridoio o finestrino in economy hanno più spazio
-                has_more_space = col == 0 or col == seats_per_row - 1
                 seat = Seat(
                     rowNumber=row,
                     seatLetter=seat_letters[col],
-                    hasMoreSpace=has_more_space,
                     seatClass="economy",
                     idAirplane=airplane.registration
                 )
@@ -376,7 +371,6 @@ def get_airplane_seats(registration):
                 'id': seat.id,
                 'rowNumber': seat.rowNumber,
                 'seatLetter': seat.seatLetter,
-                'hasMoreSpace': seat.hasMoreSpace,
                 'seatClass': seat.seatClass,
                 'price': price,
                 'isBooked': is_booked
