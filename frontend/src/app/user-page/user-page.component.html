@@ -90,9 +90,6 @@
                             </div>
                             <div class="text-right">
                                 <p class="font-bold text-gray-800">€{{getTotalPrice(ticket).toFixed(2)}}</p>
-                                <p [class]="getStatusColor(ticket.status)" class="font-semibold status-badge">
-                                    {{getStatusText(ticket.status)}}
-                                </p>
                                 <!-- Indicatore selezione posto -->
                                 @if (hasSeatSelection(ticket)) {
                                     <div class="mt-1 flex items-center text-xs text-blue-600">
@@ -147,7 +144,6 @@
                             </div>
                             <div class="text-right">
                                 <p class="text-xl font-bold">€{{getTotalPrice(selectedTicket).toFixed(2)}}</p>
-                                <p class="text-sm">{{getStatusText(selectedTicket.status)}}</p>
                             </div>
                         </div>
                     </div>
@@ -186,12 +182,7 @@
                                 <p class="text-gray-600">Data Acquisto</p>
                                 <p class="font-medium text-gray-800">{{selectedTicket.purchaseDate | date:'dd/MM/yyyy HH:mm'}}</p>
                             </div>
-                            <div>
-                                <p class="text-gray-600">Stato</p>
-                                <p [class]="getStatusColor(selectedTicket.status)" class="font-medium">
-                                    {{getStatusText(selectedTicket.status)}}
-                                </p>
-                            </div>
+                            
                             <div>
                                 <p class="text-gray-600">Prezzo Base</p>
                                 <p class="font-medium text-gray-800">€{{(selectedTicket.price || 0).toFixed(2)}}</p>

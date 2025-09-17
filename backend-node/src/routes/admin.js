@@ -1,0 +1,51 @@
+import express from 'express';
+import { query, withTransaction } from '../db.js';
+import { authRequired } from '../middleware/auth.js';
+
+export const adminRouter = express.Router();
+
+async function requireAdmin(req) {
+  const email = (req.user?.sub || '').trim();
+  const r = await query('SELECT id FROM "Passenger" WHERE LOWER(email)=LOWER($1) AND "isAdmin"=true', [email]);
+  return r.rowCount > 0;
+}
+
+// DELETE /admin/users/:email
+adminRouter.delete('/admin/users/:email', authRequired, async (req, res) => {
+  try {
+    if (!(await requireAdmin(req))) return res.status(403).json({ error: 'Accesso negato: privilegi admin richiesti' });
+    const email = (req.params.email || '').trim();
+    const passenger = await query('SELECT id, "isAdmin" FROM "Passenger" WHERE LOWER(email)=LOWER($1)', [email]);
+    if (!passenger.rowCount) return res.status(404).json({ message: 'Utente non trovato', deleted: false });
+    if (passenger.rows[0].isAdmin) return res.status(400).json({ error: 'Non è possibile eliminare un utente admin' });
+    const pid = passenger.rows[0].id;
+    const counts = { bookedSeats: 0, ticketExtras: 0, tickets: 0, bookings: 0, passenger: 0 };
+    await withTransaction(async (client) => {
+      const bs = await client.query('DELETE FROM "BookedSeat" WHERE "idTicket" IN (SELECT id FROM "Ticket" WHERE "idPassenger"=$1) RETURNING id', [pid]);
+      counts.bookedSeats = bs.rowCount;
+      const te = await client.query('DELETE FROM "TicketExtra" WHERE "idTicket" IN (SELECT id FROM "Ticket" WHERE "idPassenger"=$1) RETURNING id', [pid]);
+      counts.ticketExtras = te.rowCount;
+      const t = await client.query('DELETE FROM "Ticket" WHERE "idPassenger"=$1 RETURNING id', [pid]);
+      counts.tickets = t.rowCount;
+      const b = await client.query('DELETE FROM "Booking" WHERE "idPassenger"=$1 RETURNING id', [pid]);
+      counts.bookings = b.rowCount;
+      const p = await client.query('DELETE FROM "Passenger" WHERE id=$1 RETURNING id', [pid]);
+      counts.passenger = p.rowCount;
+    });
+    return res.json({ message: 'Utente eliminato con successo', deleted: true, counts });
+  } catch (e) {
+    return res.status(500).json({ error: `Errore durante l'eliminazione: ${e.message}` });
+  }
+});
+
+// GET /admin/users/:email/exists
+adminRouter.get('/admin/users/:email/exists', authRequired, async (req, res) => {
+  try {
+    if (!(await requireAdmin(req))) return res.status(403).json({ error: 'Accesso negato: privilegi admin richiesti' });
+    const email = (req.params.email || '').trim();
+    const r = await query('SELECT 1 FROM "Passenger" WHERE LOWER(email)=LOWER($1)', [email]);
+    return res.json({ email, exists: r.rowCount > 0 });
+  } catch (e) {
+    return res.status(500).json({ error: `Errore durante la verifica: ${e.message}` });
+  }
+});

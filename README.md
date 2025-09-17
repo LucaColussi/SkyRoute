@@ -68,3 +68,17 @@ Il progetto verrà valutato rispetto ai seguenti quattro parametri[cite: 53]:
 4.  **Codice:** qualità complessiva del codice prodotto (robustezza, leggibilità, generalità, riuso...)[cite: 56].
 
 Si noti che eventuali progetti artificiosamente complicati potrebbero essere penalizzati: implementare funzionalità complesse, ma non appropriatamente pensate o motivate, non è una buona strategia per migliorare la valutazione del proprio progetto[cite: 56].
+
+## Esecuzione con Docker (profili)
+
+Questo repository supporta due modalità con Docker Compose tramite profili:
+
+- basiDiDati: frontend (Angular), backend Flask, database Postgres
+- TAW: frontend (Angular), backend Node/Express, database Postgres
+
+Comandi principali:
+
+- Avvio basiDiDati (Flask): `docker-compose --profile basiDiDati up --build`
+- Avvio TAW (Node): `docker-compose --profile TAW up --build`
+
+Il frontend è servito su `http://localhost:4200` e il backend (Flask o Node) su `http://localhost:5001`. Il database Postgres è esposto su `localhost:5433`.
