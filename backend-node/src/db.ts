@@ -1,22 +1,20 @@
-import pg from 'pg';
-
-const { Pool } = pg;
+import { Pool, PoolClient, QueryResult } from 'pg';
 
 const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@db:5432/skyroute_db';
 
-export const pool = new Pool({ connectionString });
+export const pool: Pool = new Pool({ connectionString });
 
-export async function query(text, params) {
+export async function query<T = any>(text: string, params?: any[]): Promise<QueryResult<T>> {
   const client = await pool.connect();
   try {
-    const res = await client.query(text, params);
+    const res = await client.query<T>(text, params as any[]);
     return res;
   } finally {
     client.release();
   }
 }
 
-export async function withTransaction(fn) {
+export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

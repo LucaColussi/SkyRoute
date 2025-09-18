@@ -1,24 +1,25 @@
-import express from 'express';
-import { query } from '../db.js';
-import { authRequired } from '../middleware/auth.js';
-import { ensureAirlineAccepted, getAirlineByEmail } from '../utils/airline.js';
+import express, { Request, Response, Router } from 'express';
+import { query } from '../db.ts';
+import { authRequired } from '../middleware/auth.ts';
+import { ensureAirlineAccepted } from '../utils/airline.ts';
 
-export const flightRouter = express.Router();
+export const flightRouter: Router = express.Router();
 
 // GET /airline/flights -> list flights for current airline
-flightRouter.get('/airline/flights', authRequired, async (req, res) => {
+flightRouter.get('/airline/flights', authRequired as any, async (req: Request, res: Response) => {
   try {
-    const { ensureAirlineAccepted } = await import('../utils/airline.js');
-    const { ok, airline, res: err } = await ensureAirlineAccepted(req, res);
+    const { ok, airline, res: err }: any = await ensureAirlineAccepted(req, res);
     if (!ok) return err;
-    // collect airplane registrations for this airline
     const planes = await query('SELECT registration FROM "Airplane" WHERE "idAirline"=$1', [airline.id]);
-    const regs = planes.rows.map(r => r.registration);
+    const regs: string[] = planes.rows.map((r: any) => r.registration);
     if (!regs.length) return res.json([]);
     const flights = await query('SELECT * FROM "Flight" WHERE "idAirplane" = ANY($1::text[]) ORDER BY "departureRealTime" ASC', [regs]);
-    const out = [];
+    const out: any[] = [];
     for (const f of flights.rows) {
-      const route = await query('SELECT r.*, cd.name as dep_name, ca.name as arr_name FROM "Route" r JOIN "City" cd ON cd.id=r."departureCity" JOIN "City" ca ON ca.id=r."arrivalCity" WHERE r.id=$1', [f.idRoute]);
+      const route = await query(
+        'SELECT r.*, cd.name as dep_name, ca.name as arr_name FROM "Route" r JOIN "City" cd ON cd.id=r."departureCity" JOIN "City" ca ON ca.id=r."arrivalCity" WHERE r.id=$1',
+        [f.idRoute]
+      );
       out.push({
         id: f.id,
         idRoute: f.idRoute,
@@ -34,24 +35,24 @@ flightRouter.get('/airline/flights', authRequired, async (req, res) => {
       });
     }
     return res.json(out);
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: 'Errore nel recupero dei voli: ' + e.message });
   }
 });
 
 // GET previous flight code suggestion
-flightRouter.get('/airline/routes/:routeId/previous-flight-code', authRequired, async (req, res) => {
+flightRouter.get('/airline/routes/:routeId/previous-flight-code', authRequired as any, async (req: Request, res: Response) => {
   try {
-    const { ok, airline, res: err } = await ensureAirlineAccepted(req, res);
+    const { ok, airline, res: err }: any = await ensureAirlineAccepted(req, res);
     if (!ok) return err;
-    const { routeId } = req.params;
+    const { routeId } = req.params as { routeId: string };
     const planes = await query('SELECT registration FROM "Airplane" WHERE "idAirline"=$1', [airline.id]);
-    const regs = planes.rows.map(r => r.registration);
+    const regs: string[] = planes.rows.map((r: any) => r.registration);
     if (!regs.length) return res.json({ lastFlightCode: null, suggestedCode: '1', airlinePrefix: airline.iataCode });
     const r = await query('SELECT "flightCode" FROM "Flight" WHERE "idRoute"=$1 AND "idAirplane" = ANY($2::text[]) ORDER BY "flightCode" DESC LIMIT 1', [routeId, regs]);
     if (!r.rowCount) return res.json({ lastFlightCode: null, suggestedCode: '1', airlinePrefix: airline.iataCode });
-    const last = r.rows[0].flightCode || '';
-    const prefix = airline.iataCode || '';
+    const last: string = r.rows[0].flightCode || '';
+    const prefix: string = airline.iataCode || '';
     const numeric = last.slice(prefix.length);
     let suggested = '1';
     if (/^\d+$/.test(numeric)) {
@@ -60,24 +61,22 @@ flightRouter.get('/airline/routes/:routeId/previous-flight-code', authRequired, 
       suggested = String(n).padStart(Math.min(numeric.length, 4), '0');
     }
     return res.json({ lastFlightCode: last, suggestedCode: suggested, airlinePrefix: prefix });
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: 'Errore nel recupero del codice volo precedente: ' + e.message });
   }
 });
 
 // PUT /airline/flights/:flightCode
-flightRouter.put('/airline/flights/:flightCode', authRequired, async (req, res) => {
+flightRouter.put('/airline/flights/:flightCode', authRequired as any, async (req: Request, res: Response) => {
   try {
-    const { ok, airline, res: err } = await ensureAirlineAccepted(req, res);
+    const { ok, airline, res: err }: any = await ensureAirlineAccepted(req, res);
     if (!ok) return err;
-    const { flightCode } = req.params;
+    const { flightCode } = req.params as { flightCode: string };
     const found = await query('SELECT * FROM "Flight" WHERE "flightCode"=$1', [flightCode]);
     if (!found.rowCount) return res.status(404).json({ error: 'Volo non trovato' });
-    // Ensure flight belongs to airline through airplane
     const plane = await query('SELECT "idAirline" FROM "Airplane" WHERE registration=$1', [found.rows[0].idAirplane]);
     if (!plane.rowCount || plane.rows[0].idAirline !== airline.id) return res.status(403).json({ error: 'Non autorizzato a modificare questo volo' });
-    const up = req.body || {};
-    // Validate if changing airplane or route
+    const up = (req.body || {}) as any;
     if (up.idAirplane) {
       const own = await query('SELECT 1 FROM "Airplane" WHERE registration=$1 AND "idAirline"=$2', [up.idAirplane, airline.id]);
       if (!own.rowCount) return res.status(400).json({ error: 'Aereo non trovato o non appartenente alla compagnia' });
@@ -87,8 +86,8 @@ flightRouter.put('/airline/flights/:flightCode', authRequired, async (req, res) 
       if (!assoc.rowCount) return res.status(400).json({ error: 'Questa rotta non è associata alla tua compagnia aerea' });
     }
     const fields = ['departureRealTime','arrivalRealTime','departureTime','arrivalTime','idRoute','idAirplane','economyPrice','firstClassPrice','businessPrice'];
-    const sets = [];
-    const params = [];
+    const sets: string[] = [];
+    const params: any[] = [];
     for (const f of fields) {
       if (up[f] !== undefined) { params.push(up[f]); sets.push(`"${f}"=$${params.length}`); }
     }
@@ -96,17 +95,17 @@ flightRouter.put('/airline/flights/:flightCode', authRequired, async (req, res) 
     params.push(flightCode);
     await query(`UPDATE "Flight" SET ${sets.join(', ')} WHERE "flightCode"=$${params.length}`, params);
     return res.json({ message: 'Volo aggiornato con successo' });
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: "Errore nell'aggiornamento del volo: " + e.message });
   }
 });
 
 // GET public flights (with filters)
-flightRouter.get('/public/flights', async (req, res) => {
+flightRouter.get('/public/flights', async (req: Request, res: Response) => {
   try {
-    const { departureCity, arrivalCity, minPrice, maxPrice, airlineCode } = req.query;
+    const { departureCity, arrivalCity, minPrice, maxPrice, airlineCode } = req.query as any;
     let sql = 'SELECT f.* FROM "Flight" f';
-    const params = [];
+    const params: any[] = [];
     if (departureCity || arrivalCity) {
       sql += ' JOIN "Route" r ON r.id=f."idRoute"';
       if (departureCity) {
@@ -116,30 +115,28 @@ flightRouter.get('/public/flights', async (req, res) => {
         sql += ' JOIN "City" ca ON ca.id = r."arrivalCity"';
       }
     }
-    const where = [];
+    const where: string[] = [];
     if (departureCity) { params.push('%' + departureCity + '%'); where.push(`LOWER(cd.name) LIKE LOWER($${params.length})`); }
     if (arrivalCity) { params.push('%' + arrivalCity + '%'); where.push(`LOWER(ca.name) LIKE LOWER($${params.length})`); }
     if (minPrice) { params.push(Number(minPrice)); where.push(`f."economyPrice" >= $${params.length}`); }
     if (maxPrice) { params.push(Number(maxPrice)); where.push(`f."economyPrice" <= $${params.length}`); }
     if (airlineCode) {
-      // filter by airline via airplanes
       const air = await query('SELECT id FROM "Airline" WHERE "iataCode"=$1', [airlineCode]);
       if (!air.rowCount) return res.json([]);
       const planes = await query('SELECT registration FROM "Airplane" WHERE "idAirline"=$1', [air.rows[0].id]);
-      const regs = planes.rows.map(p => p.registration);
+      const regs = planes.rows.map((p: any) => p.registration);
       if (!regs.length) return res.json([]);
       params.push(regs);
       where.push(`f."idAirplane" = ANY($${params.length}::text[])`);
     }
     if (where.length) sql += ' WHERE ' + where.join(' AND ');
     const flights = await query(sql, params);
-    const out = [];
+    const out: any[] = [];
     for (const f of flights.rows) {
       const route = await query('SELECT r.*, cd.name as dep_name, ca.name as arr_name FROM "Route" r JOIN "City" cd ON cd.id=r."departureCity" JOIN "City" ca ON ca.id=r."arrivalCity" WHERE r.id=$1', [f.idRoute]);
       const depAirport = await query('SELECT id, name FROM "Airport" WHERE "idCity"=$1 ORDER BY id ASC LIMIT 1', [route.rows[0]?.departureCity]);
       const arrAirport = await query('SELECT id, name FROM "Airport" WHERE "idCity"=$1 ORDER BY id ASC LIMIT 1', [route.rows[0]?.arrivalCity]);
-      // Airline information from airplane
-      let airline = null;
+      let airline: any = null;
       const plane = await query('SELECT "idAirline" FROM "Airplane" WHERE registration=$1', [f.idAirplane]);
       if (plane.rowCount) {
         const al = await query('SELECT name, "iataCode" FROM "Airline" WHERE id=$1', [plane.rows[0].idAirline]);
@@ -165,17 +162,17 @@ flightRouter.get('/public/flights', async (req, res) => {
       });
     }
     return res.json(out);
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: 'Errore nel recupero dei voli: ' + e.message });
   }
 });
 
 // POST /airline/flights
-flightRouter.post('/airline/flights', authRequired, async (req, res) => {
+flightRouter.post('/airline/flights', authRequired as any, async (req: Request, res: Response) => {
   try {
-    const { ok, airline, res: err } = await ensureAirlineAccepted(req, res);
+    const { ok, airline, res: err }: any = await ensureAirlineAccepted(req, res);
     if (!ok) return err;
-    const data = req.body || {};
+    const data = (req.body || {}) as any;
     for (const f of ['flightCode','departureRealTime','arrivalRealTime','idRoute','idAirplane','economyPrice']) {
       if (data[f] == null) return res.status(400).json({ error: `Il campo ${f} è obbligatorio` });
     }
@@ -185,9 +182,21 @@ flightRouter.post('/airline/flights', authRequired, async (req, res) => {
     if (!plane.rowCount || plane.rows[0].idAirline !== airline.id) return res.status(400).json({ error: 'Aereo non trovato o non appartenente alla compagnia' });
     const assoc = await query('SELECT 1 FROM "AirlineRoute" WHERE "idAirline"=$1 AND "idRoute"=$2', [airline.id, data.idRoute]);
     if (!assoc.rowCount) return res.status(400).json({ error: 'Questa rotta non è associata alla tua compagnia aerea. Aggiungi prima la rotta dalla scheda "Rotte".' });
-    const ins = await query('INSERT INTO "Flight" ("flightCode","departureRealTime","arrivalRealTime","departureTime","arrivalTime","idRoute","idAirplane","economyPrice","firstClassPrice","businessPrice") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *', [
-      data.flightCode, data.departureRealTime, data.arrivalRealTime, data.departureTime || null, data.arrivalTime || null, data.idRoute, data.idAirplane, data.economyPrice, data.firstClassPrice || null, data.businessPrice || null,
-    ]);
+    const ins = await query(
+      'INSERT INTO "Flight" ("flightCode","departureRealTime","arrivalRealTime","departureTime","arrivalTime","idRoute","idAirplane","economyPrice","firstClassPrice","businessPrice") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
+      [
+        data.flightCode,
+        data.departureRealTime,
+        data.arrivalRealTime,
+        data.departureTime || null,
+        data.arrivalTime || null,
+        data.idRoute,
+        data.idAirplane,
+        data.economyPrice,
+        data.firstClassPrice || null,
+        data.businessPrice || null,
+      ]
+    );
     const f = ins.rows[0];
     const route = await query('SELECT * FROM "Route" WHERE id=$1', [f.idRoute]);
     const dep = await query('SELECT name FROM "City" WHERE id=$1', [route.rows[0].departureCity]);
@@ -209,47 +218,43 @@ flightRouter.post('/airline/flights', authRequired, async (req, res) => {
         arrivalCity: arr.rows[0].name,
       }
     });
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: "Errore nell'aggiunta del volo: " + e.message });
   }
 });
 
 // DELETE /airline/flights/:flightCode
-flightRouter.delete('/airline/flights/:flightCode', authRequired, async (req, res) => {
+flightRouter.delete('/airline/flights/:flightCode', authRequired as any, async (req: Request, res: Response) => {
   try {
-    const { ensureAirlineAccepted } = await import('../utils/airline.js');
-    const { ok, airline, res: err } = await ensureAirlineAccepted(req, res);
+    const { ok, airline, res: err }: any = await ensureAirlineAccepted(req, res);
     if (!ok) return err;
-    const { flightCode } = req.params;
+    const { flightCode } = req.params as { flightCode: string };
     const f = await query('SELECT * FROM "Flight" WHERE "flightCode"=$1', [flightCode]);
     if (!f.rowCount) return res.status(404).json({ error: 'Volo non trovato' });
-    // Ensure flight belongs to this airline
     const plane = await query('SELECT "idAirline" FROM "Airplane" WHERE registration=$1', [f.rows[0].idAirplane]);
     if (!plane.rowCount || plane.rows[0].idAirline !== airline.id) return res.status(403).json({ error: 'Non autorizzato a eliminare questo volo' });
-    // Prevent deletion if tickets exist
     const hasTickets = await query('SELECT 1 FROM "Ticket" WHERE "idFlight"=$1 LIMIT 1', [f.rows[0].id]);
     if (hasTickets.rowCount) return res.status(400).json({ error: 'Impossibile eliminare: esistono biglietti associati a questo volo' });
     await query('DELETE FROM "FlightExtra" WHERE "idFlight"=$1', [f.rows[0].id]);
     await query('DELETE FROM "Flight" WHERE id=$1', [f.rows[0].id]);
     return res.json({ message: 'Volo eliminato con successo' });
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: "Errore nell'eliminazione del volo: " + e.message });
   }
 });
 
 // GET /public/flights/id/:flightId
-flightRouter.get('/public/flights/id/:flightId', async (req, res) => {
+flightRouter.get('/public/flights/id/:flightId', async (req: Request, res: Response) => {
   try {
-    const { flightId } = req.params;
+    const { flightId } = req.params as { flightId: string };
     const r = await query('SELECT * FROM "Flight" WHERE id=$1', [flightId]);
     if (!r.rowCount) return res.status(404).json({ error: 'Volo non trovato' });
     const f = r.rows[0];
     const route = await query('SELECT r.*, cd.name as dep_name, ca.name as arr_name FROM "Route" r JOIN "City" cd ON cd.id=r."departureCity" JOIN "City" ca ON ca.id=r."arrivalCity" WHERE r.id=$1', [f.idRoute]);
     const depAirport = await query('SELECT id, name FROM "Airport" WHERE "idCity"=$1 ORDER BY id ASC LIMIT 1', [route.rows[0]?.departureCity]);
     const arrAirport = await query('SELECT id, name FROM "Airport" WHERE "idCity"=$1 ORDER BY id ASC LIMIT 1', [route.rows[0]?.arrivalCity]);
-    // Find airline
     const plane = await query('SELECT "idAirline" FROM "Airplane" WHERE registration=$1', [f.idAirplane]);
-    let airline = null;
+    let airline: any = null;
     if (plane.rowCount) {
       const ar = await query('SELECT name, "iataCode" FROM "Airline" WHERE id=$1', [plane.rows[0].idAirline]);
       airline = ar.rowCount ? { name: ar.rows[0].name, iataCode: ar.rows[0].iataCode } : null;
@@ -282,23 +287,23 @@ flightRouter.get('/public/flights/id/:flightId', async (req, res) => {
       businessPrice: f.businessPrice ? Number(f.businessPrice) : null,
       airline,
     });
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: 'Errore nel recupero del volo: ' + e.message });
   }
 });
 
 // GET /public/flights/:flightCode (details by code)
-flightRouter.get('/public/flights/:flightCode', async (req, res) => {
+flightRouter.get('/public/flights/:flightCode', async (req: Request, res: Response) => {
   try {
-    const { flightCode } = req.params;
+    const { flightCode } = req.params as { flightCode: string };
     const r = await query('SELECT * FROM "Flight" WHERE "flightCode"=$1', [flightCode]);
     if (!r.rowCount) return res.status(404).json({ error: 'Volo non trovato' });
     const f = r.rows[0];
     const route = await query('SELECT r.*, cd.name as dep_name, ca.name as arr_name FROM "Route" r JOIN "City" cd ON cd.id=r."departureCity" JOIN "City" ca ON ca.id=r."arrivalCity" WHERE r.id=$1', [f.idRoute]);
     const depAirport = await query('SELECT id, name FROM "Airport" WHERE "idCity"=$1 ORDER BY id ASC LIMIT 1', [route.rows[0]?.departureCity]);
-    const arrAirport = await query('SELECT id, name FROM "Airport" WHERE "idCity"=$1 ORDER BY id ASC LIMIT 1', [route.rows[0]?.arrivalCity]);
+    const arrAirport = await query('SELECT id, name FROM "Airport" WHERE "idCity"=$1 ORDERBy id ASC LIMIT 1', [route.rows[0]?.arrivalCity]);
     const plane = await query('SELECT "idAirline" FROM "Airplane" WHERE registration=$1', [f.idAirplane]);
-    let airline = null;
+    let airline: any = null;
     if (plane.rowCount) {
       const ar = await query('SELECT name, "iataCode" FROM "Airline" WHERE id=$1', [plane.rows[0].idAirline]);
       airline = ar.rowCount ? { name: ar.rows[0].name, iataCode: ar.rows[0].iataCode } : null;
@@ -331,15 +336,15 @@ flightRouter.get('/public/flights/:flightCode', async (req, res) => {
       businessPrice: f.businessPrice ? Number(f.businessPrice) : null,
       airline,
     });
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: 'Errore nel recupero del volo: ' + e.message });
   }
 });
 
 // GET /public/flights/:flightCode/airplane
-flightRouter.get('/public/flights/:flightCode/airplane', async (req, res) => {
+flightRouter.get('/public/flights/:flightCode/airplane', async (req: Request, res: Response) => {
   try {
-    const { flightCode } = req.params;
+    const { flightCode } = req.params as { flightCode: string };
     const f = await query('SELECT id, "idAirplane" FROM "Flight" WHERE "flightCode"=$1', [flightCode]);
     if (!f.rowCount) return res.status(404).json({ error: 'Volo non trovato' });
     const airplane = await query('SELECT registration FROM "Airplane" WHERE registration=$1', [f.rows[0].idAirplane]);
@@ -356,7 +361,7 @@ flightRouter.get('/public/flights/:flightCode/airplane', async (req, res) => {
       } : null,
       flightId: f.rows[0].id,
     });
-  } catch (e) {
+  } catch (e: any) {
     return res.status(500).json({ error: 'Errore nel recupero dei dettagli aereo: ' + e.message });
   }
 });

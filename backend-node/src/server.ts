@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { buildRoutes } from './routes/index.js';
+import { buildRoutes } from './routes/index.ts';
 
 const app = express();
 
@@ -18,14 +18,14 @@ app.use((req, _res, next) => {
   console.log('URL:', req.originalUrl);
   console.log('Method:', req.method);
   console.log('Headers:', req.headers);
-  console.log('Origin:', req.headers.origin || 'MISSING');
+  console.log('Origin:', (req.headers as any).origin || 'MISSING');
   next();
 });
 
 app.use(cors({
   origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
-  methods: ['GET','POST','PUT','DELETE','OPTIONS'],
-  allowedHeaders: ['Content-Type','Authorization','X-Requested-With','Accept','Origin'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
   credentials: true,
 }));
 
