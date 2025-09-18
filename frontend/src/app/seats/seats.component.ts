@@ -114,8 +114,6 @@ export class SeatsComponent implements OnInit {
       return;
     }
 
-    console.log('🛫 SEATS - Gestione volo con scalo, volo corrente:', currentFlight);
-    console.log('🛫 SEATS - Step corrente:', this.priceService.getCurrentFlightStep());
 
     // Carica i dettagli del volo corrente
     this.loadFlightDetails(currentFlight.id);
@@ -181,13 +179,11 @@ export class SeatsComponent implements OnInit {
         const currentStep = this.priceService.getCurrentFlightStep();
         if (currentStep === 'first' || currentStep === 'second') {
           this.saveStopoverSeatSelection(currentStep, false, '0.00'); // false = automatico
-          console.log(`🎲 SEATS DEBUG - Volo con scalo ${currentStep}: selezione automatica salvata`);
         }
       } else {
         // Volo singolo (comportamento esistente)
         localStorage.setItem('isSeatsManuallySelected', 'false');
         localStorage.setItem('seatSelectionPrice', '0.00');
-        console.log('🎲 SEATS DEBUG - Volo singolo: selezione automatica salvata');
       }
       
       localStorage.setItem('selectedRandomClass', this.selectedRandomClass);
@@ -203,9 +199,6 @@ export class SeatsComponent implements OnInit {
       // Salva i passeggeri aggiornati nel localStorage
       localStorage.setItem('passengers', JSON.stringify(updatedPassengers));
       
-      console.log('🎲 SEATS DEBUG - continueWithRandomSeats():');
-      console.log('🎲 SEATS DEBUG - selectedRandomClass impostato a:', localStorage.getItem('selectedRandomClass'));
-      console.log('🎲 SEATS DEBUG - Passeggeri aggiornati:', updatedPassengers);
       
       // Gestisci la navigazione per voli con scalo
       this.handleStopoverNavigation();
@@ -219,11 +212,9 @@ export class SeatsComponent implements OnInit {
       
       if (currentStep === 'first') {
         // Completa il primo volo e vai agli extra del primo volo
-        console.log('🛫 SEATS - Completamento primo volo, passaggio agli extra');
         this.router.navigate(['/luggages']);
       } else if (currentStep === 'second') {
         // Completa il secondo volo e vai agli extra del secondo volo
-        console.log('🛫 SEATS - Completamento secondo volo, passaggio agli extra');
         this.router.navigate(['/luggages']);
       }
     } else {
@@ -242,7 +233,6 @@ export class SeatsComponent implements OnInit {
     };
     
     localStorage.setItem(storageKey, JSON.stringify(seatSelectionData));
-    console.log(`💾 STOPOVER SEATS - Salvato ${storageKey}:`, seatSelectionData);
   }
 
   // Recupera le informazioni di selezione posti per voli con scalo
@@ -286,12 +276,8 @@ export class SeatsComponent implements OnInit {
   
   // Metodo per calcolare il prezzo totale basato sui passeggeri e la classe Economy
   calculateTotalPrice(): number {
-    console.log('🧮 calculateTotalPrice chiamato');
-    console.log('🧮 passengers:', this.passengers);
-    console.log('🧮 flightData:', this.flightData);
     
     if (!this.passengers || this.passengers.length === 0) {
-      console.log('🧮 Nessun passeggero trovato, ritorno 0');
       return 0;
     }
     
@@ -301,9 +287,6 @@ export class SeatsComponent implements OnInit {
     const totalPassengers = this.passengers.length;
     const total = basePrice * totalPassengers;
     
-    console.log('🧮 basePrice:', basePrice);
-    console.log('🧮 totalPassengers:', totalPassengers);
-    console.log('🧮 total calcolato:', total);
     
     return total;
   }
@@ -319,16 +302,13 @@ export class SeatsComponent implements OnInit {
       if (currentStep === 'first' || currentStep === 'second') {
         const priceStr = (this.manualSeatPrice ?? 0).toFixed(2);
         this.saveStopoverSeatSelection(currentStep, true, priceStr); // true = manuale
-        console.log(`🎯 SEATS DEBUG - Volo con scalo ${currentStep}: selezione manuale salvata`);
       }
     } else {
       // Volo singolo (comportamento esistente)
       localStorage.setItem('isSeatsManuallySelected', 'true');
       localStorage.setItem('seatSelectionPrice', (this.manualSeatPrice ?? 0).toFixed(2));
-      console.log('🎯 SEATS DEBUG - Volo singolo: selezione manuale salvata');
     }
     
-    console.log('🎯 SEATS DEBUG - navigateToSeatSelection():');
     
     this.router.navigate(['/seats-selection']);
   }
@@ -351,16 +331,13 @@ export class SeatsComponent implements OnInit {
       const currentStep = this.priceService.getCurrentFlightStep();
       if (currentStep === 'first' || currentStep === 'second') {
         this.saveStopoverSeatSelection(currentStep, false, '0.00'); // false = automatico (migliori)
-        console.log(`🔄 SEATS DEBUG - Volo con scalo ${currentStep}: selezione automatica dei migliori salvata`);
       }
     } else {
       // Volo singolo (comportamento esistente)
       localStorage.setItem('isSeatsManuallySelected', 'false');
       localStorage.setItem('seatSelectionPrice', '0.00');
-      console.log('🔄 SEATS DEBUG - Volo singolo: selezione automatica dei migliori salvata');
     }
     
-    console.log('🔄 SEATS DEBUG - selectBestSeats():');
     
     // Redirect alla pagina di selezione posti
     this.router.navigate(['/seats-selection']);

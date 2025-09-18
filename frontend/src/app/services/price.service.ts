@@ -99,8 +99,6 @@ export class PriceService {
     
     // Imposta il primo volo come quello corrente
     this.setCurrentFlight('first');
-    
-    console.log('🛫 PRICE SERVICE - Inizializzato volo con scalo:', stopoverData);
   }
 
   // Inizializza il breakdown dei prezzi con parametri specifici
@@ -114,14 +112,11 @@ export class PriceService {
       passengerCount: passengerCount
     };
 
-    console.log('💰 PRICE SERVICE - initializePriceBreakdown:', breakdown);
-    
     // Se è un volo con scalo, salva il breakdown per il volo corrente
     if (this.isStopoverFlight()) {
       const currentStep = this.getCurrentFlightStep();
       if (currentStep !== 'completed') {
         this.saveFlightBreakdown(breakdown, currentStep);
-        console.log(`💰 PRICE SERVICE - Breakdown salvato per volo ${currentStep}`);
       }
     } else {
       // Volo singolo
@@ -353,8 +348,6 @@ export class PriceService {
       const currentFlight = step === 'first' ? stopoverData.firstFlight : stopoverData.secondFlight;
       localStorage.setItem('selectedFlightId', currentFlight.id.toString());
       localStorage.setItem('selectedFlightCode', currentFlight.flightCode);
-      
-      console.log(`🛫 PRICE SERVICE - Impostato volo corrente: ${step}`, currentFlight);
     }
     localStorage.setItem(PriceService.STORAGE_KEYS.CURRENT_FLIGHT_STEP, step);
   }
@@ -391,8 +384,6 @@ export class PriceService {
       stopoverData.currentFlightStep = 'second';
       this.saveStopoverData(stopoverData);
       this.setCurrentFlight('second');
-      
-      console.log('✅ PRICE SERVICE - Primo volo completato, passaggio al secondo volo');
     }
   }
 
@@ -403,8 +394,6 @@ export class PriceService {
       stopoverData.secondFlightCompleted = true;
       stopoverData.currentFlightStep = 'completed';
       this.saveStopoverData(stopoverData);
-      
-      console.log('✅ PRICE SERVICE - Secondo volo completato, volo con scalo terminato');
     }
   }
 

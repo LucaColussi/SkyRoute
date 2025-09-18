@@ -107,23 +107,16 @@ export class AuthService {
   }
 
   getUserTickets(): Observable<any[]> {
-    console.log('🎫 AuthService.getUserTickets() chiamato');
-    console.log('🎫 URL API:', `${this.apiUrl}/get/tickets`);
     
     // Il token JWT è già incluso nell'header tramite l'interceptor
     return this.http.get<any>(`${this.apiUrl}/get/tickets`).pipe(
       map(response => {
-        console.log('🎫 RISPOSTA RAW dal backend (AuthService):', response);
-        console.log('🎫 Tipo di risposta:', typeof response);
         
         // Estrai l'array dei biglietti dalla risposta
         const tickets = response.tickets || [];
-        console.log('🎫 Biglietti estratti dalla risposta:', tickets);
-        console.log('🎫 Numero di biglietti estratti:', tickets.length);
         
         // Aggiungi informazioni mancanti sui voli
         const processedTickets = tickets.map((ticket: any) => {
-          console.log('🎫 Processando biglietto:', ticket);
 
           // Preserva flight/airline/airplane del backend se presenti; usa fallback solo se mancanti
           const flightFromBackend = ticket.flight || {};
@@ -163,8 +156,6 @@ export class AuthService {
           };
         });
         
-        console.log('🎫 Biglietti dopo elaborazione (AuthService):', processedTickets);
-        console.log('🎫 Numero finale di biglietti (AuthService):', processedTickets.length);
         
         return processedTickets;
       }),

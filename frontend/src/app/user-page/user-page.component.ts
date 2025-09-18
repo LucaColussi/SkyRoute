@@ -116,48 +116,8 @@ export class UserPageComponent implements OnInit {
     });
 
     // Recupera i biglietti dell'utente con tutte le informazioni correlate
-    console.log('🎫 INIZIO - Caricamento biglietti utente');
     this.authService.getUserTickets().subscribe({
       next: (tickets) => {
-        console.log('🎫 RISPOSTA RAW dal backend:', tickets);
-        console.log('🎫 Tipo di risposta:', typeof tickets);
-        console.log('🎫 È un array?', Array.isArray(tickets));
-        console.log('🎫 Numero di biglietti ricevuti:', tickets ? tickets.length : 'tickets è null/undefined');
-        
-        if (tickets && tickets.length > 0) {
-          console.log('🎫 PRIMO BIGLIETTO (esempio):', JSON.stringify(tickets[0], null, 2));
-          console.log('🔍 ANALISI STRUTTURA PRIMO BIGLIETTO:');
-          console.log('🔍 Tutte le proprietà:', Object.keys(tickets[0]));
-          console.log('🔍 departure:', tickets[0].departure);
-          console.log('🔍 arrival:', tickets[0].arrival);
-          console.log('🔍 flightCode:', tickets[0].flightCode);
-          console.log('🔍 price:', tickets[0].price);
-          console.log('🔍 status:', tickets[0].status);
-          
-          // Controlliamo se ci sono proprietà con nomi diversi
-          console.log('🔍 TUTTE LE PROPRIETÀ DEL BIGLIETTO:');
-          for (const [key, value] of Object.entries(tickets[0])) {
-            console.log(`🔍 ${key}:`, value);
-          }
-          
-          tickets.forEach((ticket, index) => {
-            console.log(`🎫 BIGLIETTO ${index + 1}:`, {
-              id: ticket.id,
-              flightCode: ticket.flightCode,
-              departure: ticket.departure,
-              arrival: ticket.arrival,
-              ticketClass: ticket.ticketClass,
-              price: ticket.price,
-              status: ticket.status,
-              seat: ticket.seat,
-              flight: ticket.flight,
-              extras: ticket.extras
-            });
-          });
-        } else {
-          console.log('🎫 NESSUN BIGLIETTO TROVATO O ARRAY VUOTO');
-        }
-        
         // Aggiungo i dati mancanti per flight e airline se non sono presenti
         this.tickets = tickets.map(ticket => {
           // Proviamo a mappare i campi con nomi diversi
@@ -181,15 +141,7 @@ export class UserPageComponent implements OnInit {
             isSeatManuallySelected: ticket.isSeatManuallySelected || false,
             seatSelectionPrice: ticket.seatSelectionPrice || 0
           };
-          
-          console.log('🔧 BIGLIETTO MAPPATO CON SEAT SELECTION:', {
-            id: mappedTicket.id,
-            isSeatManuallySelected: mappedTicket.isSeatManuallySelected,
-            seatSelectionPrice: mappedTicket.seatSelectionPrice,
-            originalIsSeatManuallySelected: ticket.isSeatManuallySelected,
-            originalSeatSelectionPrice: ticket.seatSelectionPrice
-          });
-          
+
           // Ora applichiamo la logica esistente al biglietto mappato
           
           // Assicuriamoci che flight esista
@@ -236,37 +188,11 @@ export class UserPageComponent implements OnInit {
           if (!mappedTicket.extras || !Array.isArray(mappedTicket.extras)) {
             mappedTicket.extras = [];
           }
-          
-          console.log('🔧 BIGLIETTO FINALE PROCESSATO CON SEAT SELECTION:', {
-            id: mappedTicket.id,
-            flightCode: mappedTicket.flightCode,
-            seat: `${mappedTicket.seat?.rowNumber || '?'}${mappedTicket.seat?.seatLetter || '?'}`,
-            isSeatManuallySelected: mappedTicket.isSeatManuallySelected,
-            seatSelectionPrice: mappedTicket.seatSelectionPrice
-          });
-          
+
           return mappedTicket;
         });
         
-        console.log('🎫 BIGLIETTI DOPO ELABORAZIONE:', this.tickets);
-        console.log('🎫 Numero finale di biglietti:', this.tickets.length);
-        this.tickets.forEach((ticket, index) => {
-          console.log(`🎫 BIGLIETTO FINALE ${index + 1}:`, {
-            id: ticket.id,
-            flightCode: ticket.flightCode,
-            departure: ticket.departure,
-            arrival: ticket.arrival,
-            ticketClass: ticket.ticketClass,
-            price: ticket.price,
-            status: ticket.status,
-            hasValidSeat: !!ticket.seat,
-            hasValidFlight: !!ticket.flight,
-            hasValidExtras: !!ticket.extras
-          });
-        });
-        
         this.loading = false;
-        console.log('🎫 FINE - Caricamento biglietti completato');
       },
       error: (error: any) => {
         console.error('💥 ERRORE nel recuperare i biglietti:', error);
@@ -277,7 +203,6 @@ export class UserPageComponent implements OnInit {
         this.loading = false;
         // Mostro comunque la pagina dell'utente anche se non possiamo caricare i biglietti
         this.tickets = [];
-        console.log('🎫 Array biglietti impostato vuoto a causa dell\'errore');
       }
     });
   }

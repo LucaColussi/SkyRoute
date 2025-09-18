@@ -278,7 +278,6 @@ export class SeatsSelectionComponent implements OnInit {
   }
   
   toggleSeatSelection(seat: Seat): void {
-    console.log('✅ SEATS-SELECTION DEBUG - toggleSeatSelection() chiamato per posto:', seat.rowNumber + seat.seatLetter);
     
     if (seat.booked) {
       return; // Non si possono selezionare posti già prenotati
@@ -297,7 +296,6 @@ export class SeatsSelectionComponent implements OnInit {
       currentPassenger.assignedSeatId = undefined;
       // Reset della classe del biglietto a Economy quando non c'è posto selezionato
       currentPassenger.ticketClass = 'Economy';
-      console.log(`🎫 Reset classe biglietto a Economy per passeggero ${currentPassenger.index}`);
     } 
     // Se il posto è assegnato a un altro passeggero, mostro un avviso
     else if (seat.selected && seat.assignedPassenger) {
@@ -318,13 +316,11 @@ export class SeatsSelectionComponent implements OnInit {
       seat.assignedPassenger = currentPassenger;
       currentPassenger.assignedSeatId = seat.id;
       
-      console.log('✅ SEATS-SELECTION DEBUG - Posto riassegnato manualmente:', seat.rowNumber + seat.seatLetter, 'per passeggero:', currentPassenger.index);
       
       // Assicuriamoci che la selezione manuale sia sempre attiva e salviamo il prezzo della compagnia
       localStorage.setItem('isSeatsManuallySelected', 'true');
       localStorage.setItem('seatSelectionPrice', (this.manualSeatPrice || 0).toFixed(2));
       
-      console.log('✅ SEATS-SELECTION DEBUG - localStorage aggiornato dopo riassegnazione:');
       console.log('   - isSeatsManuallySelected:', localStorage.getItem('isSeatsManuallySelected'));
       console.log('   - seatSelectionPrice:', localStorage.getItem('seatSelectionPrice'));
       
@@ -337,13 +333,11 @@ export class SeatsSelectionComponent implements OnInit {
       seat.assignedPassenger = currentPassenger;
       currentPassenger.assignedSeatId = seat.id;
       
-      console.log('✅ SEATS-SELECTION DEBUG - Nuovo posto selezionato manualmente:', seat.rowNumber + seat.seatLetter, 'per passeggero:', currentPassenger.index);
       
       // Assicuriamoci che la selezione manuale sia sempre attiva e salviamo il prezzo della compagnia
       localStorage.setItem('isSeatsManuallySelected', 'true');
       localStorage.setItem('seatSelectionPrice', (this.manualSeatPrice || 0).toFixed(2));
       
-      console.log('✅ SEATS-SELECTION DEBUG - localStorage aggiornato dopo nuova selezione:');
       console.log('   - isSeatsManuallySelected:', localStorage.getItem('isSeatsManuallySelected'));
       console.log('   - seatSelectionPrice:', localStorage.getItem('seatSelectionPrice'));
       
@@ -386,8 +380,6 @@ export class SeatsSelectionComponent implements OnInit {
   }
   
   confirmSelection(): void {
-    console.log('✅ SEATS-SELECTION DEBUG - confirmSelection() chiamato');
-    console.log('✅ SEATS-SELECTION DEBUG - localStorage prima di conferma:');
     console.log('   - isSeatsManuallySelected:', localStorage.getItem('isSeatsManuallySelected'));
     console.log('   - seatSelectionPrice:', localStorage.getItem('seatSelectionPrice'));
     
@@ -426,7 +418,6 @@ export class SeatsSelectionComponent implements OnInit {
     localStorage.setItem('isSeatsManuallySelected', 'true');
     
     // IMPORTANTE: Salva anche i passeggeri aggiornati con i posti assegnati e le classi dei biglietti
-    console.log('💾 Salvando passeggeri con classi biglietto aggiornate:');
     this.passengers.forEach((p, index) => {
       console.log(`Passeggero ${index + 1}: ${p.firstName} ${p.lastName} - Classe: ${p.ticketClass} - Posto: ${p.assignedSeatId || 'Nessuno'}`);
     });
@@ -462,6 +453,5 @@ export class SeatsSelectionComponent implements OnInit {
     const previousClass = passenger.ticketClass;
     passenger.ticketClass = ticketClass;
     
-    console.log(`🎫 Aggiornata classe biglietto per passeggero ${passenger.index}: ${previousClass} -> ${ticketClass} (posto ${seat.rowNumber}${seat.seatLetter})`);
   }
 }

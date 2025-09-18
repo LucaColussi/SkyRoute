@@ -191,11 +191,6 @@ export class PaymentComponent implements OnInit {
         try {
           const flightData = JSON.parse(selectedFlight);
           if (flightData.id && flightData.id.toString() !== currentFlightId) {
-            console.log('🔄 PAYMENT DEBUG - Correggendo ID volo inconsistente:', {
-              oldId: currentFlightId,
-              correctId: flightData.id,
-              flightCode: flightData.flightCode
-            });
             
             // Ripristina l'ID e il codice corretti
             localStorage.setItem('selectedFlightId', flightData.id.toString());
@@ -207,7 +202,6 @@ export class PaymentComponent implements OnInit {
       }
     }
     
-    console.log('🧹 PAYMENT DEBUG - Dati stopover puliti per volo singolo');
   }
   
   // Nuova funzione per gestire l'assegnazione casuale dei posti
@@ -215,25 +209,13 @@ export class PaymentComponent implements OnInit {
     const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
     const selectedRandomClass = localStorage.getItem('selectedRandomClass');
     
-    console.log('🎲 PAYMENT DEBUG - handleRandomSeatAssignment():');
-    console.log('🎲 PAYMENT DEBUG - isSeatsManuallySelected:', isSeatsManuallySelected);
-    console.log('🎲 PAYMENT DEBUG - selectedRandomClass:', selectedRandomClass);
     
     if (!isSeatsManuallySelected && selectedRandomClass) {
-      console.log('🎲 PAYMENT DEBUG - Assegnazione casuale richiesta per classe:', selectedRandomClass);
-      
       // Aggiorna i passeggeri per l'assegnazione automatica
       this.passengers.forEach((passenger, index) => {
         // Imposta la classe del biglietto e l'assegnazione automatica
         passenger.ticketClass = this.capitalizeFirstLetter(selectedRandomClass);
         passenger.assignedSeatId = -1; // -1 indica assegnazione automatica
-        
-        console.log(`🎲 PAYMENT DEBUG - Passeggero ${index + 1}:`, {
-          nome: `${passenger.firstName} ${passenger.lastName}`,
-          ticketClass: passenger.ticketClass,
-          assignedSeatId: passenger.assignedSeatId,
-          isAutoAssignment: true
-        });
       });
       
       // Aggiorna il localStorage con i passeggeri modificati
@@ -241,10 +223,6 @@ export class PaymentComponent implements OnInit {
       
       // Pulisce il localStorage della classe selezionata
       localStorage.removeItem('selectedRandomClass');
-    } else if (isSeatsManuallySelected) {
-      console.log('🎯 PAYMENT DEBUG - Selezione manuale dei posti confermata');
-    } else {
-      console.log('🔄 PAYMENT DEBUG - Nessuna selezione speciale di posti');
     }
   }
   
@@ -277,12 +255,6 @@ export class PaymentComponent implements OnInit {
     const flightCode = localStorage.getItem('selectedFlightCode');
     const basePrice = localStorage.getItem('baseTicketPrice');
     
-    console.log('🔍 PAYMENT DEBUG - loadFlightData() chiamato con:', {
-      flightId,
-      flightCode,
-      basePrice,
-      isStopover: this.isStopover
-    });
     
     if (flightId) {
       this.flightData.flightId = parseInt(flightId, 10);
@@ -290,7 +262,6 @@ export class PaymentComponent implements OnInit {
       // Carica i dettagli completi del volo dall'API per avere dati aggiornati
       this.http.get<any>(`${environment.apiUrl}/public/flights/id/${parseInt(flightId)}`).subscribe({
         next: (flight) => {
-          console.log('🔍 PAYMENT DEBUG - Dettagli volo caricati dall\'API:', flight);
           
           this.flightData = {
             airlineName: flight.airline?.name || 'Compagnia Aerea',
@@ -304,7 +275,6 @@ export class PaymentComponent implements OnInit {
             arrivalAirportId: flight.arrivalAirportId || 0
           };
           
-          console.log('✅ PAYMENT DEBUG - flightData aggiornato:', this.flightData);
         },
         error: (err) => {
           console.error('Errore nel caricamento dei dettagli del volo:', err);
@@ -615,7 +585,6 @@ export class PaymentComponent implements OnInit {
     // Prepara i dati per il backend (logica esistente per volo singolo)
     const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
     
-    console.log('✅ PAYMENT DEBUG - Preparando dati per backend:');
     console.log('   - isSeatsManuallySelected da localStorage:', localStorage.getItem('isSeatsManuallySelected'));
     console.log('   - seatSelectionPrice da localStorage:', localStorage.getItem('seatSelectionPrice'));
     console.log('   - isSeatsManuallySelected boolean:', isSeatsManuallySelected);
@@ -637,7 +606,6 @@ export class PaymentComponent implements OnInit {
       billingAddress: this.paymentForm.billingAddress
     };
     
-    console.log('✅ PAYMENT DEBUG - Dati passeggeri mappati:');
     paymentData.passengers.forEach((passenger, index) => {
       const isAutoAssignment = passenger.assignedSeatId === null && !isSeatsManuallySelected;
       console.log(`   Passeggero ${index + 1}:`, {

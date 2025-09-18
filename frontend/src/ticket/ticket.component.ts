@@ -66,16 +66,10 @@ export class TicketComponent implements OnInit {
     private flightService: FlightService,
     private router: Router
   ) {
-    console.log('🏗️ TicketComponent constructor chiamato');
-    console.log('🔧 FlightService inyettato:', !!this.flightService);
-    console.log('🔧 ActivatedRoute inyettato:', !!this.route);
-    console.log('🔧 Router inyettato:', !!this.router);
   }
 
   ngOnInit() {
     // Pulisce sempre i biglietti acquistati dal localStorage quando si configura un nuovo volo
-    console.log('🚀 INIZIO - Inizializzazione del componente TicketComponent');
-    console.log('🔍 URL corrente:', window.location.href);
     localStorage.removeItem('purchasedTickets');
     localStorage.removeItem('totalAmount');
     // Evita effetti di dati di scalo/price precedenti che potrebbero cambiare il volo corrente
@@ -88,40 +82,28 @@ export class TicketComponent implements OnInit {
     } catch {}
     
     // Avvia sempre la configurazione di un nuovo volo
-    console.log('👥 Generazione passeggeri...');
     this.regeneratePassengers();
-    console.log('✈️ Caricamento dati del volo...');
     this.loadFlightData();
-    console.log('✅ FINE - ngOnInit completato');
   }
   
   private loadFlightData() {
-    console.log('🔄 INIZIO loadFlightData()');
     this.loading = true;
     this.error = '';
     
     this.route.queryParams.subscribe(params => {
-      console.log('📋 Query params ricevuti:', params);
       
       // Volo diretto
       if (params['flightId']) {
-        console.log('✈️ Rilevato volo diretto con ID:', params['flightId']);
         const flightId = Number(params['flightId']);
-        console.log('🔢 FlightId convertito:', flightId);
         
-        console.log('🌐 Chiamata al FlightService.getFlightDetails...');
         this.flightService.getFlightDetails(flightId).subscribe({
           next: (flight) => {
-            console.log('✅ Risposta ricevuta dal backend:', flight);
             if (flight) {
-              console.log('📝 Aggiornamento dati del volo...');
               this.updateFlightDataFromFlight(flight);
             } else {
-              console.log('❌ Nessun dato del volo ricevuto');
               this.error = 'Dati del volo non trovati';
             }
             this.loading = false;
-            console.log('🏁 Loading completato per volo diretto');
           },
           error: (err) => {
             console.error('💥 ERRORE nel caricamento del volo:', err);
@@ -133,27 +115,20 @@ export class TicketComponent implements OnInit {
       } 
       // Volo con scalo
       else if (params['firstFlightId'] && params['secondFlightId']) {
-        console.log('✈️✈️ Rilevato volo con scalo:', params['firstFlightId'], 'e', params['secondFlightId']);
         const firstFlightId = Number(params['firstFlightId']);
         const secondFlightId = Number(params['secondFlightId']);
-        console.log('🔢 FlightIds convertiti:', firstFlightId, secondFlightId);
         
-        console.log('🌐 Chiamata al FlightService.getStopoverFlightDetails...');
         this.flightService.getStopoverFlightDetails(
           firstFlightId, 
           secondFlightId
         ).subscribe({
           next: (stopover) => {
-            console.log('✅ Risposta ricevuta dal backend (scalo):', stopover);
             if (stopover) {
-              console.log('📝 Aggiornamento dati del volo con scalo...');
               this.updateFlightDataFromStopover(stopover);
             } else {
-              console.log('❌ Nessun dato del volo con scalo ricevuto');
               this.error = 'Dati del volo con scalo non trovati';
             }
             this.loading = false;
-            console.log('🏁 Loading completato per volo con scalo');
           },
           error: (err) => {
             console.error('💥 ERRORE nel caricamento del volo con scalo:', err);
@@ -164,17 +139,12 @@ export class TicketComponent implements OnInit {
         });
       } else {
         // Nessun parametro valido
-        console.log('⚠️ Nessun parametro di volo valido trovato');
-        console.log('📋 Parametri disponibili:', Object.keys(params));
         this.loading = false;
       }
     });
-    console.log('🔄 FINE loadFlightData() - subscribe attivato');
   }
   
   private updateFlightDataFromFlight(flight: Flight) {
-    console.log('📝 INIZIO updateFlightDataFromFlight');
-    console.log('🛩️ Dati del volo ricevuti:', flight);
     
     // Preserviamo la precisione del prezzo esattamente come arriva dal backend
     // per evitare problemi di arrotondamento con numeri a virgola mobile
@@ -182,8 +152,6 @@ export class TicketComponent implements OnInit {
       ? Number(flight.economyPrice.toFixed(2))
       : 0;
       
-    console.log('💰 Prezzo originale dal backend:', flight.economyPrice);
-    console.log('💰 Prezzo convertito con precisione:', exactPrice);
       
     this.flightData = {
       airlineName: flight.airline?.name || 'Compagnia Sconosciuta',
@@ -206,8 +174,6 @@ export class TicketComponent implements OnInit {
       stopoverCity: ''
     };
     
-    console.log('📋 FlightData aggiornato:', this.flightData);
-    console.log('✅ FINE updateFlightDataFromFlight');
   }
   
   private updateFlightDataFromStopover(stopover: FlightWithStopover) {
@@ -259,12 +225,9 @@ export class TicketComponent implements OnInit {
   }
 
   private regeneratePassengers() {
-    console.log('👥 INIZIO regeneratePassengers');
-    console.log('🔢 Counts attuali:', this.counts);
     
     // Copia dell'array precedente per riutilizzare i dati già inseriti
     const old = [...this.passengers];
-    console.log('📋 Passeggeri precedenti:', old);
   
     this.passengers = [];
     let globalIndex = 1;
@@ -272,7 +235,6 @@ export class TicketComponent implements OnInit {
     // Per ogni categoria (adulti, bambini, neonati)
     for (const cat of this.categoryKeys) {
       const typeLabel = this.categories[cat].singular;
-      console.log(`👤 Processando categoria ${cat} (${typeLabel}): ${this.counts[cat]} passeggeri`);
       
       // Ripeti tanti passeggeri quante ne indica counts[cat]
       for (let i = 0; i < this.counts[cat]; i++) {
@@ -289,14 +251,11 @@ export class TicketComponent implements OnInit {
         };
         
         this.passengers.push(newPassenger);
-        console.log(`➕ Aggiunto passeggero ${globalIndex}:`, newPassenger);
   
         globalIndex++;
       }
     }
     
-    console.log('👥 FINE regeneratePassengers - Totale passeggeri:', this.passengers.length);
-    console.log('📋 Array passeggeri finale:', this.passengers);
   }
   
 
@@ -306,7 +265,6 @@ export class TicketComponent implements OnInit {
       p.firstName.trim()  !== '' &&
       p.lastName.trim()   !== ''
     );
-    //console.log('✅ Verifica campi validi:', isValid, 'su', this.passengers.length, 'passeggeri');
     return isValid;
   }
   
@@ -320,7 +278,6 @@ export class TicketComponent implements OnInit {
       flightCode: this.flightData?.flightCode,
       price: this.flightData?.price
     };
-    console.log('🐛 Stato attuale del componente:', state);
     return state;
   }
   
@@ -340,7 +297,6 @@ export class TicketComponent implements OnInit {
   // Metodo per la navigazione alla pagina dei posti
   navigateToSeats(): void {
     // Log dei passeggeri prima del salvataggio
-    console.log('🚀 Navigazione - Salvando passeggeri:');
     this.passengers.forEach((p, index) => {
       console.log(`Passeggero ${index + 1}:`, {
         type: p.type,
@@ -356,7 +312,6 @@ export class TicketComponent implements OnInit {
     
     // Salva i dati dei passeggeri
     localStorage.setItem('passengers', JSON.stringify(this.passengers));
-    console.log('💾 Passeggeri salvati nel localStorage');
     
     // Inizializza il prezzo della selezione del posto
     localStorage.setItem('seatSelectionPrice', '0.00');
@@ -369,7 +324,6 @@ export class TicketComponent implements OnInit {
       
       if (isStopover && params['firstFlightId'] && params['secondFlightId']) {
         // Volo con scalo - naviga al stopover-booking
-        console.log('✈️✈️ Navigazione a stopover-booking per volo con scalo');
         
         // Salva gli ID dei voli per il stopover-booking
         localStorage.setItem('selectedFlightId', params['firstFlightId']);
@@ -383,7 +337,6 @@ export class TicketComponent implements OnInit {
         });
       } else if (params['flightId']) {
         // Volo singolo - naviga alla pagina con scelta manuale/automatica
-        console.log('✈️ Navigazione a seats per volo singolo');
         localStorage.setItem('selectedFlightId', params['flightId']);
         if (this.flightData?.flightCode) {
           localStorage.setItem('selectedFlightCode', this.flightData.flightCode);

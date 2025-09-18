@@ -69,11 +69,7 @@ export interface FlightFilters {
 export class FlightService {
   private apiUrl = environment.apiUrl || 'http://localhost:5001';
 
-  constructor(private http: HttpClient) { 
-    console.log('🛫 FlightService constructor');
-    console.log('🌐 API URL configurato:', this.apiUrl);
-    console.log('🔧 Environment:', environment);
-  }
+  constructor(private http: HttpClient) {}
 
   // Metodo per ottenere tutti i voli disponibili
   getFlights(): Observable<Flight[]> {
@@ -193,26 +189,20 @@ export class FlightService {
 
   // Metodo per ottenere i dettagli di un volo specifico
   getFlightDetails(flightId: number): Observable<Flight | null> {
-    console.log('🛫 FlightService.getFlightDetails chiamato con ID:', flightId);
-    console.log('🌐 URL API:', `${this.apiUrl}/public/flights/id/${flightId}`);
-    
     // Prima proviamo a cercare dal backend
     return this.http.get<Flight>(`${this.apiUrl}/public/flights/id/${flightId}`).pipe(
       map(flight => {
-        console.log('✅ Risposta ricevuta dal backend per flight ID', flightId, ':', flight);
         return flight;
       }),
       catchError(error => {
         console.error('💥 Errore nel recupero del volo dal backend:', error);
         console.error('💥 Status code:', error.status);
         console.error('💥 Messaggio errore:', error.message);
-        console.log('🔄 Tentativo di recupero dai dati locali...');
         
         // Se il backend fallisce, proviamo con i dati locali
         return this.getFlights().pipe(
           map(flights => {
             const foundFlight = flights.find(flight => flight.id === flightId) || null;
-            console.log('🔍 Ricerca nei dati locali per ID', flightId, ':', foundFlight);
             return foundFlight;
           })
         );

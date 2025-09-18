@@ -55,10 +55,8 @@ export class FlightsComponent implements OnInit {
     );
     
     if (this.hasSearchCriteria) {
-      console.log('🔍 Parametri di ricerca trovati:', this.searchParams);
       this.searchFlights();
     } else {
-      console.log('❌ Nessun parametro di ricerca specifico, caricamento tutti i voli...');
       this.getFlights();
     }
     
@@ -127,8 +125,6 @@ export class FlightsComponent implements OnInit {
           this.applySorting();
           this.loading = false;
         }
-        console.log('🔍 Risultati ricerca - Voli diretti:', this.flights.length);
-        console.log('🔍 Risultati ricerca - Voli con scali:', this.flightsWithStopovers.length);
       },
       error: (err) => {
         this.error = 'Errore nella ricerca dei voli. Riprova più tardi.';
@@ -418,12 +414,8 @@ export class FlightsComponent implements OnInit {
       return;
     }
     
-    console.log('✈️✈️ FLIGHTS - Selezionato volo con scalo:', stopover);
-    
     // Inizializza il PriceService per gestire un volo con scalo
     this.priceService.initializeStopoverFlight(stopover.firstFlight, stopover.secondFlight);
-    
-    console.log('✈️✈️ FLIGHTS - PriceService inizializzato per volo con scalo');
   }
 
   // Metodi helper per il template
