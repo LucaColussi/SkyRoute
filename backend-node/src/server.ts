@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { buildRoutes } from './routes/index.ts';
+import { buildRoutes } from './routes/index';
 
 const app = express();
 

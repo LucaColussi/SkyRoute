@@ -1,8 +1,6 @@
 import express, { Request, Response, Router } from 'express';
-
-// Importing from JS modules; keep .js extension for ESM compatibility post-compile
-import { query, withTransaction } from '../db.ts';
-import { authRequired } from '../middleware/auth.ts';
+import { query, withTransaction } from '../db';
+import { authRequired } from '../middleware/auth';
 
 // authRequired augments req with a user payload; define a local type for it
 type JwtUser = { sub?: string };

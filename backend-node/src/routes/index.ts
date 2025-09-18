@@ -1,14 +1,14 @@
 import { Router } from 'express';
-import { authRouter } from './auth.ts';
-import { airlineRouter } from './airline.ts';
-import { airplaneRouter } from './airplane.ts';
-import { airportsRouter } from './airports.ts';
-import { cityRouter } from './city.ts';
-import { flightRouter } from './flight.ts';
-import { airlineRoutesRouter } from './routes.ts';
-import { extraRouter } from './extra.ts';
-import { ticketRouter } from './ticket.ts';
-import { adminRouter } from './admin.ts';
+import { authRouter } from './auth';
+import { airlineRouter } from './airline';
+import { airplaneRouter } from './airplane';
+import { airportsRouter } from './airports';
+import { cityRouter } from './city';
+import { flightRouter } from './flight';
+import { airlineRoutesRouter } from './routes';
+import { extraRouter } from './extra';
+import { ticketRouter } from './ticket';
+import { adminRouter } from './admin';
 
 export function buildRoutes() {
   const r = Router();

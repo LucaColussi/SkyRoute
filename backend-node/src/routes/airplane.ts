@@ -1,7 +1,7 @@
 import express, { Request, Response, Router } from 'express';
-import { query, withTransaction } from '../db.ts';
-import { authRequired } from '../middleware/auth.ts';
-import { ensureAirlineAccepted } from '../utils/airline.ts';
+import { query, withTransaction } from '../db';
+import { authRequired } from '../middleware/auth';
+import { ensureAirlineAccepted } from '../utils/airline';
 
 export const airplaneRouter: Router = express.Router();
 

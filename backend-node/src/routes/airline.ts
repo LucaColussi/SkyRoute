@@ -1,8 +1,7 @@
 import express, { Request, Response, Router } from 'express';
 import bcrypt from 'bcryptjs';
-// Import JS modules with .js extensions for ESM compatibility after compile
-import { query } from '../db.ts';
-import { authRequired } from '../middleware/auth.ts';
+import { query } from '../db';
+import { authRequired } from '../middleware/auth';
 
 export const airlineRouter: Router = express.Router();
 

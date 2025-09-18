@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from 'express';
-import { query } from '../db.ts';
+import { query } from '../db';
 
 export const cityRouter: Router = express.Router();
 

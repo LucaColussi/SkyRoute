@@ -1,10 +1,9 @@
 import express, { Request, Response, Router } from 'express';
-import { query, withTransaction } from '../db.ts';
-import { authRequired } from '../middleware/auth.ts';
+import { query, withTransaction } from '../db';
+import { authRequired } from '../middleware/auth';
 
 export const ticketRouter: Router = express.Router();
 
-// Helper: compute extra price priority similar to Flask version
 async function getExtraPrice(extraId: number, flightId: number): Promise<number> {
   const fe = await query('SELECT price FROM "FlightExtra" WHERE "idFlight"=$1 AND "idExtra"=$2', [flightId, extraId]);
   if (fe.rowCount && fe.rows[0].price != null) return Number(fe.rows[0].price);

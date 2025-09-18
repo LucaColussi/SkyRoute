@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { query } from '../db.ts';
+import { query } from '../db';
 
 export async function getAirlineByEmail(email?: string | null) {
   const r = await query('SELECT id, name, "iataCode", "icaoCode", country, email, "requestStatus" FROM "Airline" WHERE email=$1', [email]);

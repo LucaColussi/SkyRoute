@@ -1,11 +1,11 @@
 import express, { Request, Response, Router } from 'express';
-import { query } from '../db.ts';
-import { authRequired } from '../middleware/auth.ts';
-import { ensureAirlineAccepted } from '../utils/airline.ts';
+import { query } from '../db';
+import { authRequired } from '../middleware/auth';
+import { ensureAirlineAccepted } from '../utils/airline';
 
 export const flightRouter: Router = express.Router();
 
-// GET /airline/flights -> list flights for current airline
+// GET /airline/flights-> list flights for current airline
 flightRouter.get('/airline/flights', authRequired as any, async (req: Request, res: Response) => {
   try {
     const { ok, airline, res: err }: any = await ensureAirlineAccepted(req, res);

@@ -1,8 +1,8 @@
 import express, { Request, Response, Router } from 'express';
 import bcrypt from 'bcryptjs';
 import cookieParser from 'cookie-parser';
-import { query } from '../db.ts';
-import { authRequired, issueTokens } from '../middleware/auth.ts';
+import { query } from '../db';
+import { authRequired, issueTokens } from '../middleware/auth';
 
 export const authRouter: Router = express.Router();
 
