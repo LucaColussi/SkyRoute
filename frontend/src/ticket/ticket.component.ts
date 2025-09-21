@@ -101,8 +101,6 @@ export class TicketComponent implements OnInit {
             this.loading = false;
           },
           error: (err) => {
-            console.error('💥 ERRORE nel caricamento del volo:', err);
-            console.error('💥 Dettagli errore:', JSON.stringify(err, null, 2));
             this.error = 'Errore nel caricamento del volo';
             this.loading = false;
           }
@@ -305,6 +303,8 @@ export class TicketComponent implements OnInit {
       const isStopover = params['isStopover'] === 'true';
       
       if (isStopover && params['firstFlightId'] && params['secondFlightId']) {
+
+        localStorage.setItem('selectedFlightId', `${params['firstFlightId']}`);
         // Volo con scalo - naviga al stopover-booking
         this.router.navigate(['/stopover-booking'], {
           queryParams: {
@@ -328,7 +328,7 @@ export class TicketComponent implements OnInit {
     });
   }
   
-  // Nuovo metodo per gestire i biglietti acquistati
+  // Metodo per gestire i biglietti acquistati
   loadPurchasedTickets(): void {
     try {
       const purchasedTicketsData = localStorage.getItem('purchasedTickets');

@@ -41,7 +41,6 @@ export class LoginComponent {
       this.errorMessage = ''; // Reset del messaggio di errore
       this.authService.login(this.loginForm.value).subscribe({
         next: (response) => {
-          console.log('Login completato:', response);
           if (response && response.user && response.user.type === 'airline') {
             // Controlla se è il primo accesso
             if (response.user.isFirstLogin) {

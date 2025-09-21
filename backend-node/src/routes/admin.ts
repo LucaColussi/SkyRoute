@@ -2,7 +2,7 @@ import express, { Request, Response, Router } from 'express';
 import { query, withTransaction } from '../db';
 import { authRequired } from '../middleware/auth';
 
-// authRequired augments req with a user payload; define a local type for it
+// authRequired augments req with a user payload
 type JwtUser = { sub?: string };
 type AuthRequest = Request & { user?: JwtUser };
 
@@ -20,7 +20,6 @@ async function requireAdmin(req: AuthRequest): Promise<boolean> {
 // DELETE /admin/users/:email
 adminRouter.delete('/admin/users/:email', authRequired as any, async (req: AuthRequest, res: Response) => {
   try {
-    // authRequired is assumed to be applied at the app level; validate admin here
     if (!(await requireAdmin(req)))
       return res.status(403).json({ error: 'Accesso negato: privilegi admin richiesti' });
 

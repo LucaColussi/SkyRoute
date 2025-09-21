@@ -70,8 +70,6 @@ export class FlightsComponent implements OnInit {
         this.flights = flights;
         // Calcola i voli con scali
         this.flightsWithStopovers = this.flightService.calculateFlightsWithStopovers(flights);
-        console.log('Voli diretti:', this.flights.length);
-        console.log('Voli con scali:', this.flightsWithStopovers.length);
         this.applySorting();
         this.loading = false;
       },
