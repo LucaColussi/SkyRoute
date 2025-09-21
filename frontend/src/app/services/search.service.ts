@@ -20,18 +20,15 @@ export class SearchService {
 
   setSearchParams(params: SearchParams): void {
     this.searchParamsSubject.next(params);
-    // Salva anche in localStorage per persistenza
     localStorage.setItem('searchParams', JSON.stringify(params));
   }
 
   getSearchParams(): SearchParams | null {
-    // Prima prova a recuperare dai BehaviorSubject
     const current = this.searchParamsSubject.value;
     if (current) {
       return current;
     }
 
-    // Se non presente, prova dal localStorage
     const stored = localStorage.getItem('searchParams');
     if (stored) {
       try {

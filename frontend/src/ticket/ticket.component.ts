@@ -28,7 +28,6 @@ export class TicketComponent implements OnInit {
     person: 1
   };
 
-  // Riferimento a Math per il template
   Math = Math;
 
   categories: Record<CategoryKey, {
@@ -57,7 +56,6 @@ export class TicketComponent implements OnInit {
   loading = false;
   error = '';
   
-  // Nuove proprietà per gestire i biglietti acquistati
   purchasedTickets: any[] = [];
   totalPrice = 0;
 
@@ -69,12 +67,9 @@ export class TicketComponent implements OnInit {
   }
 
   ngOnInit() {
-    // Pulisce sempre i biglietti acquistati dal localStorage quando si configura un nuovo volo
     localStorage.removeItem('purchasedTickets');
     localStorage.removeItem('totalAmount');
-    // Evita effetti di dati di scalo/price precedenti che potrebbero cambiare il volo corrente
     try {
-      // Chiavi principali usate per flusso con scalo e breakdown
       localStorage.removeItem('stopoverFlightData');
       localStorage.removeItem('currentFlightStep');
       localStorage.removeItem('priceBreakdown_first');
@@ -146,8 +141,6 @@ export class TicketComponent implements OnInit {
   
   private updateFlightDataFromFlight(flight: Flight) {
     
-    // Preserviamo la precisione del prezzo esattamente come arriva dal backend
-    // per evitare problemi di arrotondamento con numeri a virgola mobile
     const exactPrice = flight.economyPrice !== undefined && flight.economyPrice !== null 
       ? Number(flight.economyPrice.toFixed(2))
       : 0;
@@ -177,7 +170,6 @@ export class TicketComponent implements OnInit {
   }
   
   private updateFlightDataFromStopover(stopover: FlightWithStopover) {
-    // Preserviamo la precisione del prezzo totale
     const exactPrice = stopover.totalPrice !== undefined && stopover.totalPrice !== null 
       ? Number(stopover.totalPrice.toFixed(2))
       : 0;
@@ -226,19 +218,15 @@ export class TicketComponent implements OnInit {
 
   private regeneratePassengers() {
     
-    // Copia dell'array precedente per riutilizzare i dati già inseriti
     const old = [...this.passengers];
   
     this.passengers = [];
     let globalIndex = 1;
   
-    // Per ogni categoria (adulti, bambini, neonati)
     for (const cat of this.categoryKeys) {
       const typeLabel = this.categories[cat].singular;
       
-      // Ripeti tanti passeggeri quante ne indica counts[cat]
       for (let i = 0; i < this.counts[cat]; i++) {
-        // Provo a pescare i valori dal precedente array, in base alla posizione globale
         const prev = old[globalIndex - 1];
   
         const newPassenger = {
@@ -283,7 +271,6 @@ export class TicketComponent implements OnInit {
   
   // Metodo per ottenere i centesimi del prezzo formattati con maggiore precisione
   get priceCents(): string {
-    // Usiamo un approccio più preciso per evitare errori di arrotondamento
     const priceString = this.flightData.price.toFixed(2);
     const cents = priceString.split('.')[1];
     return cents;
@@ -296,7 +283,6 @@ export class TicketComponent implements OnInit {
 
   // Metodo per la navigazione alla pagina dei posti
   navigateToSeats(): void {
-    // Log dei passeggeri prima del salvataggio
     this.passengers.forEach((p, index) => {
       console.log(`Passeggero ${index + 1}:`, {
         type: p.type,
@@ -307,27 +293,19 @@ export class TicketComponent implements OnInit {
       });
     });
     
-    // Salva i dati del volo selezionato nel localStorage
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     
-    // Salva i dati dei passeggeri
     localStorage.setItem('passengers', JSON.stringify(this.passengers));
     
-    // Inizializza il prezzo della selezione del posto
     localStorage.setItem('seatSelectionPrice', '0.00');
     localStorage.setItem('totalSeatSelectionPrice', '0.00');
     localStorage.setItem('isSeatsManuallySelected', 'false');
     
-    // Controlla se si tratta di un volo con scalo o singolo
     this.route.queryParams.subscribe(params => {
       const isStopover = params['isStopover'] === 'true';
       
       if (isStopover && params['firstFlightId'] && params['secondFlightId']) {
         // Volo con scalo - naviga al stopover-booking
-        
-        // Salva gli ID dei voli per il stopover-booking
-        localStorage.setItem('selectedFlightId', params['firstFlightId']);
-        
         this.router.navigate(['/stopover-booking'], {
           queryParams: {
             firstFlightId: params['firstFlightId'],
@@ -336,7 +314,6 @@ export class TicketComponent implements OnInit {
           }
         });
       } else if (params['flightId']) {
-        // Volo singolo - naviga alla pagina con scelta manuale/automatica
         localStorage.setItem('selectedFlightId', params['flightId']);
         if (this.flightData?.flightCode) {
           localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
@@ -346,7 +323,7 @@ export class TicketComponent implements OnInit {
           queryParams: { flightId: params['flightId'] }
         });
       } else {
-        console.error('❌ Parametri di volo non validi per la navigazione');
+        console.error('Parametri di volo non validi per la navigazione');
       }
     });
   }
@@ -358,7 +335,6 @@ export class TicketComponent implements OnInit {
       if (purchasedTicketsData) {
         this.purchasedTickets = JSON.parse(purchasedTicketsData);
         
-        // Calcola il prezzo totale utilizzando i metodi esistenti
         this.totalPrice = this.purchasedTickets.reduce((total, ticket) => {
           const basePrice = this.getTicketBasePrice(ticket);
           const seatSelectionPrice = this.getTicketSeatSelectionPrice(ticket);
@@ -366,7 +342,6 @@ export class TicketComponent implements OnInit {
           return total + basePrice + seatSelectionPrice + extrasPrice;
         }, 0);
         
-        // Recupera anche il prezzo totale direttamente dal localStorage se disponibile
         const totalAmount = localStorage.getItem('totalAmount');
         if (totalAmount) {
           this.totalPrice = parseFloat(totalAmount);
@@ -386,14 +361,11 @@ export class TicketComponent implements OnInit {
   
   // Metodo per ottenere il prezzo base del biglietto
   getTicketBasePrice(ticket: any): number {
-    // Durante il processo di acquisto, il payload includeva il prezzo totale
-    // che viene diviso tra i passeggeri
     const basePrice = localStorage.getItem('baseTicketPrice');
     if (basePrice) {
       return parseFloat(basePrice);
     }
     
-    // Fallback: prezzo predefinito per classe
     if (ticket.ticketClass === 'Business') {
       return 250;
     } else if (ticket.ticketClass === 'First Class') {
@@ -403,14 +375,11 @@ export class TicketComponent implements OnInit {
     }
   }
   
-  // Nuovo metodo per ottenere il prezzo della selezione del posto
   getTicketSeatSelectionPrice(ticket: any): number {
-    // Se il ticket ha direttamente il campo seatSelectionPrice, usalo
     if (ticket.seatSelectionPrice !== undefined && ticket.seatSelectionPrice !== null) {
       return parseFloat(ticket.seatSelectionPrice.toString());
     }
     
-    // Altrimenti prova a recuperare dal localStorage
     const seatSelectionPrice = localStorage.getItem('seatSelectionPrice');
     if (seatSelectionPrice) {
       return parseFloat(seatSelectionPrice);
@@ -426,7 +395,6 @@ export class TicketComponent implements OnInit {
     }
     
     try {
-      // Recupera gli extra dal localStorage se disponibili
       const airlineExtras = localStorage.getItem('airlineExtras');
       const airportExtras = localStorage.getItem('airportExtras');
       
@@ -455,16 +423,12 @@ export class TicketComponent implements OnInit {
       return totalExtrasPrice;
     } catch (error) {
       console.error('Errore nel calcolo del prezzo degli extra:', error);
-  // Nessun fallback: se non riusciamo a calcolare, consideriamo 0 per evitare prezzi predefiniti.
   return 0;
     }
   }
   
-  // Metodo per tornare alla home
   goHome(): void {
-    // Pulisce i dati del localStorage
     localStorage.removeItem('purchasedTickets');
-    // Naviga alla home
     this.router.navigate(['/home']);
   }
 }

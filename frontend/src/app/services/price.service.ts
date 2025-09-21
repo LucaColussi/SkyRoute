@@ -67,8 +67,6 @@ export class PriceService {
       localStorage.setItem('selectedFlightId', flight.id.toString());
       localStorage.setItem('selectedFlightCode', flight.flightCode);
     }
-
-    // Non inizializziamo il breakdown qui, lo faremo quando vengono selezionati i posti
   }
 
   // Gestione voli con scalo
@@ -101,7 +99,6 @@ export class PriceService {
     this.setCurrentFlight('first');
   }
 
-  // Inizializza il breakdown dei prezzi con parametri specifici
   initializePriceBreakdown(basePrice: number, ticketClass: 'economy' | 'business' | 'first', passengerCount: number): void {
     const breakdown: PriceBreakdown = {
       basePrice: basePrice,
@@ -112,7 +109,6 @@ export class PriceService {
       passengerCount: passengerCount
     };
 
-    // Se è un volo con scalo, salva il breakdown per il volo corrente
     if (this.isStopoverFlight()) {
       const currentStep = this.getCurrentFlightStep();
       if (currentStep !== 'completed') {
@@ -123,11 +119,9 @@ export class PriceService {
       this.savePriceBreakdown(breakdown);
     }
     
-    // Salva anche la classe selezionata
     localStorage.setItem(PriceService.STORAGE_KEYS.SELECTED_CLASS, ticketClass);
   }
 
-  // Inizializza il breakdown dei prezzi basato sui posti selezionati
   initializePriceBreakdownFromSeats(selectedSeats: any[]): void {
     const flight = this.getSelectedFlight();
     if (!flight || !selectedSeats || selectedSeats.length === 0) return;
@@ -278,7 +272,6 @@ export class PriceService {
   // Salva il breakdown dei prezzi
   private savePriceBreakdown(breakdown: PriceBreakdown): void {
     localStorage.setItem(PriceService.STORAGE_KEYS.PRICE_BREAKDOWN, JSON.stringify(breakdown));
-    // Mantieni compatibilità con il codice esistente
     localStorage.setItem('baseTicketPrice', breakdown.basePrice.toString());
     localStorage.setItem('seatsPrice', breakdown.seatsPrice.toString());
   }
@@ -337,7 +330,6 @@ export class PriceService {
     return this.getStopoverData() !== null;
   }
 
-  // Imposta il volo corrente (first o second)
   setCurrentFlight(step: 'first' | 'second'): void {
     const stopoverData = this.getStopoverData();
     if (stopoverData) {
@@ -402,7 +394,6 @@ export class PriceService {
     const stopoverData = this.getStopoverData();
     if (!stopoverData) return null;
 
-    // Crea un breakdown combinato
     const firstBreakdown = this.getFlightBreakdown('first');
     const secondBreakdown = this.getFlightBreakdown('second');
 
@@ -498,7 +489,6 @@ export class PriceService {
     return result;
   }
 
-  // Ottiene una stringa formattata per voli con scalo
   private getFormattedStopoverBreakdown(): string {
     const stopoverBreakdown = this.getStopoverPriceBreakdown();
     if (!stopoverBreakdown) return '';
@@ -533,8 +523,6 @@ export class PriceService {
     
     return result;
   }
-
-  // === METODI DI UTILITÀ PER NAVIGAZIONE ===
 
   // Verifica se è possibile procedere al prossimo step
   canProceedToNextStep(): boolean {

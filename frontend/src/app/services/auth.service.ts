@@ -45,10 +45,8 @@ export class AuthService {
   register(userData: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/register`, userData).pipe(
       tap((response: any) => {
-        // Se la registrazione include già un token, salviamo l'utente
         if (response && response.access_token) {
           localStorage.setItem('currentUser', JSON.stringify(response));
-          // Salva anche i token separatamente
           try { localStorage.setItem(this.tokenKey, response.access_token); } catch (_) {}
           this.currentUserSubject.next(response);
         }
@@ -61,12 +59,9 @@ export class AuthService {
   }
 
   logout(): void {
-    // Con JWT non è necessario un endpoint di logout, basta rimuovere il token
     localStorage.removeItem('currentUser');
-  // Rimuove anche il token persistito separatamente
   try { localStorage.removeItem(this.tokenKey); } catch (_) {}
     this.currentUserSubject.next(null);
-    // Richiedi al backend di cancellare i cookie (refresh)
     try {
       this.http.post(`${this.apiUrl}/logout`, {}, { withCredentials: true }).subscribe({
         next: () => {},
@@ -76,10 +71,9 @@ export class AuthService {
   }
 
   getCurrentUser(): Observable<any> {
-    // Il token JWT è già incluso nell'header tramite l'interceptor
     return this.http.get(`${this.apiUrl}/get/user`).pipe(
       tap(user => {
-        // Aggiorna i dati dell'utente ma mantieni il token
+        // Aggiorna dati utente mantengo token
         const currentUser = this.currentUserSubject.value;
         if (currentUser && currentUser.access_token) {
           const updatedUser = {
@@ -108,17 +102,14 @@ export class AuthService {
 
   getUserTickets(): Observable<any[]> {
     
-    // Il token JWT è già incluso nell'header tramite l'interceptor
     return this.http.get<any>(`${this.apiUrl}/get/tickets`).pipe(
       map(response => {
         
-        // Estrai l'array dei biglietti dalla risposta
         const tickets = response.tickets || [];
         
         // Aggiungi informazioni mancanti sui voli
         const processedTickets = tickets.map((ticket: any) => {
 
-          // Preserva flight/airline/airplane del backend se presenti; usa fallback solo se mancanti
           const flightFromBackend = ticket.flight || {};
 
           const airline = flightFromBackend.airline || {
@@ -144,7 +135,6 @@ export class AuthService {
             airplane
           };
 
-          // Se il posto non ha un ID, assegna un valore fittizio (solo client-side)
           const seat = ticket.seat
             ? { ...ticket.seat, id: ticket.seat.id || Math.floor(Math.random() * 1000) }
             : null;
@@ -170,21 +160,17 @@ export class AuthService {
     );
   }
 
-  // Metodo di utilità per ottenere il nome della compagnia aerea dal codice
   private getAirlineNameFromCode(code: string): string {
     const airlines: {[key: string]: string} = {
       'AI': 'Air Italia',
       'EW': 'Euro Wings',
       'GA': 'Global Air',
-      // Aggiungi altre compagnie aeree secondo necessità
     };
     
     return airlines[code] || 'Compagnia Sconosciuta';
   }
   
-  // Metodo di utilità per ottenere il modello dell'aereo dal codice di volo
   private getAirplaneModelFromFlightCode(flightCode: string): string {
-    // In un'applicazione reale, queste informazioni verrebbero recuperate dal backend
     const firstDigit = flightCode.match(/\d/)?.[0] || '0';
     const models = [
       'Boeing 737-800',
@@ -198,7 +184,6 @@ export class AuthService {
     return models[parseInt(firstDigit) % models.length];
   }
 
-  // Nuovo metodo per ottenere il token
   getToken(): string {
     return localStorage.getItem(this.tokenKey) || '';
   }
@@ -209,9 +194,8 @@ export class AuthService {
     return match ? decodeURIComponent(match[1]) : null;
   }
 
-  // Richiede un nuovo access token usando il refresh token
   refreshAccessToken(): Observable<string> {
-    // Preleva il CSRF token dal cookie esposto (non HttpOnly)
+    // Preleva il CSRF token dal cookie esposto 
     const csrf = this.getCookie('csrf_refresh_token');
     if (!csrf) {
       return throwError(() => 'CSRF refresh token non presente');
@@ -223,7 +207,6 @@ export class AuthService {
         if (res && res.access_token) {
           // Aggiorna token separato
           localStorage.setItem(this.tokenKey, res.access_token);
-          // Aggiorna l'oggetto currentUser mantenendo il resto
           const currentUserStr = localStorage.getItem('currentUser');
           if (currentUserStr) {
             try {
@@ -247,7 +230,6 @@ export class AuthService {
     );
   }
 
-  // Metodo per aggiornare le informazioni dell'utente dopo il cambio password
   refreshUserInfo(): Observable<any> {
     const token = this.getToken();
     if (!token) {
@@ -267,7 +249,7 @@ export class AuthService {
       }),
       catchError((error) => {
         console.error('Errore durante l\'aggiornamento delle informazioni utente:', error);
-        return throwError(error);
+        return of(error);
       })
     );
   }

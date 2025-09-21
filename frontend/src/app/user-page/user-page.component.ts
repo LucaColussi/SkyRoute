@@ -118,9 +118,7 @@ export class UserPageComponent implements OnInit {
     // Recupera i biglietti dell'utente con tutte le informazioni correlate
     this.authService.getUserTickets().subscribe({
       next: (tickets) => {
-        // Aggiungo i dati mancanti per flight e airline se non sono presenti
         this.tickets = tickets.map(ticket => {
-          // Proviamo a mappare i campi con nomi diversi
           const mappedTicket = {
             id: ticket.id || ticket.ticket_id || ticket.ticketId,
             flightCode: ticket.flightCode || ticket.flight_code || ticket.code || ticket.flight?.flightCode || ticket.flight?.code,
@@ -142,9 +140,8 @@ export class UserPageComponent implements OnInit {
             seatSelectionPrice: ticket.seatSelectionPrice || 0
           };
 
-          // Ora applichiamo la logica esistente al biglietto mappato
+          // Ora appalichiamo la logica esistente al biglietto mappato
           
-          // Assicuriamoci che flight esista
             if (!mappedTicket.flight) {
               mappedTicket.flight = {
                 flightCode: mappedTicket.flightCode,
@@ -160,7 +157,6 @@ export class UserPageComponent implements OnInit {
                 }
               };
             } else {
-              // Assicuriamoci che airline e airplane esistano solo se mancano completamente
               if (!mappedTicket.flight.airline || mappedTicket.flight.airline === null) {
                 mappedTicket.flight.airline = {
                   name: 'Compagnia aerea sconosciuta',
@@ -175,7 +171,6 @@ export class UserPageComponent implements OnInit {
               }
           }
           
-          // Assicuriamoci che seat esista
           if (!mappedTicket.seat) {
             mappedTicket.seat = {
               id: 0,
@@ -184,7 +179,6 @@ export class UserPageComponent implements OnInit {
             };
           }
           
-          // Assicuriamoci che extras esista
           if (!mappedTicket.extras || !Array.isArray(mappedTicket.extras)) {
             mappedTicket.extras = [];
           }
@@ -201,7 +195,6 @@ export class UserPageComponent implements OnInit {
         console.error('💥 Errore completo:', JSON.stringify(error, null, 2));
         this.error = 'Impossibile caricare i biglietti. Verificare la connessione al server.';
         this.loading = false;
-        // Mostro comunque la pagina dell'utente anche se non possiamo caricare i biglietti
         this.tickets = [];
       }
     });
@@ -253,9 +246,7 @@ export class UserPageComponent implements OnInit {
     }
   }
 
-  // Metodo per verificare se il posto è stato scelto manualmente
   hasSeatSelection(ticket: Ticket): boolean {
-    // Prima controlla il flag specifico se è disponibile
     if (ticket.isSeatManuallySelected !== undefined) {
       return ticket.isSeatManuallySelected;
     }
@@ -275,7 +266,6 @@ export class UserPageComponent implements OnInit {
     }
   }
 
-  // Metodo per ottenere l'icona della selezione posto
   getSeatSelectionIcon(ticket: Ticket): string {
     return this.hasSeatSelection(ticket) ? '🎯' : '🔄';
   }

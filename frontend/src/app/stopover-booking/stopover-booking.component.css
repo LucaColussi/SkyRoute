@@ -1,4 +1,3 @@
-/* Componente per prenotazione voli con scalo */
 .stopover-container {
   @apply min-h-screen bg-gray-100;
 }

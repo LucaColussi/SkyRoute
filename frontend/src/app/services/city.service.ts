@@ -25,7 +25,6 @@ export class CityService {
       .pipe(
         catchError(error => {
           console.error('Errore nel recupero delle città:', error);
-          // Restituisci array vuoto in caso di errore, non città di fallback
           return of([]);
         })
       );
@@ -40,7 +39,6 @@ export class CityService {
       .pipe(
         catchError(error => {
           console.error('Errore nella ricerca delle città:', error);
-          // Restituisci array vuoto in caso di errore, non città di fallback
           return of([]);
         })
       );

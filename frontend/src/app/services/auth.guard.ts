@@ -17,16 +17,14 @@ export class AuthGuard implements CanActivate {
   ) {}
   
   canActivate(): Observable<boolean> {
-    // Verifica se l'utente è già loggato in locale
     if (!this.authService.isLoggedIn()) {
       this.router.navigate(['/login']);
       return of(false);
     }
     
-    // Verifica anche con il backend che il token sia valido
     return this.http.get<any>('http://localhost:5001/verify-token').pipe(
       map(() => {
-        // Il token è valido, consenti l'accesso
+        //Token valdo
         return true;
       }),
       catchError(() => {

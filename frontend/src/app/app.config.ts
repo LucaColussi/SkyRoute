@@ -6,7 +6,6 @@ import { jwtInterceptor } from './services/jwt-interceptor';
 import { registerLocaleData } from '@angular/common';
 import localeIt from '@angular/common/locales/it';
 
-// Register Italian locale for correct number/currency/date formatting
 registerLocaleData(localeIt);
 
 export const appConfig: ApplicationConfig = {

@@ -26,7 +26,6 @@
     border-left-color: transparent;
 }
 
-/* Card e container */
 .card {
     transition: all 0.3s ease;
     border: 1px solid #e5e7eb;
@@ -38,7 +37,6 @@
     border-color: #3b82f6;
 }
 
-/* Colori tema */
 .bg-gray-900 {
     background-color: #111827;
 }
@@ -55,7 +53,6 @@
     color: #2563eb;
 }
 
-/* Status badge */
 .status-badge {
     display: inline-block;
     padding: 0.25rem 0.5rem;
@@ -83,7 +80,6 @@
     color: #7c3aed;
 }
 
-/* Modal */
 .modal-enter {
     animation: fadeIn 0.3s ease-out;
 }
@@ -99,14 +95,12 @@
     }
 }
 
-/* Responsive */
 @media (max-width: 640px) {
     .grid-cols-2 {
         grid-template-columns: 1fr;
     }
 }
 
-/* Stampa */
 @media print {
     .no-print {
         display: none;

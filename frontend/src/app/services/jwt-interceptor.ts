@@ -40,7 +40,7 @@ export function jwtInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn) {
     console.log('No currentUser in localStorage');
   }
   
-  // Includi sempre i cookie (necessari per il refresh)
+  // Includi sempre i cookie 
   if (!req.withCredentials) {
     req = req.clone({ withCredentials: true });
   }
@@ -48,7 +48,6 @@ export function jwtInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn) {
   console.log('Final request headers:', req.headers.keys());
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Se non autorizzato, prova un refresh e ritenta una volta
       if (error.status === 401) {
         return authService.refreshAccessToken().pipe(
             switchMap((newAccess: string) => {

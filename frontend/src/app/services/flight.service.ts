@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of, forkJoin } from 'rxjs';
+import { Observable, of, forkJoin, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
@@ -71,23 +71,19 @@ export class FlightService {
 
   constructor(private http: HttpClient) {}
 
-  // Metodo per ottenere tutti i voli disponibili
   getFlights(): Observable<Flight[]> {
     return this.http.get<Flight[]>(`${this.apiUrl}/public/flights`)
       .pipe(
         catchError(error => {
           console.error('Errore nel recupero dei voli:', error);
-          // In caso di errore, restituiamo dati di esempio
-          return this.getFallbackFlights();
+          return throwError(() => error);
         })
       );
   }
 
-  // Metodo per calcolare i voli con scali
   calculateFlightsWithStopovers(flights: Flight[]): FlightWithStopover[] {
     const flightsWithStopovers: FlightWithStopover[] = [];
     
-    // Iteriamo su tutti i voli possibili come primo volo
     for (let i = 0; i < flights.length; i++) {
       const firstFlight = flights[i];
       
@@ -97,7 +93,6 @@ export class FlightService {
         
         const secondFlight = flights[j];
         
-        // Controlla se il secondo volo parte dalla città di arrivo del primo
         if (firstFlight.arrivalCity === secondFlight.departureCity) {
           // Calcola il tempo di scalo (in minuti)
           const firstArrival = new Date(firstFlight.arrivalRealTime).getTime();
@@ -137,8 +132,7 @@ export class FlightService {
       .pipe(
         catchError(error => {
           console.error('Errore nel recupero delle compagnie aeree:', error);
-          // In caso di errore, restituiamo dati di esempio
-          return this.getFallbackAirlines();
+          return throwError(() => error);
         })
       );
   }
@@ -165,47 +159,32 @@ export class FlightService {
     
     // Se ci sono compagnie aeree selezionate, facciamo una richiesta per ogni compagnia e combiniamo i risultati
     if (filters.airlines && filters.airlines.length > 0) {
-      // Facciamo una richiesta separata per ogni compagnia aerea
       const requests = filters.airlines.map(airlineCode => {
         return this.http.get<Flight[]>(`${this.apiUrl}/public/flights`, {
           params: params.set('airlineCode', airlineCode)
         });
       });
       
-      // Combiniamo i risultati
       return this.combineFlightRequests(requests);
     }
     
-    // Se non ci sono compagnie aeree selezionate, facciamo una singola richiesta
     return this.http.get<Flight[]>(`${this.apiUrl}/public/flights`, { params })
       .pipe(
         catchError(error => {
           console.error('Errore nella ricerca dei voli:', error);
-          // In caso di errore, filtriamo i dati di esempio localmente
-          return this.searchFallbackFlights(filters);
+          return throwError(() => error);
         })
       );
   }
 
-  // Metodo per ottenere i dettagli di un volo specifico
   getFlightDetails(flightId: number): Observable<Flight | null> {
-    // Prima proviamo a cercare dal backend
     return this.http.get<Flight>(`${this.apiUrl}/public/flights/id/${flightId}`).pipe(
       map(flight => {
         return flight;
       }),
       catchError(error => {
-        console.error('💥 Errore nel recupero del volo dal backend:', error);
-        console.error('💥 Status code:', error.status);
-        console.error('💥 Messaggio errore:', error.message);
-        
-        // Se il backend fallisce, proviamo con i dati locali
-        return this.getFlights().pipe(
-          map(flights => {
-            const foundFlight = flights.find(flight => flight.id === flightId) || null;
-            return foundFlight;
-          })
-        );
+        console.error('Errore nel recupero dei dettagli del volo:', error);
+        return throwError(() => error);
       })
     );
   }
@@ -255,18 +234,15 @@ export class FlightService {
     );
   }
   
-  // Metodo di utility per combinare più richieste di voli
   private combineFlightRequests(requests: Observable<Flight[]>[]): Observable<Flight[]> {
     if (requests.length === 0) {
       return of([]);
     }
     
-    // Se c'è una sola richiesta, la restituiamo direttamente
     if (requests.length === 1) {
       return requests[0];
     }
     
-    // Altrimenti, combiniamo i risultati
     return new Observable<Flight[]>(observer => {
       const flights: Flight[] = [];
       let completed = 0;
@@ -294,207 +270,5 @@ export class FlightService {
         });
       });
     });
-  }
-  
-  // Metodo per filtrare i voli di fallback
-  private searchFallbackFlights(filters: FlightFilters): Observable<Flight[]> {
-    return this.getFallbackFlights().pipe(
-      map(flights => {
-        return flights.filter(flight => {
-          let match = true;
-          
-          // Filtro per compagnia aerea
-          if (filters.airlines && filters.airlines.length > 0) {
-            match = match && !!flight.airline && filters.airlines.includes(flight.airline.iataCode);
-          }
-          
-          // Filtro per prezzo
-          if (filters.minPrice !== null && filters.minPrice !== undefined) {
-            match = match && (flight.economyPrice !== undefined && flight.economyPrice >= filters.minPrice);
-          }
-          
-          if (filters.maxPrice !== null && filters.maxPrice !== undefined) {
-            match = match && (flight.economyPrice !== undefined && flight.economyPrice <= filters.maxPrice);
-          }
-          
-          // Filtro per città di partenza
-          if (filters.departureCity) {
-            match = match && flight.departureCity.toLowerCase().includes(filters.departureCity.toLowerCase());
-          }
-          
-          // Filtro per città di arrivo
-          if (filters.arrivalCity) {
-            match = match && flight.arrivalCity.toLowerCase().includes(filters.arrivalCity.toLowerCase());
-          }
-          
-          return match;
-        });
-      })
-    );
-  }
-
-  // Metodo per ottenere dati di fallback per i voli
-  private getFallbackFlights(): Observable<Flight[]> {
-    return of([
-      {
-        id: 1,
-        flightCode: 'AI123',
-        departureRealTime: '2023-05-07T08:45:00',
-        arrivalRealTime: '2023-05-07T13:20:00',
-        departureCity: 'PRG',
-        arrivalCity: 'OLB',
-        economyPrice: 224,
-        airline: {
-          name: 'Air Italia',
-          iataCode: 'AI'
-        }
-      },
-      {
-        id: 2,
-        flightCode: 'RY456',
-        departureRealTime: '2023-05-07T10:00:00',
-        arrivalRealTime: '2023-05-07T16:10:00',
-        departureCity: 'PRG',
-        arrivalCity: 'OLB',
-        economyPrice: 189,
-        airline: {
-          name: 'Ryanair',
-          iataCode: 'RY'
-        }
-      },
-      {
-        id: 3,
-        flightCode: 'EW789',
-        departureRealTime: '2023-05-07T14:20:00',
-        arrivalRealTime: '2023-05-07T18:45:00',
-        departureCity: 'PRG',
-        arrivalCity: 'OLB',
-        economyPrice: 210,
-        airline: {
-          name: 'Euro Wings',
-          iataCode: 'EW'
-        }
-      },
-      {
-        id: 4,
-        flightCode: 'GA456',
-        departureRealTime: '2023-05-07T11:30:00',
-        arrivalRealTime: '2023-05-07T15:45:00',
-        departureCity: 'PRG',
-        arrivalCity: 'OLB',
-        economyPrice: 195,
-        airline: {
-          name: 'Global Air',
-          iataCode: 'GA'
-        }
-      },
-      // Aggiungiamo voli di esempio con possibili scali
-      {
-        id: 5,
-        flightCode: 'LH234',
-        departureRealTime: '2023-05-07T09:00:00',
-        arrivalRealTime: '2023-05-07T11:00:00',
-        departureCity: 'PRG',
-        arrivalCity: 'FCO', // Roma
-        economyPrice: 120,
-        airline: {
-          name: 'Lufthansa',
-          iataCode: 'LH'
-        }
-      },
-      {
-        id: 6,
-        flightCode: 'IB567',
-        departureRealTime: '2023-05-07T14:00:00', // 3 ore dopo l'arrivo a Roma
-        arrivalRealTime: '2023-05-07T15:30:00',
-        departureCity: 'FCO', // Roma
-        arrivalCity: 'OLB',
-        economyPrice: 110,
-        airline: {
-          name: 'Iberia',
-          iataCode: 'IB'
-        }
-      },
-      {
-        id: 7,
-        flightCode: 'BA891',
-        departureRealTime: '2023-05-07T09:30:00',
-        arrivalRealTime: '2023-05-07T11:15:00',
-        departureCity: 'PRG',
-        arrivalCity: 'MXP', // Milano
-        economyPrice: 130,
-        airline: {
-          name: 'British Airways',
-          iataCode: 'BA'
-        }
-      },
-      {
-        id: 8,
-        flightCode: 'AZ345',
-        departureRealTime: '2023-05-07T14:30:00', // 3+ ore dopo l'arrivo a Milano
-        arrivalRealTime: '2023-05-07T16:00:00',
-        departureCity: 'MXP', // Milano
-        arrivalCity: 'OLB',
-        economyPrice: 90,
-        airline: {
-          name: 'Alitalia',
-          iataCode: 'AZ'
-        }
-      }
-    ]);
-  }
-
-  // Metodo per ottenere dati di fallback per le compagnie aeree
-  private getFallbackAirlines(): Observable<Airline[]> {
-    return of([
-      {
-        id: 1,
-        name: 'Air Italia',
-        iataCode: 'AI',
-        country: 'Italia'
-      },
-      {
-        id: 2,
-        name: 'Ryanair',
-        iataCode: 'RY',
-        country: 'Irlanda'
-      },
-      {
-        id: 3,
-        name: 'Euro Wings',
-        iataCode: 'EW',
-        country: 'Germania'
-      },
-      {
-        id: 4,
-        name: 'Global Air',
-        iataCode: 'GA',
-        country: 'Francia'
-      },
-      {
-        id: 5,
-        name: 'Lufthansa',
-        iataCode: 'LH',
-        country: 'Germania'
-      },
-      {
-        id: 6,
-        name: 'Iberia',
-        iataCode: 'IB',
-        country: 'Spagna'
-      },
-      {
-        id: 7,
-        name: 'British Airways',
-        iataCode: 'BA',
-        country: 'Regno Unito'
-      },
-      {
-        id: 8,
-        name: 'Alitalia',
-        iataCode: 'AZ',
-        country: 'Italia'
-      }
-    ]);
   }
 }
