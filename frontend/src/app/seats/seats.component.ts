@@ -1,4 +1,3 @@
-// seats.component.ts
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -223,7 +222,6 @@ export class SeatsComponent implements OnInit {
     }
   }
 
-  // Salva le informazioni di selezione posti per voli con scalo
   private saveStopoverSeatSelection(flightStep: 'first' | 'second', isManual: boolean, price: string): void {
     const storageKey = `seatSelection_${flightStep}Flight`;
     const seatSelectionData = {
@@ -235,7 +233,6 @@ export class SeatsComponent implements OnInit {
     localStorage.setItem(storageKey, JSON.stringify(seatSelectionData));
   }
 
-  // Recupera le informazioni di selezione posti per voli con scalo
   private getStopoverSeatSelection(flightStep: 'first' | 'second'): {isManuallySelected: boolean, seatSelectionPrice: string} | null {
     const storageKey = `seatSelection_${flightStep}Flight`;
     const data = localStorage.getItem(storageKey);
@@ -255,12 +252,10 @@ export class SeatsComponent implements OnInit {
     return null;
   }
   
-  // Utility function per capitalizzare la prima lettera
   capitalizeFirstLetter(string: string): string {
     return string.charAt(0).toUpperCase() + string.slice(1);
   }
   
-  // Funzione per ottenere il prezzo di una classe specifica
   getClassPrice(className: 'economy' | 'business' | 'first'): number {
     switch (className) {
       case 'economy':
@@ -274,15 +269,12 @@ export class SeatsComponent implements OnInit {
     }
   }
   
-  // Metodo per calcolare il prezzo totale basato sui passeggeri e la classe Economy
   calculateTotalPrice(): number {
     
     if (!this.passengers || this.passengers.length === 0) {
       return 0;
     }
     
-    // Per il momento calcoliamo solo il prezzo base Economy per tutti i passeggeri
-    // (la selezione della classe sarà gestita successivamente)
     const basePrice = this.flightData.economyPrice || 0;
     const totalPassengers = this.passengers.length;
     const total = basePrice * totalPassengers;
@@ -292,11 +284,9 @@ export class SeatsComponent implements OnInit {
   }
   
   navigateToSeatSelection(): void {
-    // Assicuriamoci che il codice del volo sia salvato
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     localStorage.setItem('selectedFlightId', this.flightData.id.toString());
     
-    // Per i voli con scalo, salva i dati separatamente per ogni volo
     if (this.priceService.isStopoverFlight()) {
       const currentStep = this.priceService.getCurrentFlightStep();
       if (currentStep === 'first' || currentStep === 'second') {
@@ -304,7 +294,6 @@ export class SeatsComponent implements OnInit {
         this.saveStopoverSeatSelection(currentStep, true, priceStr); // true = manuale
       }
     } else {
-      // Volo singolo (comportamento esistente)
       localStorage.setItem('isSeatsManuallySelected', 'true');
       localStorage.setItem('seatSelectionPrice', (this.manualSeatPrice ?? 0).toFixed(2));
     }
@@ -313,27 +302,23 @@ export class SeatsComponent implements OnInit {
     this.router.navigate(['/seats-selection']);
   }
 
-  // Formatta prezzo manual seat o fallback
   getManualSeatPriceDisplay(): string {
     const p = this.manualSeatPrice ?? 0;
     return p.toFixed(2).replace('.', ',');
   }
 
   selectBestSeats(): void {
-    // Salva il flightCode nel localStorage e l'ID del volo
     if (this.flightData) {
       localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
       localStorage.setItem('selectedFlightId', this.flightData.id.toString());
     }
     
-    // Per i voli con scalo, salva i dati separatamente per ogni volo
     if (this.priceService.isStopoverFlight()) {
       const currentStep = this.priceService.getCurrentFlightStep();
       if (currentStep === 'first' || currentStep === 'second') {
         this.saveStopoverSeatSelection(currentStep, false, '0.00'); // false = automatico (migliori)
       }
     } else {
-      // Volo singolo (comportamento esistente)
       localStorage.setItem('isSeatsManuallySelected', 'false');
       localStorage.setItem('seatSelectionPrice', '0.00');
     }
@@ -353,7 +338,6 @@ export class SeatsComponent implements OnInit {
     return this.priceService.isStopoverFlight();
   }
 
-  // Ottiene il passo corrente del volo con scalo
   getCurrentStepInfo(): string {
     if (!this.priceService.isStopoverFlight()) return '';
     
@@ -371,11 +355,9 @@ export class SeatsComponent implements OnInit {
   }
 
   bookSeats(): void {
-    // Salva il flightCode nel localStorage e l'ID del volo
     localStorage.setItem('selectedFlightCode', this.flightData.flightCode);
     localStorage.setItem('selectedFlightId', this.flightData.id.toString());
     
-    // Imposta che i posti NON sono stati scelti manualmente (assegnazione automatica)
     localStorage.setItem('isSeatsManuallySelected', 'false');
     localStorage.setItem('seatSelectionPrice', '0.00');
     

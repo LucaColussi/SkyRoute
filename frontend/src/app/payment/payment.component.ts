@@ -7,8 +7,8 @@ import { FormsModule } from '@angular/forms';
 import { PriceService } from '../services/price.service';
 
 interface Passenger {
-  type: string; // Tipo di passeggero (Adulto, Bambino, Neonato)
-  ticketClass: string; // Classe del biglietto (Economy, Business, First Class)
+  type: string; 
+  ticketClass: string; 
   index: number;
   salutation: string;
   firstName: string;
@@ -108,15 +108,12 @@ export class PaymentComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Controlla se si tratta di un volo con scalo
     this.route.queryParams.subscribe(params => {
       this.isStopover = params['isStopover'] === 'true';
       
       if (this.isStopover) {
         this.loadStopoverData();
       } else {
-        // Per voli singoli, pulisci i dati di stopover dal localStorage
-        // per evitare che il PriceService li rilevi erroneamente
         this.clearStopoverData();
         
         this.loadPassengersFromLocalStorage();
@@ -136,7 +133,6 @@ export class PaymentComponent implements OnInit {
       try {
         this.stopoverData = JSON.parse(stopoverDataString);
         
-        // Imposta i dati del volo per la visualizzazione (usando il primo volo come base)
         if (this.stopoverData.firstFlight.flight) {
           const firstFlight = this.stopoverData.firstFlight.flight;
           const secondFlight = this.stopoverData.secondFlight.flight;
@@ -154,7 +150,6 @@ export class PaymentComponent implements OnInit {
           };
         }
         
-        // Carica i passeggeri dal localStorage (dovrebbero essere già presenti)
         this.loadPassengersFromLocalStorage();
         
         console.log('Stopover data loaded:', this.stopoverData);
@@ -168,8 +163,6 @@ export class PaymentComponent implements OnInit {
   }
 
   clearStopoverData(): void {
-    // Pulisce tutti i dati di stopover dal localStorage per evitare confusione
-    // quando si tratta di voli singoli
     localStorage.removeItem('stopoverFlightData'); // Chiave utilizzata dal PriceService
     localStorage.removeItem('stopoverBookingData'); // Chiave utilizzata dal componente payment
     localStorage.removeItem('stopoverData');
@@ -177,15 +170,11 @@ export class PaymentComponent implements OnInit {
     localStorage.removeItem('secondFlightSeats');
     localStorage.removeItem('currentFlightStep');
     
-    // IMPORTANTE: Verifica se i dati del volo corrente sono consistenti
-    // Se il selectedFlightId nel localStorage è diverso dal volo realmente selezionato,
-    // potrebbe essere un residuo di un volo con scalo precedente
     const currentFlightId = localStorage.getItem('selectedFlightId');
     const breakdown = this.priceService.getPriceBreakdown();
     
     if (breakdown && currentFlightId) {
-      // Se abbiamo un breakdown del prezzo ma l'ID non corrisponde,
-      // significa che c'è stata una contaminazione da voli con scalo
+
       const selectedFlight = localStorage.getItem('selectedFlight');
       if (selectedFlight) {
         try {
@@ -211,9 +200,7 @@ export class PaymentComponent implements OnInit {
     
     
     if (!isSeatsManuallySelected && selectedRandomClass) {
-      // Aggiorna i passeggeri per l'assegnazione automatica
       this.passengers.forEach((passenger, index) => {
-        // Imposta la classe del biglietto e l'assegnazione automatica
         passenger.ticketClass = this.capitalizeFirstLetter(selectedRandomClass);
         passenger.assignedSeatId = -1; // -1 indica assegnazione automatica
       });
@@ -226,7 +213,6 @@ export class PaymentComponent implements OnInit {
     }
   }
   
-  // Utility function per capitalizzare la prima lettera
   capitalizeFirstLetter(string: string): string {
     return string.charAt(0).toUpperCase() + string.slice(1);
   }
@@ -366,15 +352,7 @@ export class PaymentComponent implements OnInit {
         this.seatSelectionPrice = seatFeeTotal;
         this.totalPrice = flightsTotal + this.totalExtrasPrice + this.seatSelectionPrice;
 
-        console.log('Stopover price calculation (per passenger):', {
-          flightsTotal,
-          extrasTotal: this.totalExtrasPrice,
-          seatFeeTotal: this.seatSelectionPrice,
-          totalPrice: this.totalPrice,
-          passengers: this.stopoverData.passengers
-        });
       } else {
-        // Compatibilità: calcolo aggregato precedente
         const firstFlightPrice = this.getFlightPriceByClass(firstFlight.flight, firstFlight.autoClass);
         const secondFlightPrice = this.getFlightPriceByClass(secondFlight.flight, secondFlight.autoClass);
         const totalFlightPrice = (firstFlightPrice + secondFlightPrice) * this.passengers.length;
@@ -385,29 +363,23 @@ export class PaymentComponent implements OnInit {
         this.totalPrice = totalFlightPrice + this.totalExtrasPrice + this.seatSelectionPrice;
       }
     } else {
-      // Calcolo per voli singoli (logica esistente)
-      // Usa il PriceService per ottenere il prezzo totale corretto
+
       const breakdown = this.priceService.getPriceBreakdown();
       if (breakdown) {
         this.baseTicketPrice = breakdown.basePrice;
         this.totalExtrasPrice = breakdown.extrasPrice;
-        // breakdown.totalPrice include già base + seats + extras
-        // NON aggiungere di nuovo this.seatSelectionPrice per evitare doppio conteggio
         this.totalPrice = breakdown.totalPrice;
       } else {
-        // Fallback per compatibilità
         const totalBasePrice = this.baseTicketPrice * this.passengers.length;
         this.totalExtrasPrice = this.passengers.reduce((total, passenger) => {
           return total + this.getPassengerExtrasTotal(passenger);
         }, 0);
-  // In fallback potremmo avere seatSelectionPrice separata (se impostata manualmente altrove)
   this.totalPrice = totalBasePrice + this.totalExtrasPrice + this.seatSelectionPrice;
       }
     }
   }
   
   getPassengerExtrasTotal(passenger: Passenger): number {
-    // Per i voli con scalo, usa i dati già calcolati
     if (this.isStopover && this.stopoverData && Array.isArray(this.stopoverData.passengers)) {
       const arrayIndex = passenger.index - 1;
       const stopoverPassenger = this.stopoverData.passengers[arrayIndex];
@@ -419,14 +391,12 @@ export class PaymentComponent implements OnInit {
       }
     }
     
-    // Per voli singoli o fallback
     if (!passenger.selectedExtras) return 0;
     
     return this.getSelectedExtrasIds(passenger)
       .reduce((total, extraId) => total + this.getExtraPrice(extraId), 0);
   }
 
-  // Metodo per calcolare il prezzo base per singolo passeggero (voli soltanto)
   getPassengerBasePrice(passenger: Passenger): number {
     if (this.isStopover && this.stopoverData) {
       // Per voli con scalo: somma dei due voli per questo passeggero specifico
@@ -549,7 +519,6 @@ export class PaymentComponent implements OnInit {
   }
   
   testJwtToken(): void {
-    console.log('=== TESTING JWT TOKEN ===');
     
     // Test chiamata autenticata
     this.http.get(`${environment.apiUrl}/verify-token`).subscribe({
@@ -582,18 +551,13 @@ export class PaymentComponent implements OnInit {
       return;
     }
     
-    // Prepara i dati per il backend (logica esistente per volo singolo)
     const isSeatsManuallySelected = localStorage.getItem('isSeatsManuallySelected') === 'true';
     
-    console.log('   - isSeatsManuallySelected da localStorage:', localStorage.getItem('isSeatsManuallySelected'));
-    console.log('   - seatSelectionPrice da localStorage:', localStorage.getItem('seatSelectionPrice'));
-    console.log('   - isSeatsManuallySelected boolean:', isSeatsManuallySelected);
     
     const paymentData = {
       flightId: this.flightData.flightId,
       passengers: this.passengers.map(passenger => ({
         ...passenger,
-        // Se assignedSeatId è -1, significa assegnazione automatica - il backend gestirà
         assignedSeatId: passenger.assignedSeatId === -1 ? null : passenger.assignedSeatId,
         seatSelectionPrice: passenger.assignedSeatId && passenger.assignedSeatId !== -1 ? parseFloat(localStorage.getItem('seatSelectionPrice') || '0.00') : 0.00,
         isSeatManuallySelected: passenger.assignedSeatId && passenger.assignedSeatId !== -1 && isSeatsManuallySelected
@@ -608,40 +572,10 @@ export class PaymentComponent implements OnInit {
     
     paymentData.passengers.forEach((passenger, index) => {
       const isAutoAssignment = passenger.assignedSeatId === null && !isSeatsManuallySelected;
-      console.log(`   Passeggero ${index + 1}:`, {
-        nome: `${passenger.firstName} ${passenger.lastName}`,
-        ticketClass: passenger.ticketClass,
-        assignedSeatId: passenger.assignedSeatId,
-        seatSelectionPrice: passenger.seatSelectionPrice,
-        isSeatManuallySelected: passenger.isSeatManuallySelected,
-        isAutoAssignment: isAutoAssignment
-      });
     });
     
-    // Debug: stampa i dati dei passeggeri per verificare assignedSeatId
-    console.log('=== PAYMENT DEBUG ===');
-    console.log('Passengers data being sent:', this.passengers);
-    console.log('=== DETAILED PASSENGER TYPE DEBUG ===');
-    this.passengers.forEach((passenger, index) => {
-      console.log(`Passenger ${index}:`, {
-        name: `${passenger.firstName} ${passenger.lastName}`,
-        passengerType: passenger.type,
-        ticketClass: passenger.ticketClass,
-        ticketClassType: typeof passenger.ticketClass,
-        assignedSeatId: passenger.assignedSeatId,
-        selectedExtras: passenger.selectedExtras,
-        fullObject: passenger
-      });
-      console.log(`  - Passenger Type: '${passenger.type}'`);
-      console.log(`  - Ticket Class: '${passenger.ticketClass}'`);
-      console.log(`  - Ticket Class exists: ${passenger.hasOwnProperty('ticketClass')}`);
-      console.log(`  - All passenger keys:`, Object.keys(passenger));
-    });
-    
-    // Debug: controlla il token nel localStorage
+  
     const currentUserStr = localStorage.getItem('currentUser');
-    console.log('=== PAYMENT DEBUG ===');
-    console.log('Current user in localStorage:', currentUserStr);
     if (currentUserStr) {
       try {
         const currentUser = JSON.parse(currentUserStr);
@@ -678,9 +612,6 @@ export class PaymentComponent implements OnInit {
         localStorage.removeItem('isSeatsManuallySelected');
         localStorage.removeItem('seatSelectionPrice');
         localStorage.removeItem('selectedRandomClass');
-        // Non rimuoviamo airlineExtras e airportExtras perché servono per calcolare i prezzi nel ticket component
-        
-        // Naviga immediatamente alla pagina profilo utente
         this.router.navigate(['/user-page']);
       },
       error: (err) => {
@@ -705,7 +636,7 @@ export class PaymentComponent implements OnInit {
   }
 
   private processStopoverPayment(): void {
-    console.log('Processing unified stopover payment...');
+    console.log('Processing unified stopover payment');
     const payload = this.createUnifiedStopoverPaymentData();
     console.log('Unified stopover payment payload:', payload);
     this.http.post(`${environment.apiUrl}/tickets/purchase-stopover`, payload).subscribe({
@@ -990,14 +921,12 @@ export class PaymentComponent implements OnInit {
     return manualSeats.length > 0 ? `Posti selezionati manualmente (${manualSeats.join(', ')})` : 'Assegnazione automatica';
   }
 
-  // Metodi per ottenere il totale per tutti i passeggeri nei voli con scalo
   getFirstFlightTotalPrice(): number {
     if (!this.isStopover || !this.stopoverData) {
       return 0;
     }
     
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
-      // Logica per-passenger: somma i prezzi di tutti i passeggeri
       let total = 0;
       for (let i = 0; i < this.stopoverData.passengers.length; i++) {
         const ps = this.stopoverData.passengers[i];
@@ -1006,7 +935,6 @@ export class PaymentComponent implements OnInit {
       }
       return total;
     } else {
-      // Compatibilità: calcolo aggregato precedente
       return this.getFirstFlightPrice() * this.passengers.length;
     }
   }
@@ -1017,7 +945,6 @@ export class PaymentComponent implements OnInit {
     }
     
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
-      // Logica per-passenger: somma i prezzi di tutti i passeggeri
       let total = 0;
       for (let i = 0; i < this.stopoverData.passengers.length; i++) {
         const ps = this.stopoverData.passengers[i];
@@ -1026,7 +953,6 @@ export class PaymentComponent implements OnInit {
       }
       return total;
     } else {
-      // Compatibilità: calcolo aggregato precedente
       return this.getSecondFlightPrice() * this.passengers.length;
     }
   }
@@ -1037,7 +963,6 @@ export class PaymentComponent implements OnInit {
     }
     
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
-      // Logica per-passenger: somma gli extra di tutti i passeggeri
       let total = 0;
       for (let i = 0; i < this.stopoverData.passengers.length; i++) {
         const ps = this.stopoverData.passengers[i];
@@ -1045,7 +970,6 @@ export class PaymentComponent implements OnInit {
       }
       return total;
     } else {
-      // Compatibilità: calcolo aggregato precedente
       return this.getFirstFlightExtrasPrice() * this.passengers.length;
     }
   }
@@ -1056,7 +980,6 @@ export class PaymentComponent implements OnInit {
     }
     
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
-      // Logica per-passenger: somma gli extra di tutti i passeggeri
       let total = 0;
       for (let i = 0; i < this.stopoverData.passengers.length; i++) {
         const ps = this.stopoverData.passengers[i];
@@ -1064,7 +987,6 @@ export class PaymentComponent implements OnInit {
       }
       return total;
     } else {
-      // Compatibilità: calcolo aggregato precedente
       return this.getSecondFlightExtrasPrice() * this.passengers.length;
     }
   }
@@ -1104,14 +1026,12 @@ export class PaymentComponent implements OnInit {
     }
   }
 
-  // Metodo per ottenere la classe del biglietto per singolo passeggero nei voli con scalo
   getPassengerStopoverClasses(passenger: Passenger): string {
     if (!this.isStopover || !this.stopoverData) {
       return passenger.ticketClass || 'Economy';
     }
     
     if (Array.isArray(this.stopoverData.passengers) && this.stopoverData.passengers.length > 0) {
-      // Correzione: passenger.index parte da 1, ma array parte da 0
       const arrayIndex = passenger.index - 1;
       const stopoverPassenger = this.stopoverData.passengers[arrayIndex];
       
@@ -1132,12 +1052,10 @@ export class PaymentComponent implements OnInit {
     return firstClass === secondClass ? firstClass : `${firstClass} / ${secondClass}`;
   }
 
-  // Metodo per ottenere gli extra dettagliati per singolo passeggero nei voli con scalo
   getPassengerStopoverExtrasDetails(passenger: Passenger): Array<{name: string, price: number, flight: string}> {
     const extras: Array<{name: string, price: number, flight: string}> = [];
     
     if (!this.isStopover || !this.stopoverData) {
-      // Per voli singoli, usa la logica esistente
       const extraIds = this.getSelectedExtrasIds(passenger);
       extraIds.forEach(extraId => {
         const name = this.getExtraName(extraId);
@@ -1158,8 +1076,7 @@ export class PaymentComponent implements OnInit {
       const stopoverPassenger = this.stopoverData.passengers[arrayIndex];
       
       if (stopoverPassenger) {
-        // Per i voli con scalo, invece di mostrare singoli extra che potrebbero non essere trovati,
-        // mostriamo solo i totali se ci sono extra
+
         const firstExtrasTotal = stopoverPassenger.firstFlight?.extrasTotal || 0;
         const secondExtrasTotal = stopoverPassenger.secondFlight?.extrasTotal || 0;
         
