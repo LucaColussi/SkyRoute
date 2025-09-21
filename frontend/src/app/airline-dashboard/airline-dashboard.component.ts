@@ -143,11 +143,6 @@ export class AirlineDashboardComponent implements OnInit {
     this.airlineInfo = currentUser.user;
     this.airlinePrefix = this.airlineInfo?.iataCode || '';
     
-    // Debug per verificare i dati dell'utente e il codice IATA
-    console.log('Dati completi utente:', currentUser);
-    console.log('Info compagnia aerea:', this.airlineInfo);
-    console.log('Codice IATA della compagnia:', this.airlinePrefix);
-    
     // Carica i dati iniziali - solo aerei e città, ma non gli extra
     this.loadAirplanes();
     this.loadCities();
@@ -247,7 +242,6 @@ export class AirlineDashboardComponent implements OnInit {
     this.airlineService.getAirlineRoutes().subscribe({
       next: (data) => {
         this.routes = data;
-        console.log('Rotte caricate:', data);
         this.loading.routes = false;
       },
       error: (error) => {
@@ -393,7 +387,6 @@ export class AirlineDashboardComponent implements OnInit {
   // Metodo chiamato quando viene selezionata una rotta
   onRouteSelect(): void {
     const routeId = this.flightForm.get('idRoute')?.value;
-    console.log('Rotta selezionata, id:', routeId);
     if (routeId) {
       this.isRouteSelected = true;
       this.findPreviousFlightCode(routeId);
@@ -409,8 +402,6 @@ export class AirlineDashboardComponent implements OnInit {
     // Chiama l'API per recuperare il codice volo precedente
     this.airlineService.getPreviousFlightCode(routeId).subscribe({
       next: (data) => {
-        console.log('Risposta API codice volo precedente:', data);
-        
         // Se c'è un codice precedente, lo mostriamo come suggerimento
         if (data.suggestedCode) {
           this.suggestedFlightCode = data.suggestedCode;
@@ -443,10 +434,6 @@ export class AirlineDashboardComponent implements OnInit {
       
       // Se il codice contiene dei numeri, incrementiamo l'ultimo numero trovato
       const numericPart = lastFlightCode.substring(this.airlinePrefix.length);
-      
-      console.log('Codice volo precedente (fallback):', lastFlightCode);
-      console.log('Prefisso compagnia:', this.airlinePrefix);
-      console.log('Parte numerica estratta:', numericPart);
       
       if (/^\d+$/.test(numericPart)) {
         // Se la parte non-prefisso è tutta numerica, incrementiamo di 1
@@ -552,20 +539,11 @@ export class AirlineDashboardComponent implements OnInit {
       flightData.businessPrice = parseFloat(flightData.businessPrice || '0');
       flightData.firstClassPrice = parseFloat(flightData.firstClassPrice || '0');
       
-      // DEBUG: Stampiamo i prezzi prima di inviarli
-      console.log('Prezzi del volo prima dell\'invio:');
-      console.log('Economy Price:', flightData.economyPrice, typeof flightData.economyPrice);
-      console.log('Business Price:', flightData.businessPrice, typeof flightData.businessPrice);
-      console.log('First Class Price:', flightData.firstClassPrice, typeof flightData.firstClassPrice);
-      
       // Convertire idRoute a intero
       flightData.idRoute = parseInt(flightData.idRoute, 10);
       
-      console.log('Dati del volo da inviare:', flightData);
-      
       this.airlineService.addFlight(flightData).subscribe({
         next: (response) => {
-          console.log('Volo aggiunto:', response);
           this.loadFlights();
           this.toggleAddFlightForm();
           // Aggiungiamo un messaggio di successo con dettagli sui prezzi
@@ -594,8 +572,6 @@ export class AirlineDashboardComponent implements OnInit {
     if (!/^[0-9]{1,4}$/.test(flightCode)) {
       this.flightForm.get('flightCode')?.setErrors({ 'pattern': true });
     }
-    
-    console.log('Validazione codice volo:', flightCode);
   }
 
   addRoute(): void {
@@ -618,11 +594,8 @@ export class AirlineDashboardComponent implements OnInit {
         arrivalCityId: arrId
       };
       
-      console.log('Dati della rotta da inviare:', routeData);
-      
       this.airlineService.addAirlineRoute(routeData).subscribe({
         next: (response) => {
-          console.log('Rotta aggiunta:', response);
           this.loadRoutes();
           this.toggleAddRouteForm();
         },
@@ -700,7 +673,6 @@ export class AirlineDashboardComponent implements OnInit {
       
       this.airlineService.addExtra(extraData).subscribe({
         next: (response) => {
-          console.log('Extra aggiunto con successo:', response);
           this.loadExtras();
           this.toggleAddExtraForm();
         },
@@ -724,7 +696,6 @@ export class AirlineDashboardComponent implements OnInit {
       
       this.airlineService.updateExtra(extraId, extraData).subscribe({
         next: (response) => {
-          console.log('Extra aggiornato con successo:', response);
           this.loadExtras();
           this.toggleEditExtraForm();
         },
@@ -751,7 +722,6 @@ export class AirlineDashboardComponent implements OnInit {
     
     this.airlineService.associateExtra(extraId, { price }).subscribe({
       next: (response) => {
-        console.log('Extra associato con successo:', response);
         this.loadExtras();
       },
       error: (error) => {
@@ -766,7 +736,6 @@ export class AirlineDashboardComponent implements OnInit {
     if (confirm('Sei sicuro di voler rimuovere questo extra dalla tua compagnia aerea?')) {
       this.airlineService.dissociateExtra(extraId).subscribe({
         next: (response) => {
-          console.log('Extra dissociato con successo:', response);
           this.loadExtras();
         },
         error: (error) => {

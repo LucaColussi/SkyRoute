@@ -136,11 +136,10 @@ export class PanelComponent implements OnInit {
     } else if (tab === 'airports') {
       this.loadAirports();
     } else if (tab === 'users') {
-      // no preloading required yet
     }
   }
 
-  // Admin user deletion helpers
+  // Admin user deletion 
   deleteUserByEmail(): void {
     this.deleteResult = null;
     this.errorMessage = '';
@@ -152,7 +151,6 @@ export class PanelComponent implements OnInit {
       next: (res) => {
         this.deleteResult = res;
         this.deletingUser = false;
-        // After delete, verify user no longer exists
         this.verifyUserDeleted(email);
       },
       error: (err) => {
@@ -170,7 +168,6 @@ export class PanelComponent implements OnInit {
         }
       },
       error: () => {
-        // No-op; we already have a server response
       }
     });
   }
@@ -214,7 +211,6 @@ export class PanelComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('Errore nel caricamento degli extra aeroportuali:', error);
-        this.errorMessage = 'Errore nel caricamento degli extra aeroportuali. Riprova più tardi.';
         this.loadingExtras = false;
       }
     });
@@ -229,7 +225,6 @@ export class PanelComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('Errore nel caricamento delle città:', error);
-        this.errorMessage = 'Errore nel caricamento delle città. Riprova più tardi.';
         this.loadingCities = false;
       }
     });
@@ -244,7 +239,6 @@ export class PanelComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('Errore nel caricamento degli aeroporti:', error);
-        this.errorMessage = 'Errore nel caricamento degli aeroporti. Riprova più tardi.';
         this.loadingAirports = false;
       }
     });
@@ -273,7 +267,6 @@ export class PanelComponent implements OnInit {
       },
       error: (error: any) => {
         console.error(`Errore nel caricamento degli extra per l'aeroporto ${airport.name}:`, error);
-        this.errorMessage = `Errore nel caricamento degli extra per l'aeroporto ${airport.name}. Riprova più tardi.`;
         this.loadingAirportExtras = false;
       }
     });

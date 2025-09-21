@@ -59,8 +59,8 @@ export class LuggagesComponent implements OnInit {
     arrivalTime: '10 Maggio 2025',
     flightCode: '',
     flightId: 0,
-    departureAirportId: 1, // ID predefinito, dovrebbe essere recuperato dalle API
-    arrivalAirportId: 2     // ID predefinito, dovrebbe essere recuperato dalle API
+    departureAirportId: 1, 
+    arrivalAirportId: 2     
   };
   
   loading = true;
@@ -275,7 +275,6 @@ export class LuggagesComponent implements OnInit {
       // Carica i dettagli completi del volo (route, prezzi aggiornati)
       this.http.get<any>(`${environment.apiUrl}/public/flights/id/${this.flightData.flightId}`).subscribe({
         next: (flight) => {
-          console.log('Dettagli volo caricati:', flight);
           
           // Aggiorna i dati del volo con le informazioni reali
           if (flight.route) {
@@ -330,9 +329,6 @@ export class LuggagesComponent implements OnInit {
         this.airlineExtras = (response.flightExtras || []).filter(e => e.name !== 'Selezione posto manuale');
       },
       error: (err) => {
-        console.error('🔧 LUGGAGES DEBUG - Errore nel caricamento degli extra della compagnia aerea:', err);
-        console.error('🔧 LUGGAGES DEBUG - Status dell\'errore:', err.status);
-        console.error('🔧 LUGGAGES DEBUG - Messaggio dell\'errore:', err.message);
         this.error = 'Errore nel caricamento degli extra della compagnia aerea';
       },
       complete: () => {
@@ -345,7 +341,6 @@ export class LuggagesComponent implements OnInit {
     // Per l'aeroporto di partenza
     this.http.get<Extra[]>(`${environment.apiUrl}/airports/${this.flightData.departureAirportId}/extras`).subscribe({
       next: (response) => {
-        // Aggiungiamo un tag per identificare gli extra dell'aeroporto di partenza
         const departureExtras = response.map(extra => ({
           ...extra,
           airportType: 'departure' as const
@@ -362,7 +357,6 @@ export class LuggagesComponent implements OnInit {
     // Per l'aeroporto di arrivo
     this.http.get<Extra[]>(`${environment.apiUrl}/airports/${this.flightData.arrivalAirportId}/extras`).subscribe({
       next: (response) => {
-        // Aggiungiamo un tag per identificare gli extra dell'aeroporto di arrivo
         const arrivalExtras = response.map(extra => ({
           ...extra,
           airportType: 'arrival' as const
@@ -371,7 +365,6 @@ export class LuggagesComponent implements OnInit {
         this.airportExtras = [...this.airportExtras, ...arrivalExtras];
       },
       error: (err) => {
-        console.error('🏢 LUGGAGES DEBUG - Errore aeroporto arrivo:', err);
         this.error = 'Errore nel caricamento degli extra dell\'aeroporto di arrivo';
       },
       complete: () => {
@@ -402,7 +395,6 @@ export class LuggagesComponent implements OnInit {
   toggleExtra(extraId: number): void {
     const passenger = this.currentPassenger;
     if (!passenger) {
-      console.error('🎯 LUGGAGES DEBUG - Nessun passeggero selezionato');
       return;
     }
 
@@ -433,8 +425,6 @@ export class LuggagesComponent implements OnInit {
               extrasTotal += airlineExtra.price;
             } else if (airportExtra) {
               extrasTotal += airportExtra.price;
-            } else {
-              console.error(`💰 LUGGAGES DEBUG - ERRORE: Extra ID ${extraId} non trovato in nessuna lista!`);
             }
           }
         }
@@ -532,10 +522,6 @@ export class LuggagesComponent implements OnInit {
     if (airportExtra) {
       return airportExtra.price;
     }
-    
-    console.error(`💲 LUGGAGES DEBUG - Extra ID ${extraId} non trovato in nessuna lista!`);
-    console.error(`💲 LUGGAGES DEBUG - airlineExtras disponibili:`, this.airlineExtras);
-    console.error(`💲 LUGGAGES DEBUG - airportExtras disponibili:`, this.airportExtras);
     return 0;
   }
   

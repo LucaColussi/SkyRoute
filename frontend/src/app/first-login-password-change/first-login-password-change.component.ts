@@ -77,7 +77,6 @@ export class FirstLoginPasswordChangeComponent {
         }
       ).subscribe({
         next: (response: any) => {
-          console.log('Password cambiata con successo:', response);
           this.successMessage = 'Password cambiata con successo! Reindirizzamento in corso...';
           
           // Aggiorna le informazioni dell'utente nel AuthService
