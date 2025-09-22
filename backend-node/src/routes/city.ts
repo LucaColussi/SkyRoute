@@ -1,7 +1,21 @@
 import express, { Request, Response, Router } from 'express';
 import { query } from '../db';
+import { authRequired } from '../middleware/auth';
+
+// authRequired augments req with a user payload
+type JwtUser = { sub?: string };
+type AuthRequest = Request & { user?: JwtUser };
 
 export const cityRouter: Router = express.Router();
+
+async function requireAdmin(req: AuthRequest): Promise<boolean> {
+  const email = (req.user?.sub || '').trim();
+  const r = await query(
+    'SELECT id FROM "Passenger" WHERE LOWER(email)=LOWER($1) AND "isAdmin"=true',
+    [email]
+  );
+  return r.rowCount > 0;
+}
 
 // GET /public/cities
 cityRouter.get('/public/cities', async (req: Request, res: Response) => {
@@ -25,8 +39,11 @@ cityRouter.get('/public/cities', async (req: Request, res: Response) => {
 });
 
 // GET /cities
-cityRouter.get('/cities', async (req: Request, res: Response) => {
+cityRouter.get('/cities', authRequired as any, async (req: AuthRequest, res: Response) => {
   try {
+    if (!(await requireAdmin(req)))
+      return res.status(403).json({ error: 'Accesso negato: privilegi admin richiesti' });
+
     const search = (req.query.search || '').toString().trim();
     const where = search ? 'WHERE LOWER(name) LIKE LOWER($1)' : '';
     const params = search ? ['%' + search + '%'] : [];
@@ -43,8 +60,11 @@ cityRouter.get('/cities', async (req: Request, res: Response) => {
 });
 
 // POST /cities
-cityRouter.post('/cities', async (req: Request, res: Response) => {
+cityRouter.post('/cities', authRequired as any, async (req: AuthRequest, res: Response) => {
   try {
+    if (!(await requireAdmin(req)))
+      return res.status(403).json({ error: 'Accesso negato: privilegi admin richiesti' });
+
     const { name } = (req.body || {}) as { name?: string };
     if (!name) return res.status(400).json({ error: 'Il campo name è obbligatorio' });
     const exists = await query('SELECT 1 FROM "City" WHERE name=$1', [name]);

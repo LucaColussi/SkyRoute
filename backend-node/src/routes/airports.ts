@@ -1,7 +1,21 @@
 import express, { Request, Response, Router } from 'express';
 import { query } from '../db';
+import { authRequired } from '../middleware/auth';
 
 export const airportsRouter: Router = express.Router();
+
+// authRequired augments req with a user payload
+type JwtUser = { sub?: string };
+type AuthRequest = Request & { user?: JwtUser };
+
+async function requireAdmin(req: AuthRequest): Promise<boolean> {
+  const email = (req.user?.sub || '').trim();
+  const r = await query(
+    'SELECT id FROM "Passenger" WHERE LOWER(email)=LOWER($1) AND "isAdmin"=true',
+    [email]
+  );
+  return r.rowCount > 0;
+}
 
 // GET /airports
 airportsRouter.get('/airports', async (_req: Request, res: Response) => {
@@ -16,8 +30,12 @@ airportsRouter.get('/airports', async (_req: Request, res: Response) => {
 });
 
 // POST /airports
-airportsRouter.post('/airports', async (req: Request, res: Response) => {
+airportsRouter.post('/airports', authRequired as any, async (req: AuthRequest, res: Response) => {
   try {
+    // Verifica che l'utente sia admin
+    if (!(await requireAdmin(req)))
+      return res.status(403).json({ error: 'Accesso negato: privilegi admin richiesti' });
+    
     const { name, idCity } = (req.body || {}) as { name?: string; idCity?: number };
     if (!name || !idCity) return res.status(400).json({ error: 'Campi name e idCity obbligatori' });
     const city = await query('SELECT id, name FROM "City" WHERE id=$1', [idCity]);

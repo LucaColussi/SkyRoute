@@ -150,10 +150,6 @@ export class AuthService {
         return processedTickets;
       }),
       catchError(error => {
-        console.error('💥 ERRORE durante il recupero dei biglietti (AuthService):', error);
-        console.error('💥 Status code:', error.status);
-        console.error('💥 Messaggio:', error.message);
-        console.error('💥 Errore completo:', JSON.stringify(error, null, 2));
         // Ritorna un array vuoto in caso di errore
         return of([]);
       })

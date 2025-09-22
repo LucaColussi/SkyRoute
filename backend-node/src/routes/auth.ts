@@ -125,9 +125,22 @@ authRouter.post('/refresh', async (req: Request, res: Response) => {
     } catch {
       return res.status(401).json({ error: 'Token JWT non valido' });
     }
+    
+    // Verifica che sia un refresh token
+    if (payload.type !== 'refresh') {
+      return res.status(401).json({ error: 'Token non valido - deve essere un refresh token' });
+    }
+    
     const identity = payload.sub as string;
-    const { accessToken } = issueTokens(identity);
-    return res.json({ access_token: accessToken });
+    const { accessToken, refreshToken } = issueTokens(identity);
+    
+    // Imposta il nuovo refresh token come cookie
+    res.cookie('refresh_token', refreshToken, cookieOptions());
+    
+    return res.json({ 
+      access_token: accessToken,
+      message: 'Token rinnovati con successo'
+    });
   } catch (e: any) {
     return res.status(500).json({ error: 'Errore durante il refresh del token: ' + e.message });
   }
