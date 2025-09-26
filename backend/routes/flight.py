@@ -94,12 +94,7 @@ def get_public_flights():
         max_price = request.args.get('maxPrice')
         airline_code = request.args.get('airlineCode')
         
-        print(f"🔍 BACKEND SEARCH - Filtri ricevuti:")
-        print(f"  - departureCity: {departure_city}")
-        print(f"  - arrivalCity: {arrival_city}")
-        print(f"  - minPrice: {min_price}")
-        print(f"  - maxPrice: {max_price}")
-        print(f"  - airlineCode: {airline_code}")
+
         
         # Query di base per i voli
         query = db.session.query(Flight)
@@ -114,7 +109,6 @@ def get_public_flights():
                 query = query.join(departure_city_alias, Route.departureCity == departure_city_alias.id)
                 # Ricerca case-insensitive e parziale
                 query = query.filter(departure_city_alias.name.ilike(f'%{departure_city}%'))
-                print(f"🏙️ BACKEND SEARCH - Filtro partenza applicato: {departure_city}")
                 
             if arrival_city:
                 # Join con la tabella City per la città di arrivo (usando alias)
@@ -122,23 +116,22 @@ def get_public_flights():
                 query = query.join(arrival_city_alias, Route.arrivalCity == arrival_city_alias.id)
                 # Ricerca case-insensitive e parziale
                 query = query.filter(arrival_city_alias.name.ilike(f'%{arrival_city}%'))
-                print(f"🏙️ BACKEND SEARCH - Filtro arrivo applicato: {arrival_city}")
         
         if min_price:
             try:
                 min_price_float = float(min_price)
                 query = query.filter(Flight.economyPrice >= min_price_float)
-                print(f"💰 BACKEND SEARCH - Filtro prezzo minimo applicato: {min_price_float}")
+                print(f" BACKEND SEARCH - Filtro prezzo minimo applicato: {min_price_float}")
             except ValueError:
-                print(f"❌ BACKEND SEARCH - Prezzo minimo non valido: {min_price}")
+                print(f" BACKEND SEARCH - Prezzo minimo non valido: {min_price}")
             
         if max_price:
             try:
                 max_price_float = float(max_price)
                 query = query.filter(Flight.economyPrice <= max_price_float)
-                print(f"💰 BACKEND SEARCH - Filtro prezzo massimo applicato: {max_price_float}")
+                print(f" BACKEND SEARCH - Filtro prezzo massimo applicato: {max_price_float}")
             except ValueError:
-                print(f"❌ BACKEND SEARCH - Prezzo massimo non valido: {max_price}")
+                print(f" BACKEND SEARCH - Prezzo massimo non valido: {max_price}")
             
         if airline_code:
             # Ottiene gli aeroplani dell'airline con il codice specificato
@@ -146,15 +139,15 @@ def get_public_flights():
             if airline:
                 airplanes = [a.registration for a in Airplane.query.filter_by(idAirline=airline.id).all()]
                 query = query.filter(Flight.idAirplane.in_(airplanes))
-                print(f"✈️ BACKEND SEARCH - Filtro compagnia aerea applicato: {airline_code}")
+                print(f" BACKEND SEARCH - Filtro compagnia aerea applicato: {airline_code}")
             else:
                 # Se l'airline non esiste, restituisce una lista vuota
-                print(f"❌ BACKEND SEARCH - Compagnia aerea non trovata: {airline_code}")
+                print(f" BACKEND SEARCH - Compagnia aerea non trovata: {airline_code}")
                 return jsonify([]), 200
                 
         # Esegue la query
         flights = query.all()
-        print(f"📊 BACKEND SEARCH - Trovati {len(flights)} voli dopo i filtri")
+        print(f" BACKEND SEARCH - Trovati {len(flights)} voli dopo i filtri")
         
         flights_data = []
         for flight in flights:

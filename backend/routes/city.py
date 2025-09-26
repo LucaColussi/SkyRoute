@@ -8,9 +8,7 @@ def get_public_cities():
     try:
         # Recupera il parametro di ricerca opzionale
         search = request.args.get('search', '').strip()
-        
-        print(f"🏙️ BACKEND CITIES - Ricerca città con query: '{search}'")
-        
+                
         # Query base per tutte le città
         query = City.query
         
@@ -20,9 +18,7 @@ def get_public_cities():
         
         # Ottieni tutte le città corrispondenti
         cities = query.order_by(City.name).all()
-        
-        print(f"📊 BACKEND CITIES - Trovate {len(cities)} città")
-        
+                
         # Prepara i dati di risposta
         cities_data = []
         for city in cities:
@@ -43,7 +39,6 @@ def get_public_cities():
         
         return jsonify(cities_data), 200
     except Exception as e:
-        print(f"❌ BACKEND CITIES - Errore: {str(e)}")
         return jsonify({'error': 'Errore nel recupero delle città: ' + str(e)}), 500
 
 @routes_bp.route('/public/cities', methods=['OPTIONS'])

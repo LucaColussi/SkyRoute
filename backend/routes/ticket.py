@@ -18,34 +18,27 @@ def get_extra_price(extra_id, flight_id=None):
     
     extra = Extra.query.get(extra_id)
     if not extra:
-        print(f"❌ BACKEND DEBUG - Extra {extra_id} non trovato")
         return 0.00
     
-    print(f"🔍 BACKEND DEBUG - Ricerca prezzo per extra {extra_id} (nome: '{extra.name}', tipo: '{extra.type}')")
     
     if not flight_id:
-        print(f"❌ BACKEND DEBUG - flight_id non fornito per extra {extra_id}")
         return 0.00
     
     # 1. PRIORITÀ MASSIMA: Extra specifici del volo (FlightExtra)
     flight_extra = FlightExtra.query.filter_by(idFlight=flight_id, idExtra=extra_id).first()
     if flight_extra and flight_extra.price is not None:
-        print(f"✈️ BACKEND DEBUG - Trovato prezzo FlightExtra per {extra.name}: {flight_extra.price}€")
         return float(flight_extra.price)
     
     # 2. PRIORITÀ ALTA: Recupera informazioni del volo per altri tipi di extra
     flight = Flight.query.get(flight_id)
     if not flight:
-        print(f"❌ BACKEND DEBUG - Volo {flight_id} non trovato")
         return 0.00
     
     # Recupera l'aeroplano e la compagnia aerea
     airplane = Airplane.query.filter_by(registration=flight.idAirplane).first()
     if not airplane:
-        print(f"❌ BACKEND DEBUG - Aeroplano {flight.idAirplane} non trovato per volo {flight_id}")
         return 0.00
     
-    print(f"🔍 BACKEND DEBUG - Volo {flight_id}: aeroplano {airplane.registration}, compagnia {airplane.idAirline}")
     
     # 3. PRIORITÀ ALTA: Extra della compagnia aerea (AirlineExtra)
     # Controlla sempre AirlineExtra indipendentemente dal tipo dell'extra
@@ -54,7 +47,6 @@ def get_extra_price(extra_id, flight_id=None):
         idAirline=airplane.idAirline
     ).first()
     if airline_extra and airline_extra.price is not None:
-        print(f"�️ BACKEND DEBUG - Trovato prezzo AirlineExtra per {extra.name}: {airline_extra.price}€")
         return float(airline_extra.price)
     
     # 4. TIPI SPECIFICI (semplificati): se non trovato in AirlineExtra, prova AirportExtra per tipo 'airport'
@@ -74,7 +66,6 @@ def get_extra_price(extra_id, flight_id=None):
                     idAirport=airport.id
                 ).first()
                 if airport_extra and airport_extra.price is not None:
-                    print(f"🏢 BACKEND DEBUG - Trovato prezzo AirportExtra per {extra.name}: {airport_extra.price}€")
                     return float(airport_extra.price)
     
     # Extra del biglietto (ticket) — opzionale, se presente in TicketExtra
@@ -82,10 +73,8 @@ def get_extra_price(extra_id, flight_id=None):
         # Per gli extra tipo ticket, cerca in tabelle specifiche o usa prezzi fissi
         existing_ticket_extra = TicketExtra.query.filter_by(idExtra=extra_id).first()
         if existing_ticket_extra and existing_ticket_extra.price is not None:
-            print(f"🎫 BACKEND DEBUG - Trovato prezzo da TicketExtra esistente per {extra.name}: {existing_ticket_extra.price}€")
             return float(existing_ticket_extra.price)
     
-    print(f"❌ BACKEND DEBUG - Nessun prezzo trovato per extra {extra_id} ('{extra.name}') nel contesto del volo {flight_id}")
     return 0.00
 
 
@@ -881,7 +870,6 @@ def purchase_stopover_tickets():
         if not second_flight:
             return jsonify({'error': 'Secondo volo non trovato'}), 404
         
-        print(f"📍 STOPOVER DEBUG - Primo volo: {first_flight_id}, Secondo volo: {second_flight_id}")
         
         # Lista per tenere traccia di tutti i biglietti creati
         all_created_tickets = []
@@ -933,7 +921,6 @@ def purchase_stopover_tickets():
 
             # Funzione helper per creare un biglietto per un volo specifico
             def create_flight_ticket(flight_id, flight_name, pf_data):
-                print(f"🎫 STOPOVER DEBUG - Creando biglietto per {flight_name} (ID: {flight_id})")
                 # Classe per-volo
                 ticket_class = normalize_class(pf_data.get('ticketClass'))
                 assigned_seat_id_param = pf_data.get('assignedSeatId')
@@ -953,7 +940,6 @@ def purchase_stopover_tickets():
                 db.session.add(ticket)
                 db.session.flush()  # Per ottenere l'ID del biglietto
                 
-                print(f"🎫 STOPOVER DEBUG - Creato biglietto {flight_name} con ID: {ticket.id}")
                 
                 # Assegnazione posto: manuale se assegnato, altrimenti automatica
                 seat_id = None
@@ -965,9 +951,7 @@ def purchase_stopover_tickets():
                         idTicket=ticket.id
                     )
                     db.session.add(booked_seat)
-                    print(f"🪑 STOPOVER DEBUG - Posto manuale assegnato per {flight_name}: {seat_id}")
                 else:
-                    print(f"🪑 STOPOVER DEBUG - Assegnazione automatica posto per {flight_name}")
                     seat_class_filter = ticket_class.lower()
                     if seat_class_filter == 'first class':
                         seat_class_filter = 'first'
@@ -985,9 +969,8 @@ def purchase_stopover_tickets():
                         selected_seat = random.choice(available_seats)
                         seat_id = selected_seat.id
                         db.session.add(BookedSeat(idSeat=seat_id, idTicket=ticket.id))
-                        print(f"🪑 STOPOVER DEBUG - Posto auto assegnato per {flight_name}: {seat_id} (row: {selected_seat.rowNumber}{selected_seat.seatLetter})")
                     else:
-                        print(f"⚠️ STOPOVER DEBUG - Nessun posto disponibile per {flight_name}")
+                        print(f" STOPOVER DEBUG - Nessun posto disponibile per {flight_name}")
                 
                 # Aggiungi gli extra selezionati
                 sel_ex = pf_data.get('selectedExtras')
@@ -1067,7 +1050,6 @@ def purchase_stopover_tickets():
         
     except Exception as e:
         db.session.rollback()
-        print(f"❌ ERRORE nell'acquisto biglietti con scalo: {str(e)}")
         return jsonify({'error': 'Errore durante l\'acquisto dei biglietti con scalo: ' + str(e)}), 500
 
 @routes_bp.route('/tickets/purchase-stopover', methods=['OPTIONS'])
