@@ -51,7 +51,7 @@ def get_cities():
         search = request.args.get('search', '').strip()
         
         if search:
-            # Cerca città che contengono il termine di ricerca (case insensitive)
+            # Cerca città che contengono il termine di ricerca
             cities = City.query.filter(City.name.ilike(f'%{search}%')).all()
         else:
             # Recupera tutte le città
@@ -65,7 +65,7 @@ def get_cities():
             cities_data.append({
                 'id': city.id,
                 'name': city.name,
-                'code': '', # Nel database non abbiamo un codice per le città, quindi lasciamo vuoto
+                'code': '',
                 'airportName': airport.name if airport else None
             })
         

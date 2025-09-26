@@ -59,7 +59,7 @@ def get_previous_flight_code(route_id):
                 new_numeric_part = str(new_numeric_value).zfill(min(len(numeric_part), 4))
                 suggested_code = new_numeric_part
             else:
-                # Se non è numerica, suggeriamo di iniziare da 1
+                # Se non è numerica, inizia da 1
                 suggested_code = '1'
             
             print(f"Codice suggerito: {suggested_code}")
@@ -87,7 +87,7 @@ def handle_previous_flight_code_preflight(route_id):
 @routes_bp.route('/public/flights', methods=['GET'])
 def get_public_flights():
     try:
-        # Recupera i parametri di filtro dalla query string (opzionali)
+        # Recupera i parametri di filtro dalla query string
         departure_city = request.args.get('departureCity')
         arrival_city = request.args.get('arrivalCity')
         min_price = request.args.get('minPrice')
@@ -107,7 +107,7 @@ def get_public_flights():
                 # Join con la tabella City per la città di partenza
                 departure_city_alias = db.aliased(City)
                 query = query.join(departure_city_alias, Route.departureCity == departure_city_alias.id)
-                # Ricerca case-insensitive e parziale
+                
                 query = query.filter(departure_city_alias.name.ilike(f'%{departure_city}%'))
                 
             if arrival_city:
@@ -145,7 +145,6 @@ def get_public_flights():
                 print(f" BACKEND SEARCH - Compagnia aerea non trovata: {airline_code}")
                 return jsonify([]), 200
                 
-        # Esegue la query
         flights = query.all()
         print(f" BACKEND SEARCH - Trovati {len(flights)} voli dopo i filtri")
         
@@ -380,10 +379,6 @@ def add_airline_flight():
             print(f"  businessPrice: {flight_saved.businessPrice}")
             print(f"  firstClassPrice: {flight_saved.firstClassPrice}")
             
-            # NON aggiungiamo automaticamente extra al volo
-            # La compagnia aerea dovrà scegliere quali extra associare
-            # tramite l'interfaccia di gestione extra nella dashboard
-            
             # Recupera informazioni sulla rotta per la risposta
             route = Route.query.get(new_flight.idRoute)
             departure_city = City.query.get(route.departureCity)
@@ -616,7 +611,6 @@ def get_flight_airplane_details(flight_code):
         # Ottieni la configurazione dell'aereo
         config = AirplaneConfiguration.query.filter_by(idAirplane=airplane.registration).first()
         
-        # Crea la risposta
         airplane_data = {
             'registration': airplane.registration,
             'model': airplane.model,

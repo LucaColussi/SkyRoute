@@ -5,7 +5,6 @@ from database import db, Passenger, Ticket, TicketExtra, BookedSeat, Booking
 
 
 def _require_admin():
-    """Utility: ensure current JWT identity is an admin passenger."""
     current_email = get_jwt_identity()
     admin = Passenger.query.filter_by(email=current_email, isAdmin=True).first()
     return admin is not None
@@ -15,11 +14,11 @@ def _require_admin():
 @jwt_required()
 def admin_delete_user(email: str):
     try:
-        # Check admin privileges
+        # Controlla se è admin
         if not _require_admin():
             return jsonify({'error': 'Accesso negato: privilegi admin richiesti'}), 403
 
-        # Cannot delete another admin (safety)
+        # Non si può eliminare un altro admin
         passenger = Passenger.query.filter_by(email=email).first()
         if not passenger:
             return jsonify({'message': 'Utente non trovato', 'deleted': False}), 404
@@ -27,11 +26,11 @@ def admin_delete_user(email: str):
         if passenger.isAdmin:
             return jsonify({'error': 'Non è possibile eliminare un utente admin'}), 400
 
-        # Gather tickets of the passenger
+        # Ottieni i biglietti del passeggero
         tickets = Ticket.query.filter_by(idPassenger=passenger.id).all()
         ticket_ids = [t.id for t in tickets]
 
-        # Delete relations in correct order
+        # Elimina le relazioni nell'ordine corretto
         deleted = {
             'bookedSeats': 0,
             'ticketExtras': 0,
@@ -45,10 +44,10 @@ def admin_delete_user(email: str):
             deleted['ticketExtras'] = TicketExtra.query.filter(TicketExtra.idTicket.in_(ticket_ids)).delete(synchronize_session=False)
             deleted['tickets'] = Ticket.query.filter(Ticket.id.in_(ticket_ids)).delete(synchronize_session=False)
 
-        # Delete bookings of the passenger
+        # Elimina prenotazioni
         deleted['bookings'] = Booking.query.filter_by(idPassenger=passenger.id).delete(synchronize_session=False)
 
-        # Finally delete passenger
+        # Elimina passeggero
         db.session.delete(passenger)
         deleted['passenger'] = 1
 

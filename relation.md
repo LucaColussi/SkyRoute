@@ -15,7 +15,7 @@
 - [7. Contributo al progetto (appendice)](#7-contributo-al-progetto-appendice)
 
 ## 1. Introduzione
-SkyRoute è un sistema gestionale per compagnie aeree e passeggeri che consente di registrare vettori, programmare voli, configurare aeromobili e acquistare biglietti con servizi aggiuntivi. Il documento riassume gli aspetti più rilevanti del backend Python/Flask: la panoramica delle funzionalità offerte, le query principali implementate, le scelte progettuali che hanno guidato lo sviluppo, le tecnologie adottate e il contributo dei membri del team. La Sezione 3 raccoglie i diagrammi concettuale e logico secondo la notazione richiesta dal corso.
+SkyRoute è un sistema gestionale per compagnie aeree e passeggeri che consente di registrare vettori, programmare voli, configurare aeromobili e acquistare biglietti con servizi aggiuntivi. Il documento riassume gli aspetti più rilevanti del backend Python/Flask: la panoramica delle funzionalità offerte, le query principali implementate, le scelte progettuali che hanno guidato lo sviluppo, le tecnologie adottate e il contributo dei membri del team. La Sezione 3 raccoglie i diagrammi concettuale e logico.
 
 ## 2. Funzionalità principali
 - **Registrazione compagnie aeree**: endpoint REST che permette ai vettori di richiedere l’accesso fornendo dati anagrafici e credenziali, con stato iniziale `pending` in attesa di approvazione amministrativa.
@@ -151,7 +151,19 @@ WHERE te."idTicket" = :ticket_id;
 - **Logging e debug**: middleware `before_request` logga richieste e header (inclusi token) per facilitare il debug durante lo sviluppo.
 
 ## 7. Contributo al progetto (appendice)
-- **Tommaso D’Este (900772)**: ha guidato la progettazione dell’architettura backend in Python/Flask, curando la modellazione dei blueprint, la definizione delle rotte REST protette da JWT e l’integrazione con SQLAlchemy. Si è occupato del refactoring del file `database.py`, della gestione dei trigger e dei vincoli di integrità e ha predisposto gli script di seeding e il bootstrap automatico del database in Docker. Inoltre ha contribuito alla documentazione tecnica e al tracciamento delle decisioni progettuali.
-- **Luca Colussi (901150)**: ha coordinato lo sviluppo del frontend e l’esperienza utente, implementando i flussi di autenticazione, la ricerca voli e la sezione di acquisto biglietti. Sul backend ha collaborato alla validazione dei dati, alla definizione delle query più complesse (ricerca voli, assegnazione posti, pricing degli extra) e ai test end-to-end. È stato responsabile della configurazione Docker Compose finale e dell’aggiornamento della documentazione funzionale.
+**Tommaso D'Este (900772)**
+- Ha progettato la struttura generale del backend in Python/Flask e organizzato i blueprint delle API.
+- Si è occupato del file `database.py`, definendo tabelle, vincoli e trigger necessari al progetto.
+- Ha preparato gli script per popolare il database e ha configurato l'avvio automatico dei servizi tramite Docker.
+- Ha curato la stesura delle parti tecniche della documentazione.
 
-Entrambi i membri hanno lavorato fianco a fianco sulla progettazione concettuale e logica della base dati, sull’allineamento tra schema ORM e script SQL e sulla verifica congiunta delle politiche di sicurezza e delle performance delle query principali.
+**Luca Colussi (901150)**
+- Ha sviluppato le interfacce utente e le principali pagine del frontend, con particolare attenzione ai flussi di autenticazione, ricerca voli e acquisto biglietti.
+- Ha contribuito alla scrittura delle query più complesse sul backend e alla validazione degli input.
+- Ha seguito l'integrazione end-to-end dell'applicazione e la configurazione finale di Docker Compose.
+- Ha aggiornato la documentazione funzionale per descrivere i percorsi utente principali.
+
+**Attività svolte insieme**
+- Analisi e progettazione del modello concettuale e logico della base dati.
+- Verifica dell'allineamento tra schema ORM e script SQL.
+- Test delle principali funzionalità e revisione congiunta.

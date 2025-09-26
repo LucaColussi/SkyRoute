@@ -71,7 +71,7 @@ def add_airline_airplane():
         
         data = request.get_json()
         
-        # Validazione dei dati richiesti (rimosso hasWifi: gestito come extra separato)
+        # Validazione dei dati richiesti 
         required_fields = ['registration', 'model']
         for field in required_fields:
             if field not in data:
@@ -133,7 +133,7 @@ def add_airplane_with_config():
         )
         
         db.session.add(airplane)
-        db.session.flush()  # Flush per ottenere l'ID prima del commit
+        db.session.flush()  
         
         # Validazione seatsPerRow (1..8)
         seats_per_row = int(config_data['seatsPerRow'])
@@ -235,7 +235,6 @@ def update_airline_airplane(registration):
         # Aggiornamento dati
         if 'model' in data:
             airplane.model = data['model']
-        # hasWifi rimosso dal modello: non gestito qui
         
         db.session.commit()
         

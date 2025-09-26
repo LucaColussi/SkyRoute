@@ -301,30 +301,16 @@ def get_flight_extras(flight_code):
                 'description': extra.description,
                 'price': float(extra.price) if extra.price else None
             })
-            
-        # Recupera gli extra disponibili per il volo ma non ancora associati
-        # Questi includono:
-        # 1. Extra specifici del volo (come snack, priority boarding, selezione posto)
-        # 2. Extra legati alla compagnia aerea (come bagaglio a mano extra)
-        # Non includiamo extra legati agli aeroporti o al posto
         
-        # Gli extra disponibili sono:
-        # - Bagaglio a mano extra (compagnia)
-        # - Priority boarding (volo)
-        # - Snack a bordo (volo)
-        # - Selezione del posto (volo)
+        # Extra specifici per voli (tipo 'flight')
+        flight_type_extras = Extra.query.filter_by(type='flight').all()
         
-        # Lista degli ID degli extra specifici per voli
-        flight_specific_extra_ids = [4, 5, 6]  # Selezione posto, Priority boarding, Snack
+        # Extra specifici per compagnie aeree (tipo 'airline') 
+        airline_type_extras = Extra.query.filter_by(type='airline').all()
         
-        # Lista degli ID degli extra specifici per compagnie aeree
-        airline_specific_extra_ids = [2]  # Bagaglio a mano extra
-        
-        # Combinare e trovare quelli che non sono già assegnati al volo
-        available_extra_ids = flight_specific_extra_ids + airline_specific_extra_ids
-        extras_to_show = [id for id in available_extra_ids if id not in flight_extras_ids]
-        
-        available_extras = Extra.query.filter(Extra.id.in_(extras_to_show)).all()
+        # Combina tutti gli extra disponibili e filtra quelli già assegnati al volo
+        all_available_extras = flight_type_extras + airline_type_extras
+        available_extras = [extra for extra in all_available_extras if extra.id not in flight_extras_ids]
         
         # Prepara il DTO degli extra disponibili
         available_extras_data = []
@@ -660,9 +646,6 @@ def handle_associate_extra_preflight(extra_id):
 def handle_dissociate_extra_preflight(extra_id):
     return create_preflight_response()
 
-# =============================
-# Prezzo selezione posto manuale (per compagnia)
-# =============================
 
 def _require_airline_and_get(current_user_email: str):
     airline = Airline.query.filter_by(email=current_user_email).first()
@@ -843,7 +826,6 @@ def add_airport_extra(airport_id):
             
         # Se viene fornito name, crea un nuovo extra
         elif 'name' in data:
-            # Crea un nuovo extra
             new_extra = Extra(
                 name=data['name'],
                 description=data.get('description', ''),
@@ -959,7 +941,7 @@ def get_public_flight_extras(flight_code):
         added_extra_ids = set()
         extras_data = []
         
-        # 1. Recupera gli extra specifici del volo
+        # Recupera gli extra specifici del volo
         flight_extras_query = FlightExtra.query.filter_by(idFlight=flight.id).all()
         for flight_extra in flight_extras_query:
             extra = Extra.query.get(flight_extra.idExtra)
@@ -975,7 +957,7 @@ def get_public_flight_extras(flight_code):
                 })
                 added_extra_ids.add(extra.id)
         
-        # 2. Recupera gli extra della compagnia aerea
+        # Recupera gli extra della compagnia aerea
         airline_extras_query = AirlineExtra.query.filter_by(idAirline=airline_id).all()
         for airline_extra in airline_extras_query:
             extra = Extra.query.get(airline_extra.idExtra)
@@ -991,9 +973,7 @@ def get_public_flight_extras(flight_code):
                 })
                 added_extra_ids.add(extra.id)
         
-        # 3. Extra di aeroplano rimossi: si privilegia Airline/Flight/Airport per semplificare il modello
-        
-        # 4. Recupera gli extra degli aeroporti (partenza e arrivo)
+        # Recupera gli extra degli aeroporti (partenza e arrivo)
         departure_airports = Airport.query.filter_by(idCity=route.departureCity).all()
         arrival_airports = Airport.query.filter_by(idCity=route.arrivalCity).all()
         
@@ -1013,12 +993,6 @@ def get_public_flight_extras(flight_code):
                         'source': 'airport'
                     })
                     added_extra_ids.add(extra.id)
-        
-    # Nota: Non includiamo più automaticamente gli extra generici di tipo 'ticket'
-    # (es. assicurazione viaggio) per evitare che vengano mostrati di default
-    # se non esplicitamente associati tramite DB a livello di volo/compagnia/aeromobile/aeroporto.
-    # Se in futuro si volesse riabilitare, aggiungere qui una logica condizionata.
-        
         return jsonify({
             'flightExtras': extras_data
         }), 200

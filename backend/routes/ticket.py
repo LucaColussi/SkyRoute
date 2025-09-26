@@ -6,14 +6,6 @@ from .blueprint import routes_bp, create_preflight_response
 from sqlalchemy.exc import IntegrityError, InternalError
 
 def get_extra_price(extra_id, flight_id=None):
-    """
-    Ottiene il prezzo corretto di un extra basandosi sul contesto del volo.
-    Logica di priorità:
-    1. FlightExtra (specifico per il volo)
-    2. AirlineExtra (specifico per la compagnia aerea del volo)
-    3. Altri tipi specifici (airplane, airport, seat, ticket)
-    Restituisce 0 se non trova un prezzo per il contesto dato.
-    """
     from database import Route, Airport
     
     extra = Extra.query.get(extra_id)
@@ -24,12 +16,12 @@ def get_extra_price(extra_id, flight_id=None):
     if not flight_id:
         return 0.00
     
-    # 1. PRIORITÀ MASSIMA: Extra specifici del volo (FlightExtra)
+    # Extra specifici del volo (FlightExtra)
     flight_extra = FlightExtra.query.filter_by(idFlight=flight_id, idExtra=extra_id).first()
     if flight_extra and flight_extra.price is not None:
         return float(flight_extra.price)
     
-    # 2. PRIORITÀ ALTA: Recupera informazioni del volo per altri tipi di extra
+    # Recupera informazioni del volo per altri tipi di extra
     flight = Flight.query.get(flight_id)
     if not flight:
         return 0.00
@@ -40,8 +32,7 @@ def get_extra_price(extra_id, flight_id=None):
         return 0.00
     
     
-    # 3. PRIORITÀ ALTA: Extra della compagnia aerea (AirlineExtra)
-    # Controlla sempre AirlineExtra indipendentemente dal tipo dell'extra
+    # Extra della compagnia aerea (AirlineExtra)
     airline_extra = AirlineExtra.query.filter_by(
         idExtra=extra_id, 
         idAirline=airplane.idAirline
@@ -49,7 +40,7 @@ def get_extra_price(extra_id, flight_id=None):
     if airline_extra and airline_extra.price is not None:
         return float(airline_extra.price)
     
-    # 4. TIPI SPECIFICI (semplificati): se non trovato in AirlineExtra, prova AirportExtra per tipo 'airport'
+    # 4. Se non trovato in AirlineExtra, prova AirportExtra per tipo 'airport'
     if extra.type == 'airport':
         route = Route.query.get(flight.idRoute)
         if route:
@@ -79,10 +70,6 @@ def get_extra_price(extra_id, flight_id=None):
 
 
 def get_manual_seat_selection_price(flight_id: int) -> float:
-    """Ritorna il prezzo della selezione manuale del posto definito dalla compagnia del volo.
-    Cerca l'Extra 'Selezione posto manuale' e usa AirlineExtra tramite get_extra_price.
-    Se non configurato, torna 0.00.
-    """
     try:
         extra = Extra.query.filter_by(name='Selezione posto manuale').first()
         if not extra:
@@ -135,7 +122,6 @@ def purchase_tickets():
         created_tickets = []
         
         # Simula il processamento del pagamento
-        # In una implementazione reale, qui si integrerebbe con un gateway di pagamento
         total_amount = payment_details.get('totalAmount', 0)
         card_number = payment_details.get('cardNumber', '')
         card_holder_name = payment_details.get('cardHolderName', '')
@@ -212,7 +198,6 @@ def purchase_tickets():
                 seat_selection_price = 0.00
             
             # Determina se il posto è stato scelto manualmente
-            # Flag manuale: vero se esiste un posto assegnato esplicitamente
             is_seat_manually_selected = bool(assigned_seat_id)
             
             print(f"DEBUG PURCHASE - Seat selection price: {seat_selection_price}")
@@ -344,7 +329,6 @@ def purchase_tickets():
             }
             created_tickets.append(ticket_data)
         
-        # Commit di tutte le operazioni con gestione errori DB (trigger/constraint)
         try:
             db.session.commit()
         except (IntegrityError, InternalError) as e:
@@ -622,9 +606,6 @@ def handle_ticket_details_preflight(ticket_id):
 @routes_bp.route('/get/tickets', methods=['GET'])
 @jwt_required()
 def get_user_tickets():
-    """
-    Recupera tutti i biglietti dell'utente autenticato
-    """
     try:
         # Ottieni l'email dall'identità del token JWT
         current_user_email = get_jwt_identity()
@@ -903,7 +884,7 @@ def purchase_stopover_tickets():
             if not passenger_first_name or not passenger_last_name:
                 return jsonify({'error': 'Nome e cognome del passeggero sono obbligatori'}), 400
             
-            # Dati per volo 1 e 2 (supporto per scelte per-volo)
+            # Dati per volo 1 e 2 
             first_pf = (passenger_data.get('firstFlight') or {})
             second_pf = (passenger_data.get('secondFlight') or {})
 
