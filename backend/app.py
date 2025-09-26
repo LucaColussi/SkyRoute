@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify
-from database import db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra, AirportExtra, Airport, AirplaneConfiguration
+from database import db, Passenger, Ticket, Flight, Route, City, BookedSeat, Seat, TicketExtra, Extra, Airline, Airplane, AirlineRoute, FlightExtra, AirlineExtra, AirportExtra, Airport, AirplaneConfiguration, initialize_database
 from flask_cors import CORS
 import bcrypt
 from datetime import datetime, timedelta
@@ -82,7 +82,7 @@ def log_request_info():
 # Registra il blueprint per le routes
 app.register_blueprint(routes_bp)
 
-db.init_app(app)
+initialize_database(app)
 
 # def validate_password(password):
 #     """
@@ -407,7 +407,7 @@ def get_airline_id_from_token(token):
         return None
 
 if __name__ == '__main__':
-    # Schema and data are managed via init.sql; no ORM create_all
-                
+    # Il database è inizializzato tramite initialize_database
+
     # Avvio del server Flask
     app.run(host='0.0.0.0', port=5000, debug=True)
