@@ -16,7 +16,7 @@
 ##  Data Model
 The system uses a PostreSQL relational database with the following key entities and relationships :
 
-<img src="SkyRouteConceptualModel.drawio.svg" alt="SkyRoute Conceptual Model" style="max-height: 330px;" />
+<img src="Screenshots/SkyRouteConceptualModel.drawio.svg" alt="SkyRoute Conceptual Model" style="max-height: 330px;" />
 
 ### Key relationships 
 - `City` -> `Airport`: every airport references an existing city (`Airport.idCity`), so routes always depart from and arrive in a valid location.
